@@ -1,0 +1,64 @@
+{#- Shared pieces of the participant guide. -#}
+
+{#- Every block is taught in four stages: 1 Concept, 2 Code and explanation, 3 Run it, 4 Interpret the result. -#}
+{%- macro blockBody(b, pid, file) -%}
+<ol class="stages">
+<li class="st st-1"><p class="st-h"><span class="st-n">1</span> Concept</p>
+{% if b.concept %}<p>{{ b.concept }}</p>{% endif %}
+<dl class="blk-notes">
+<dt>What it does</dt><dd>{{ b.what }}</dd>
+<dt>Why</dt><dd>{{ b.why }}</dd>
+</dl></li>
+{% if b.code %}<li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n">2</span> Code and explanation{% if b.lines %} <span class="lbl-hint">the numbers on the code match the explanations</span>{% endif %}</p>
+<button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy the code of block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
+<pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
+{% if b.lines %}<ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol>{% endif %}</li>{% endif %}
+<li class="st st-3"><p class="st-h"><span class="st-n">3</span> Run it</p>
+<p class="run-how">In RStudio{% if file %}, in <code>r_studio_run/{{ file }}</code>,{% endif %} put the cursor on the first line of Block {{ b.number }} and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> until the next <code># Block</code> line, or select the whole block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> once. You can also click <b>Copy block</b> and paste it into the Console.</p>
+<p class="see"><span class="lbl">You should see</span> {{ b.see }}</p>
+{% if b.console %}<details class="console" open><summary>Output in the Console on the reference laptop</summary>
+<pre><code>{{ b.console | plain | safe }}</code></pre></details>{% endif %}</li>
+<li class="st st-4"><p class="st-h"><span class="st-n">4</span> Interpret the result</p>
+{% if b.out %}<p>{{ b.out }}</p>{% elif b.console %}<p>Compare your Console with the output above: the lines should match.</p>{% else %}<p>This block prints nothing: it prepares objects for the next blocks. Check that they now appear in the <b>Environment</b> pane (top right) before you go on.</p>{% endif %}
+{% if b.img %}<figure class="fig fig-block"><a href="assets/participant/{{ b.img }}" class="zoom"><img src="assets/participant/{{ b.img }}" alt="{{ b.alt }}" loading="lazy"></a><figcaption>Picture made by this block from the project's own data{% if "own_concepts" in b.img %}, saved as <code>teaching_outputs/concepts/{{ b.img | replace("own_concepts__", "") }}</code>{% endif %}. Click to enlarge.</figcaption></figure>{% endif %}
+</li>
+</ol>
+{%- endmacro -%}
+
+{%- macro block(b, pid, kind, pos, total, file) -%}
+<article class="blk{% if kind == 'concept' %} is-concept{% endif %}{% if b.optional %} is-optional{% endif %}" id="{{ pid }}-b{{ b.number }}" data-step="{{ pid }}-b{{ b.number }}" data-pos="{{ pos }}" data-total="{{ total }}">
+<header class="blk-head">
+<span class="blk-num" aria-hidden="true">{{ b.number }}</span>
+<h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.optional %} <em class="tag">optional</em>{% endif %}{% if kind == 'concept' %} <em class="tag tag-c">concept walk-through</em>{% endif %}</h4>
+<label class="done"><input type="checkbox" data-done="{{ pid }}-b{{ b.number }}"> I ran this block</label>
+</header>
+{% if b.routine %}<p class="routine-note">A routine block: the same in every script. It is also explained on the <a href="participant-guide.html#routine">Start page</a>.</p>{% endif %}
+{{ blockBody(b, pid, file) }}
+<nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
+</article>
+{%- endmacro -%}
+
+{%- macro blockIndex(blocks, pid, label) -%}
+<nav class="blk-index" aria-label="{{ label }}"><p class="lbl">{{ label }}</p><ol>{% for b in blocks %}<li><a href="#{{ pid }}-b{{ b.number }}"{% if b.routine %} class="is-routine"{% endif %}><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
+{%- endmacro -%}
+
+{%- macro scriptBar(file, path, codeId, code, heading) -%}
+<div class="script-bar">
+<div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>Open <code>r_studio_run/{{ file }}</code> from the Files pane, or copy it here and paste it into <b>File → New File → R Script</b> inside the open project. Then run it block by block.</p></div>
+<div class="script-actions">
+<button class="btn btn-ghost" type="button" data-copy="{{ codeId }}">Copy complete script</button>
+<a href="{{ path }}" download>Download {{ file }}</a>
+<span class="copy-status" aria-live="polite"></span>
+</div>
+</div>
+<details class="full"><summary>Show the complete script ({{ code.split("\n").length }} lines)</summary>
+<pre class="code"><code id="{{ codeId }}">{{ code | rcode | safe }}</code></pre></details>
+{%- endmacro -%}
+
+{%- macro figure(img, caption, source) -%}
+<figure class="fig"><a href="assets/participant/{{ img }}" class="zoom"><img src="assets/participant/{{ img }}" alt="{{ caption | truncate(180) }}" loading="lazy"></a><figcaption>{{ caption }}{% if source %} <span class="src">{{ source }}</span>{% endif %}</figcaption></figure>
+{%- endmacro -%}
+
+{%- macro pager(prev, next) -%}
+<nav class="pager" aria-label="Guide pages">{% if prev %}<a class="pg-prev" href="{{ prev[0] }}"><span>Previous</span>{{ prev[1] }}</a>{% else %}<span></span>{% endif %}{% if next %}<a class="pg-next" href="{{ next[0] }}"><span>Next</span>{{ next[1] }}</a>{% endif %}</nav>
+{%- endmacro -%}

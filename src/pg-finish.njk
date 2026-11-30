@@ -1,0 +1,75 @@
+---
+layout: participant-layout.njk
+title: Finish
+description: "Your progress through the four practicals, a printable record of completion, workshop feedback and where to go next."
+permalink: pg-finish.html
+toc: [["progress", "Your progress"], ["record", "Record of completion"], ["feedback", "Feedback"], ["next", "What next"]]
+---
+<header class="intro">
+<h1>Finish</h1>
+<p class="lead">See what you have run and answered, print a record of the workshop, tell the organisers how it went, and find where to go next.</p>
+<p class="howto">Everything on this page is read from this browser: the "I ran this block" ticks and your quick-check answers. Nothing is sent anywhere. If you used another browser or a private window, the counts start at zero.</p>
+</header>
+
+<section id="progress" data-section="progress">
+<h2>Your progress</h2>
+<div class="tbl"><table class="progress">
+<thead><tr><th scope="col">Practical</th><th scope="col" class="num">Step 1 blocks</th><th scope="col" class="num">Step 2 blocks</th><th scope="col" class="num">Quick check</th></tr></thead>
+<tbody>
+{% for p in participant.practicals %}
+<tr data-practical="{{ p.number }}">
+<td><a href="{{ p.page }}">Practical {{ p.number }}</a><small>{{ p.title }}</small></td>
+<td class="num" data-count-ids="{% for b in p.concept.blocks %}{{ p.concept.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ p.concept.blocks.length }}</td>
+<td class="num" data-count-ids="{% for b in p.blocks %}{{ p.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ p.blocks.length }}</td>
+<td class="num" data-quiz-ids="{% for q in p.quiz %}{{ q.id }} {% endfor %}">0 of {{ p.quiz.length }}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+<p class="aside" data-progress-summary></p>
+</section>
+
+<section id="record" data-section="record">
+<h2>Record of completion</h2>
+<p>Type your name, check the preview and press <b>Print the record</b>. Choose <b>Save as PDF</b> in the print dialog to keep a file. The record lists the practicals in which you ticked every block.</p>
+<p><label class="field">Your name <input type="text" id="record-name" autocomplete="name" maxlength="80"></label></p>
+<div class="record" id="record-card">
+<p class="record-k">Forest fire mapping workshop · Paro and Thimphu</p>
+<p class="record-t">Record of completion</p>
+<p class="record-name" data-record-name>Your name</p>
+<p>worked through the RStudio practicals of the participant guide (v{{ participant.release.version }}):</p>
+<ul class="record-list" data-record-list><li>No practical completed yet.</li></ul>
+<p class="record-date" data-record-date></p>
+<p class="record-note">Self-recorded from the participant guide. Counts come from the reader's own ticks and quick-check answers.</p>
+</div>
+<p><button class="btn" type="button" data-print-record>Print the record</button></p>
+</section>
+
+<section id="feedback" data-section="feedback">
+<h2>Feedback</h2>
+{% if feedback.url %}
+<p>Please spend three minutes on the organisers' feedback form. It helps the next workshop.</p>
+<p><a class="btn" href="{{ feedback.url }}">Open the feedback form</a></p>
+{% else %}
+<p>Answer these questions, then press <b>Copy my answers</b> and send the text to your facilitator in the way they ask (chat, email or the session's shared document). Your draft is kept in this browser until you clear it.</p>
+{% endif %}
+<form class="fb" data-feedback{% if feedback.url %} hidden{% endif %}>
+{% for item in feedback.questions %}
+<div class="fb-q">
+{% if item.scale %}<fieldset><legend>{{ item.q }}</legend><div class="fb-scale">{% for n in [1, 2, 3, 4, 5] %}<label><input type="radio" name="{{ item.id }}" value="{{ n }}"><span>{{ n }}</span></label>{% endfor %}<small>1 = not useful, 5 = very useful</small></div></fieldset>
+{% elif item.options %}<fieldset><legend>{{ item.q }}</legend><div class="fb-scale">{% for o in item.options %}<label><input type="radio" name="{{ item.id }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div></fieldset>
+{% else %}<label for="fb-{{ item.id }}">{{ item.q }}</label><textarea id="fb-{{ item.id }}" name="{{ item.id }}" rows="3"></textarea>{% endif %}
+</div>
+{% endfor %}
+<p class="fb-actions"><button class="btn" type="button" data-fb-copy>Copy my answers</button> <button class="btn btn-ghost" type="button" data-fb-clear>Clear</button> <span class="copy-status" aria-live="polite"></span></p>
+</form>
+</section>
+
+<section id="next" data-section="next">
+<h2>What next</h2>
+<ul class="limits">
+<li><b>Take it to the field.</b> The field protocol for the calibration plots and the accuracy sample of Practical 3 is in the project, at <code>docs/CBI_FIELD_PROTOCOL.md</code>. Until those plots exist, the classes stay spectral change.</li>
+<li><b>Keep the project.</b> Everything you ran is in <code>D:\forest_fire_thimphu_paro</code>; your own tables and figures are in <code>teaching_outputs</code>. The guide works offline from <code>GUIDE.html</code> in the same folder.</li>
+<li><b>Look up a term or a problem.</b> The <a href="pg-reference.html#glossary">glossary</a> and <a href="pg-reference.html#help">troubleshooting</a> are on the Reference page.</li>
+<li><b>Other workshops.</b> The Thimphu wildland–urban interface course and the background burn-severity course are on the <a href="index.html">workshop website</a>.</li>
+</ul>
+</section>

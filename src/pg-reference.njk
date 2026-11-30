@@ -1,0 +1,99 @@
+---
+layout: participant-layout.njk
+title: Reference
+description: Reading the outputs, limitations, troubleshooting, the PowerShell alternative, glossary and key references.
+permalink: pg-reference.html
+toc: [["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["powershell", "PowerShell (alternative)"], ["glossary", "Glossary"], ["references", "Key references"]]
+---
+<header class="intro">
+<h1>Reference</h1>
+<p class="lead">How to read the output folders, the limits of the results, help when something goes wrong, the PowerShell alternative, and the glossary.</p>
+</header>
+
+<section id="reading" data-section="reading">
+<h2>Reading the outputs</h2>
+<p>Each folder in <code>outputs</code> follows the same pattern. Learn it once and you can read all four.</p>
+<dl class="files">
+<dt><code>00_data_health.md</code></dt><dd>Checks made before any figure was drawn: row counts, missing values, ranges and duplicates. Read it first. A result is only as good as its input.</dd>
+<dt><code>figures/png</code>, <code>pdf</code>, <code>jpg</code></dt><dd>The same figure in three formats. Use PNG in Word, PDF for print.</dd>
+<dt><code>captions.md</code></dt><dd>A three-part caption for every figure: what is shown, how it was made (data, <i>n</i>, method), and the one-sentence finding computed from the data. Your report captions should follow the same pattern, written in your own words.</dd>
+<dt><code>process_data/*.xlsx</code></dt><dd>The exact table behind each figure. Open it in Excel to check a number before you quote it.</dd>
+<dt><code>report.pdf</code></dt><dd>All figures and captions of that practical in one document.</dd>
+</dl>
+<p>You can open the maps in QGIS: the rasters in <code>data/derived/severity_rasters</code>, the patches in <code>data/derived/*.gpkg</code>, and the fires seen burning in <code>outputs/04-active-fire/afire_largest.gpkg</code> (or the <code>.kml</code> in Google Earth).</p>
+</section>
+
+<section id="limits" data-section="limits">
+<h2>Limitations to keep in mind</h2>
+<ul class="limits">
+<li><b>Classes are provisional.</b> The spectral-change breaks come from North American forests. They are not field-calibrated burn severity for Bhutan.</li>
+<li><b>Detection is not field-validated.</b> Placebo zones may contain unreported fires, and thermal products miss small surface fires. Background detection is not a false-positive rate.</li>
+<li><b>Area is provisional.</b> A mapped patch is not a fire perimeter, and there is no error-adjusted area until sample B is measured.</li>
+<li><b>Trajectories are spectral.</b> They come from annual composites and describe the canopy seen from above, not ecological recovery.</li>
+<li><b>Images of burning fires are judgements.</b> One interpreter classified them, and only fires with a usable overpass during burning could be included.</li>
+<li><b>Small samples.</b> 91 fire–sensor pairs, 21 mapped fires and 6 fires with four years of follow-up. Always give <i>n</i> and confidence intervals.</li>
+</ul>
+</section>
+
+<section id="help" data-section="help">
+<h2>Troubleshooting</h2>
+<dl class="faq">
+<dt><code>Project folder not found</code></dt><dd>RStudio is not in the project. Choose <b>File → Open Project…</b> and open <code>forest_fire_thimphu_paro.Rproj</code>, then run the block again. The project name must show in the top-right corner of RStudio.</dd>
+<dt><code>Install the missing packages first</code></dt><dd>Run <code>r_studio_run/00_install_packages.R</code> while online. On a restricted network, ask the facilitators for the offline package folder.</dd>
+<dt><code>Missing data files</code></dt><dd>The ZIP was not fully extracted, or it was opened without extracting. Extract the whole ZIP again into <code>D:\forest_fire_thimphu_paro</code>.</dd>
+<dt id="g-the-zip-is-inside-a-folder-inside-a-folder">The ZIP is inside a folder inside a folder</dt><dd><code>00_check_project.R</code> tells you. Open the inner folder's <code>.Rproj</code>, or move its contents up one level.</dd>
+<dt><code>cannot open file</code> or a path that is cut off</dt><dd>The path is too long for Windows (260 characters). Keep the project directly in <code>D:\forest_fire_thimphu_paro</code>, not inside Downloads or Documents.</dd>
+<dt>A plot does not appear, or <code>figure margins too large</code></dt><dd>Make the Plots pane larger, or click <b>Zoom</b>, then run the block again.</dd>
+<dt id="g-block-03-takes-a-long-time">Block 03 takes a long time</dt><dd>That is the full analysis (up to 30 minutes for practical 1). It is optional: leave <code>rebuild &lt;- FALSE</code> during the workshop.</dd>
+<dt id="g-my-numbers-differ-in-the-last-decimal">My numbers differ in the last decimal</dt><dd>That can happen with different package versions. If a whole number differs, check that you have not changed <code>config/settings.json</code>.</dd>
+<dt id="g-out-of-disk-space">Out of disk space</dt><dd>A rebuild writes temporary rasters (about 3 GB) inside the project and deletes them afterwards. Free space on D: and run again.</dd>
+</dl>
+</section>
+
+<section id="powershell" data-section="powershell">
+<h2>Alternative: run the scripts from PowerShell</h2>
+<p class="alt-note">This route is not used in the workshop sessions. All demonstrations and practicals use RStudio. Use it only if you want to repeat the analysis later on a computer without RStudio, or to run everything in one go.</p>
+<p>The runner <code>powershell/run_practicals.ps1</code> finds <code>Rscript.exe</code>, runs the same files as RStudio in order and writes a log to <code>logs/</code>. Open <b>Windows PowerShell</b> (Start menu → type <i>PowerShell</i>) and type:</p>
+<pre class="code"><code>cd D:\forest_fire_thimphu_paro
+
+# once per laptop: install packages (needs internet)
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1 -Install
+
+# check the project only
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1 -Check
+
+# run every concept walk-through and practical, in order (without the long rebuild; about 1 minute)
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1
+
+# practicals only, without the concept walk-throughs
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1 -NoConcepts
+
+# run practicals 2 and 3 only
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1 -Practical 2,3
+
+# repeat the full analysis of practical 1 (15-30 min)
+powershell -ExecutionPolicy Bypass -File .\powershell\run_practicals.ps1 -Practical 1 -Rebuild</code></pre>
+<p><code>-ExecutionPolicy Bypass</code> applies to this one run only: it changes no system setting. If R is installed somewhere unusual, add <code>-Rscript "C:\path\to\Rscript.exe"</code>. You can also run a single script directly: <code>&amp; "C:\Program Files\R\R-4.4.0\bin\Rscript.exe" r_studio_run\practical-02-recovery.R</code>.</p>
+<details class="full"><summary>Show the runner script</summary>
+<pre class="code"><code>{{ participant.powershell | pscode | safe }}</code></pre></details>
+<p><a href="code/participant/powershell/run_practicals.ps1" download>Download run_practicals.ps1</a></p>
+</section>
+
+<section id="glossary" data-section="glossary">
+<h2>Glossary</h2>
+<dl class="gloss">
+{% for g in glossary %}<dt id="{{ g.id }}">{{ g.term }}</dt><dd>{{ g.def }}</dd>
+{% endfor %}</dl>
+<h2 id="references">Key references</h2>
+<ul class="refs">
+<li>Giglio, L., Schroeder, W., Justice, C.O. (2016). The collection 6 MODIS active fire detection algorithm and fire products. <i>Remote Sensing of Environment</i> 178: 31–41. <a href="https://doi.org/10.1016/j.rse.2016.02.054">doi:10.1016/j.rse.2016.02.054</a></li>
+<li>Miller, J.D., Thode, A.E. (2007). Quantifying burn severity in a heterogeneous landscape with a relative version of the delta Normalized Burn Ratio (dNBR). <i>Remote Sensing of Environment</i> 109: 66–80. <a href="https://doi.org/10.1016/j.rse.2006.12.006">doi:10.1016/j.rse.2006.12.006</a></li>
+<li>Olofsson, P., Foody, G.M., Herold, M., Stehman, S.V., Woodcock, C.E., Wulder, M.A. (2014). Good practices for estimating area and assessing accuracy of land change. <i>Remote Sensing of Environment</i> 148: 42–57. <a href="https://doi.org/10.1016/j.rse.2014.02.015">doi:10.1016/j.rse.2014.02.015</a></li>
+<li>Parks, S., Dillon, G., Miller, C. (2014). A new metric for quantifying burn severity: the Relativized Burn Ratio. <i>Remote Sensing</i> 6: 1827–1844. <a href="https://doi.org/10.3390/rs6031827">doi:10.3390/rs6031827</a></li>
+<li>Parks, S.A., Holsinger, L.M., Voss, M.A., Loehman, R.A., Robinson, N.P. (2018). Mean composite fire severity metrics computed with Google Earth Engine offer improved accuracy and expanded mapping potential. <i>Remote Sensing</i> 10: 879. <a href="https://doi.org/10.3390/rs10060879">doi:10.3390/rs10060879</a></li>
+<li>Schroeder, W., Oliva, P., Giglio, L., Csiszar, I.A. (2014). The new VIIRS 375 m active fire detection data product. <i>Remote Sensing of Environment</i> 143: 85–96. <a href="https://doi.org/10.1016/j.rse.2013.12.008">doi:10.1016/j.rse.2013.12.008</a></li>
+<li>Tenzin, K., Nitschke, C.R., Allen, K.J., et al. (2024). Climate and humans interact to shape the fire regime of a chir pine (<i>Pinus roxburghii</i>) forest in eastern Bhutan. <i>Fire Ecology</i> 20: 43.</li>
+<li>Vilà-Vilardell, L., Keeton, W.S., Thom, D., Gyeltshen, C., Tshering, K., Gratzer, G. (2020). Climate change effects on wildfire hazards in the wildland-urban-interface: blue pine forests of Bhutan. <i>Forest Ecology and Management</i> 461: 117927.</li>
+</ul>
+<p>The complete list, checked against Crossref, is in <code>docs/references_verified.md</code>.</p>
+</section>

@@ -1,0 +1,112 @@
+---
+layout: participant-layout.njk
+title: Start
+description: Forest fire mapping workshop, Paro and Thimphu. Download the project, set up R and RStudio, see the timetable and learn the routine blocks used in every script.
+permalink: participant-guide.html
+toc: [["get", "Get the project"], ["setup", "Set up R once"], ["routine", "The routine blocks"], ["timetable", "Timetable"], ["run", "Running code in RStudio"]]
+---
+{%- import "pg/macros.njk" as m -%}
+{%- set rel = participant.release -%}
+<header class="intro">
+<h1>Forest fire mapping in RStudio</h1>
+<p class="lead">Participant guide for the Paro and Thimphu workshop. Download the project, learn how satellites record forest fires, run four practicals on real data block by block, and finally refine the manuscript's methods and results in groups.</p>
+<div class="getbox">
+<a class="btn" href="{{ rel.direct }}">Download the workshop ZIP</a>
+<p><code>{{ rel.file }}</code>, {{ rel.sizeLabel }}. All data and scripts, runs offline. <a href="{{ rel.latest }}">All releases on GitHub</a></p>
+</div>
+<div class="howto">
+<p><b>How this guide works.</b> Keep it on one half of the screen and RStudio on the other. The guide has nine pages, in order: this Start page, <a href="pg-concepts.html">Concepts and data</a>, one page for each of the <a href="pg-practical-1.html">four practicals</a>, the <a href="pg-group-work.html">group work</a>, a <a href="pg-finish.html">Finish</a> page with your progress and feedback, and a <a href="pg-reference.html">reference</a> page.</p>
+<p>Each practical page has two steps: <b>Step 1</b> follows one real fire through the calculations of the analysis; <b>Step 2</b> reads the full analysis's results for all fires. Every block shows its concept, what it does and why, the code with numbered explanations, what you should see, the real output and what that output means. Each practical ends with a short quick check and a five-minute recap. Tick "I ran this block" as you go: the ticks and quick-check answers are remembered in this browser only and are lost in a private window.</p>
+<p>On a projector or a small screen, press <b>Presenter view</b> (top right) for larger code and output.</p>
+</div>
+</header>
+
+<section id="get" data-section="get">
+<h2>Get the project</h2>
+<p>Do this once, before the workshop, on the laptop you will bring. You need R 4.4 and RStudio installed (<a href="#setup">next section</a>), about 3 GB of free space on drive D, and an internet connection for the download.</p>
+<ol class="steps">
+<li><h3>Create the folder</h3>
+<p>Open <b>File Explorer</b>, click <b>This PC</b>, open drive <b>D:</b>, then right-click an empty space and choose <b>New → Folder</b>. Name it exactly:</p>
+<p class="path">D:\forest_fire_thimphu_paro</p>
+<p class="aside">No D: drive? Use <code>C:\forest_fire_thimphu_paro</code> instead. The scripts do not depend on the drive letter or folder name, only on keeping the files together.</p></li>
+<li><h3>Download the ZIP from the Releases section</h3>
+<p>Open the <a href="{{ rel.latest }}">latest release of the workshop repository</a>. Under <b>Assets</b>, click <code>{{ rel.file }}</code>. The file is about 1 GB, so the download takes a few minutes. It is saved in your <b>Downloads</b> folder.</p></li>
+<li><h3>Extract the whole ZIP into the new folder</h3>
+<p>In <b>Downloads</b>, right-click the ZIP and choose <b>Extract All…</b>. Windows suggests a folder inside Downloads: replace it with the folder from step 1 and click <b>Extract</b>.</p>
+<div class="dialog" role="img" aria-label="Extract All dialog with the destination set to D:\forest_fire_thimphu_paro">
+<p class="dialog-title">Extract Compressed (Zipped) Folders</p>
+<p>Files will be extracted to this folder:</p>
+<p class="dialog-field">D:\forest_fire_thimphu_paro</p>
+<p class="dialog-check">☑ Show extracted files when complete</p>
+</div>
+<p>Do not open the files from inside the ZIP: R cannot read them there.</p></li>
+<li><h3>Open the project in RStudio</h3>
+<p>In <code>D:\forest_fire_thimphu_paro</code>, double-click <b>forest_fire_thimphu_paro.Rproj</b>. RStudio opens with the project's name in the top-right corner. Every script finds its files from here.</p>
+<div class="check">
+<p class="check-h">Check yourself</p>
+<p>The <b>Files</b> pane in RStudio (bottom right) should list these folders and files directly, not one more folder level down:</p>
+<pre class="tree">D:\forest_fire_thimphu_paro\
+  forest_fire_thimphu_paro.Rproj   open this
+  START_HERE.txt     the four steps
+  GUIDE.html         this guide, offline (opens guide)
+  r_studio_run\      scripts you run
+  data\  outputs\    data and results
+  group_work\        group work files
+  config\ R\ scripts\ docs\
+  powershell\        alternative only</pre>
+<p>If you see a single folder named <code>forest_fire_thimphu_paro</code> instead, the ZIP was extracted one level too deep. Open that folder and double-click the <code>.Rproj</code> inside it. That works too.</p>
+</div></li>
+</ol>
+</section>
+
+<section id="setup" data-section="setup">
+<h2>Set up R once</h2>
+<p>Install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a> (version 4.4; 4.3 to 4.5 also work) and then <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>, accepting the default options. R does the calculations; RStudio is the window you work in.</p>
+<p>In RStudio, with the project open, use the <b>Files</b> pane to open <code>r_studio_run</code> and run these two scripts once. Open each one and click <b>Source</b> (top right of the editor).</p>
+<h3><code>00_install_packages.R</code>: install the packages</h3>
+<p>It installs the 17 R packages the scripts use, as ready-made Windows binaries (no Rtools needed), and compares your versions with those used to make the reference results. It needs internet and takes 5–15 minutes the first time. Different versions are normal; install again only if a package is listed as <code>MISSING</code>.</p>
+{% for b in participant.install.blocks %}{{ m.block(b, "install", "setup", loop.index, loop.length, "00_install_packages.R") }}{% endfor %}
+<h3><code>00_check_project.R</code>: check the project</h3>
+<p>It finds the project folder, checks path length and free space, and confirms that the key files are present. It should end with <code>Ready for practical 01.</code></p>
+{% for b in participant.check.blocks %}{{ m.block(b, "check", "setup", loop.index, loop.length, "00_check_project.R") }}{% endfor %}
+</section>
+
+<section id="routine" data-section="routine">
+<h2>The routine blocks</h2>
+<p>Every script starts the same way. These blocks are explained here once more in one place; in the practicals they appear in full as well, marked "routine". They are taken from <code>practical-01-severity.R</code>; the other scripts differ only in the package list and the analysis script that Block 03 would run.</p>
+{% set p1 = participant.practicals[0] %}
+{% for b in p1.blocks %}{% if b.routine %}
+<article class="blk" id="routine-b{{ b.number }}">
+<header class="blk-head"><span class="blk-num" aria-hidden="true">{{ b.number }}</span><h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}</h4></header>
+{{ m.blockBody(b, "routine", "practical-01-severity.R") }}
+</article>
+{% endif %}{% endfor %}
+</section>
+
+<section id="timetable" data-section="timetable">
+<h2>Timetable</h2>
+<p>A suggested plan for the burn-severity sessions. Times include running the blocks and discussing the outputs; facilitators adjust them to the group.</p>
+<div class="tbl"><table class="timetable">
+<thead><tr><th scope="col">Session</th><th scope="col">Page</th><th scope="col">Content</th><th scope="col" class="num">Time</th></tr></thead>
+<tbody>
+<tr><td>Before the workshop</td><td>Start</td><td>Download, extract, install packages, check the project</td><td class="num">60 min</td></tr>
+<tr><td>Day 1 morning</td><td><a href="pg-concepts.html">Concepts and data</a></td><td>Fire records, how satellites see fire, detection, classes, trajectories, field design, active fire; the data folders</td><td class="num">2 × 90 min</td></tr>
+<tr><td>Day 1 afternoon</td><td><a href="pg-practical-1.html">Practical 1</a>, Step 1</td><td>One fire through every detection step</td><td class="num">75 min</td></tr>
+<tr><td>Day 2 morning</td><td>Practical 1, Step 2</td><td>Detection results for all fires; optional full rebuild over lunch</td><td class="num">45 min</td></tr>
+<tr><td>Day 2 morning</td><td><a href="pg-practical-2.html">Practical 2</a></td><td>A trajectory by hand; the model's trajectory for all fires</td><td class="num">75 min</td></tr>
+<tr><td>Day 2 afternoon</td><td><a href="pg-practical-3.html">Practical 3</a></td><td>Pure neighbourhoods and plots; the two field samples</td><td class="num">60 min</td></tr>
+<tr><td>Day 2 afternoon</td><td><a href="pg-practical-4.html">Practical 4</a></td><td>One fire from hot spots to an image; the two fire records</td><td class="num">60 min</td></tr>
+<tr><td>Report day</td><td><a href="pg-group-work.html">Group work</a></td><td>Four groups refine the manuscript's Methods and Results; presentations</td><td class="num">full day</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="run" data-section="run">
+<h2>Running code in RStudio</h2>
+<ul class="limits">
+<li><kbd>Ctrl</kbd> + <kbd>Enter</kbd> runs the current line, or the selected lines, and moves to the next.</li>
+<li>Each block starts with a line like <code># Block 04: Name the data files ----</code>. The four dashes make it a section: click the small arrow next to the line number to fold it, or use the outline button (top right of the editor) to jump between blocks.</li>
+<li>Results appear in the <b>Console</b> (bottom left), new objects in <b>Environment</b> (top right) and plots in <b>Plots</b> (bottom right).</li>
+<li>Every block on these pages has a <b>Copy block</b> button: paste it into the Console or an R script to run just that block.</li>
+<li>A red <code>Error</code> stops the block. Read it, fix the cause (see <a href="pg-reference.html#help">Troubleshooting</a>) and run the block again. A <code>Warning</code> does not stop anything.</li>
+</ul>
+</section>

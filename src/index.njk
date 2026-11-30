@@ -1,0 +1,75 @@
+---
+layout: page.njk
+title: Forest fire mapping workshops
+description: "Hands-on RStudio workshops on forest fire mapping in Bhutan with real fire records and satellite images from Paro and Thimphu."
+permalink: index.html
+---
+{%- set rel = participant.release -%}
+<section class="hero">
+<div>
+<p class="eyebrow">FIRE–BHUTAN · RStudio training · Paro and Thimphu</p>
+<h1>Map forest fires from space, in RStudio</h1>
+<p class="lead">A hands-on workshop on real fire records and satellite images from Paro and Thimphu. Four practicals take you from the pixels of a single fire to the questions a fire manager asks: was it detected, how much changed, how do we check it in the field, and which fires are missing from the record?</p>
+<div class="hero-actions">
+<a class="btn" href="participant-guide.html">Open the participant guide</a>
+<a class="btn btn-ghost" href="{{ rel.direct }}">Download the workshop ZIP</a>
+<small><code>{{ rel.file }}</code>, {{ rel.sizeLabel }}, all data and scripts, runs offline</small>
+</div>
+</div>
+<figure class="hero-fig">
+<img src="assets/participant/p04_fig_03_af2019_01_s2_20190224.jpg" width="1400" height="534" alt="Three Sentinel-2 views of the Gidakom fire, Thimphu, 24 February 2019: a smoke plume in true colour, a glowing flame front in shortwave infrared, and the mapped burned patch with FIRMS hot spots in false colour.">
+<figcaption>Gidakom, Mewang gewog, Thimphu, 24 February 2019, seen by Sentinel-2 while it burned: smoke in true colour (left), the flame front glowing in shortwave infrared (centre), and the mapped burned patch with FIRMS hot spots (right). You make plates like this in Practical 4.</figcaption>
+</figure>
+</section>
+
+<div class="facts" role="list" aria-label="The workshop data in numbers">
+<p class="fact" role="listitem"><b>53</b><span>DoFPS fire records with valid coordinates, 2018–2025</span></p>
+<p class="fact" role="listitem"><b>91</b><span>fire–sensor image pairs from Landsat and Sentinel-2</span></p>
+<p class="fact" role="listitem"><b>130</b><span>FIRMS thermal events in Paro and Thimphu, 2017–2026</span></p>
+<p class="fact" role="listitem"><b>8</b><span>of the largest fires photographed by a satellite while burning</span></p>
+</div>
+<p class="facts-note">All numbers come from the workshop's own analysis, which you rerun and read in the practicals.</p>
+
+<section class="home-sec" aria-labelledby="learn">
+<h2 id="learn">What you will be able to do</h2>
+<ol class="outcomes">
+<li><strong>Detect</strong><p>Turn before-and-after satellite composites into a burned-patch map, and test the detection rule in places where no fire was reported.</p></li>
+<li><strong>Interpret</strong><p>Read spectral change and post-fire trajectories for what they show, and for what they cannot show without field data.</p></li>
+<li><strong>Plan and check</strong><p>Design field samples that calibrate the map and measure its accuracy, and compare satellite fire records with the DoFPS inventory.</p></li>
+</ol>
+</section>
+
+<section class="home-sec" aria-labelledby="practicals">
+<h2 id="practicals">Four practicals on real data</h2>
+<p>Each practical has two steps. Step 1 follows one real fire through every calculation; Step 2 reads the full analysis for all fires. Every block explains its concept, its code line by line, and the output you should see.</p>
+<div class="pcards">
+{%- for p in participant.practicals %}
+<a class="pcard" href="{{ p.page }}">
+<img src="assets/participant/{{ p.reference09.img }}" alt="" loading="lazy">
+<div><span class="pc-n">Practical {{ p.number }}</span><strong>{{ p.title }}</strong><p>{{ p.purpose }}</p><span class="pc-t">{{ p.time }}</span></div>
+</a>
+{%- endfor %}
+</div>
+</section>
+
+<section class="home-sec" aria-labelledby="runs">
+<h2 id="runs">How the workshop runs</h2>
+<ol class="timeline">
+<li><b>Before</b><strong>Set up once</strong><p>Download and extract the ZIP, install the packages, check the project. About 60 minutes.</p></li>
+<li><b>Day 1</b><strong>Concepts, then one fire</strong><p>How satellites record fire, the data, and Practical 1, Step 1.</p></li>
+<li><b>Day 2</b><strong>All four practicals</strong><p>Detection results, trajectories, field design and fires seen burning.</p></li>
+<li><b>Report day</b><strong>Group work</strong><p>Four groups refine the manuscript's Methods and Results against their outputs.</p></li>
+</ol>
+<p><a href="participant-guide.html#timetable">See the full timetable</a></p>
+</section>
+
+<section class="home-sec" aria-labelledby="more">
+<h2 id="more">Also on this site</h2>
+<div class="cards">
+{%- for course in courses %}
+<a class="card{% if course.id == 'burn' %} is-burn{% endif %}" href="{{ course.id }}.html"><span>Background course · {{ course.practicals.length }} practicals</span><strong>{{ course.title }}</strong><p>{{ course.description }}</p></a>
+{%- endfor %}
+<a class="card is-plain" href="facilitator.html"><span>For organisers</span><strong>Running the workshop</strong><p>Checklist, run of show, key messages and the problems participants hit most often.</p></a>
+</div>
+<p class="facts-note">The background courses use their own setup (<a href="setup.html">one-time setup</a>, <a href="downloads.html">downloads</a>). Participants of the Paro–Thimphu workshop need only the participant guide.</p>
+</section>

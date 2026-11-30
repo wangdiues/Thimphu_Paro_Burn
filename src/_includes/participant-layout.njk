@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{ description | escape }}">
+<meta name="color-scheme" content="light dark">
+<title>{{ title | escape }} · Forest fire mapping workshop</title>
+<script>try{var t=localStorage.getItem("fire-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/tokens.css?v=1.0">
+<link rel="stylesheet" href="assets/participant.css?v=3.0">
+<script defer src="assets/theme.js?v=1.0"></script>
+<script defer src="assets/participant.js?v=3.0"></script>
+</head>
+<body class="pg">
+{%- set here = guidePages | pageIndex(page.url) -%}
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar"><nav aria-label="Guide pages">
+<a class="brand" href="participant-guide.html">Forest fire mapping workshop</a>
+<span class="bar-sub">Paro and Thimphu · participant guide</span>
+<span class="bar-tools"><button class="theme-btn" type="button" data-theme-toggle>Theme: auto</button><button class="present" type="button" data-present aria-pressed="false">Presenter view</button></span>
+</nav></header>
+<div class="shell">
+<nav class="rail" aria-label="Guide contents">
+<details class="rail-box" open>
+<summary><span class="rail-now" data-now>{{ guidePages[here].title if here >= 0 else title }}</span><span class="rail-count" data-count></span></summary>
+<ol class="rail-list">
+{%- for g in guidePages %}
+<li class="{% if loop.index0 == here %}is-here{% endif %}{% if g.title == 'Group work' %} rail-g{% endif %}{% if g.title == 'Reference' %} rail-alt{% endif %}">
+<a href="{{ g.url }}"{% if loop.index0 == here %} aria-current="page"{% endif %}>{{ g.title }}<small>{{ g.sub }}</small></a>
+{%- if loop.index0 == here and toc %}
+<ol class="rail-toc">{% for t in toc %}<li><a href="#{{ t[0] }}" data-rail="{{ t[0] }}">{{ t[1] }}</a></li>{% endfor %}</ol>
+{%- endif %}
+{%- if loop.index0 == here and p %}
+<ol class="rail-toc">
+<li><a href="#{{ p.concept.anchor }}" data-rail="{{ p.concept.anchor }}">Step 1: concept walk-through</a>
+<span class="ticks">{% for b in p.concept.blocks %}<a href="#{{ p.concept.anchor }}-b{{ b.number }}" class="tick c" data-tick="{{ p.concept.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span></li>
+<li><a href="#{{ p.anchor }}-step2" data-rail="{{ p.anchor }}-step2">Step 2: the practical</a>
+<span class="ticks">{% for b in p.blocks %}<a href="#{{ p.anchor }}-b{{ b.number }}" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span></li>
+<li><a href="#{{ p.anchor }}-think" data-rail="{{ p.anchor }}-think">Interpret</a></li>
+<li><a href="#{{ p.anchor }}-check" data-rail="{{ p.anchor }}-check">Quick check</a></li>
+<li><a href="#{{ p.anchor }}-recap" data-rail="{{ p.anchor }}-recap">Recap</a></li>
+</ol>
+{%- endif %}
+</li>
+{%- endfor %}
+</ol>
+</details>
+</nav>
+<main id="main" class="doc">
+{{ content | safe }}
+{%- set prevPage = guidePages[here - 1] if here > 0 else null -%}
+{%- set nextPage = guidePages[here + 1] if here >= 0 and here < guidePages.length - 1 else null -%}
+<nav class="pager" aria-label="Previous and next page">
+{% if prevPage %}<a class="pg-prev" href="{{ prevPage.url }}"><span>Previous</span>{{ prevPage.title }}</a>{% else %}<span></span>{% endif %}
+{% if nextPage %}<a class="pg-next" href="{{ nextPage.url }}"><span>Next</span>{{ nextPage.title }}</a>{% endif %}
+</nav>
+</main>
+</div>
+<footer class="foot"><p>Forest fire mapping workshop · Paro and Thimphu · participant guide v{{ participant.release.version }} · <a href="index.html">Workshop website home</a></p></footer>
+<script type="application/json" id="glossary-data">{{ glossary | dump | safe }}</script>
+<dialog class="lightbox" aria-label="Enlarged figure"><form method="dialog"><button class="lb-close" type="submit">Close</button></form><img alt=""></dialog>
+</body>
+</html>
