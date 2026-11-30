@@ -6,7 +6,7 @@ export const release = {
   tag: "workshop-v1.2.0",
   file: "forest_fire_thimphu_paro_v1.2.0.zip",
   sizeLabel: "about 1 GB",
-  repo: "https://github.com/wangdiues/bhutan-fire-workshops",
+  repo: "https://github.com/wangdiues/Thimphu_Paro_Burn",
 };
 release.latest = `${release.repo}/releases/latest`;
 release.direct = `${release.repo}/releases/download/${release.tag}/${release.file}`;
