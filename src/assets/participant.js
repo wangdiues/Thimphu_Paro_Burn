@@ -275,7 +275,7 @@
     let label = pageTitle;
     if (blk) {
       document.querySelector(`[data-tick="${blk.dataset.step}"]`)?.classList.add("here");
-      const step = blk.classList.contains("is-concept") ? "Step 1" : blk.closest(".step-2") ? "Step 2" : "";
+      const step = blk.dataset.step.includes("-concepts-") ? "Step 1" : "Step 2";
       label = `${pageTitle}${step ? " › " + step : ""} › Block ${blk.dataset.pos} of ${blk.dataset.total}`;
     } else if (sec && links.get(sec)) label = `${pageTitle} › ${links.get(sec).textContent.trim()}`;
     if (now) now.textContent = label;

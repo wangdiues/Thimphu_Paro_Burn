@@ -1,15 +1,15 @@
 // Copy the participant-guide material from the burn-severity package into the site.
 //   node tools/sync-participant.mjs "<path to thimphu_paro_burn_severity or the extracted ZIP>"
-// Copies the RStudio scripts and the PowerShell runner (published in full on the page), the per-block Console
-// output captured by scripts/capture_block_outputs.R, the figure captions, the group-work documents and
-// resized copies of the reference figures (ffmpeg). Run it whenever a script or output changes, then build.
+// Copies the RStudio scripts (shown in full on the pages), the per-block Console output captured by
+// scripts/capture_block_outputs.R, the figure captions and resized copies of the reference figures (ffmpeg). Run it whenever a script or output changes, then build.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const pkg = resolve(process.argv[2] || "");
 if (!existsSync(join(pkg, "config", "settings.json"))) throw new Error("Pass the package folder as the first argument.");
-const site = resolve(new URL("..", import.meta.url).pathname.replace(/^\/([A-Z]:)/i, "$1"));
+const site = fileURLToPath(new URL("..", import.meta.url));   // decodes spaces (%20) in the path
 const out = (...p) => join(site, ...p);
 const fresh = (dir) => { rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true }); };
 

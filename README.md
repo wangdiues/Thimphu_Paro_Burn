@@ -3,10 +3,12 @@
 A five-page site for the RStudio workshop on mapping forest fires in Paro and Thimphu:
 
 1. **Setup** (`index.html`): download, install, routine blocks, timetable, background, data, group-work rules, troubleshooting, glossary, references
-2. **Severity** (`severity.html`): concepts, Practical 1, quick check, recap, group 1 task
-3. **Recovery** (`recovery.html`): concepts, Practical 2, quick check, recap, group 2 task
-4. **CBI** (`cbi.html`): concepts, Practical 3, quick check, recap, group 3 task
-5. **Active fire** (`active-fire.html`): concepts, Practical 4, quick check, recap, group 4 task, wrap-up (progress, record of completion, feedback)
+2. **Severity** (`severity.html`): Practical 1
+3. **Recovery** (`recovery.html`): Practical 2
+4. **CBI** (`cbi.html`): Practical 3
+5. **Active fire** (`active-fire.html`): Practical 4, then the wrap-up (progress, record of completion, feedback)
+
+Pages 2-5 each follow six stages: **1 Understand** (concepts, equations, worked examples, assumptions), **2 Learn** (inputs, method, parameters, R functions, every block explained), **3 Execute** (copy the complete script and run it), **4 Generate** (Block 10: the participant's own CSV, Excel, figure and map files), **5 Verify** (Block 11: MATCH / DIFFERS against the reference results, plus the figure comparison), **6 Interpret** (results, key findings, management implications, limitations, questions, quick check, group task). Stage content: `participant-stages.mjs`.
 
 `participant-guide.html` only redirects to page 1 (the old address printed in the ZIP).
 

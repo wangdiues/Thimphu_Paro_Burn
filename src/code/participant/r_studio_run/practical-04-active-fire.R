@@ -130,16 +130,59 @@ draw_result <- function() {
 }
 if (interactive()) draw_result()
 
-# Block 10: Save your table and figure ----
-# What this does: writes your table (CSV) and figure (PNG) to teaching_outputs/.
-# Why: your own copies let you check numbers later and point to the exact file each number came from.
-# What you should see: two "Saved:" lines with the full paths.
+# Block 10: Generate your own outputs ----
+# What this does: counts the fire events in each of the two records, then saves your tables (CSV and an Excel
+#                 workbook), your figure (PNG) and the located events as a map layer (GeoPackage) in teaching_outputs/.
+# Why: this comparison of the two records is your own processed data; the map layer opens in QGIS.
+# What you should see: 42 DoFPS only, 13 FIRMS + DoFPS and 117 FIRMS only, then four "Saved:" lines.
 answer_folder <- file.path(project_folder, "teaching_outputs")
 dir.create(answer_folder, showWarnings = FALSE)
+record_counts <- as.data.frame(table(event_source = events$event_source), responseName = "events")
+print(record_counts, row.names = FALSE)
 answer_file <- file.path(answer_folder, "04-active-fire.csv")
 write.csv(results, answer_file, row.names = FALSE)
 message("Saved: ", answer_file)
+workbook_file <- file.path(answer_folder, "04-active-fire.xlsx")
+openxlsx::write.xlsx(list(fires_seen_burning = results, events_by_record = record_counts), workbook_file, overwrite = TRUE)
+message("Saved: ", workbook_file)
+located <- events[!is.na(events$lon_centroid) & !is.na(events$lat_centroid),
+  c("event_id", "event_source", "dzongkhag", "gewog", "n_detections", "frp_sum_mw", "lon_centroid", "lat_centroid")]
+event_points <- sf::st_as_sf(located, coords = c("lon_centroid", "lat_centroid"), crs = 4326)
+map_out <- file.path(answer_folder, "04-active-fire_events.gpkg")
+sf::st_write(event_points, map_out, delete_dsn = TRUE, quiet = TRUE)
+message("Saved: ", map_out, " (", nrow(located), " located events)")
 figure_file <- file.path(answer_folder, "04-active-fire.png")
 grDevices::png(figure_file, width = 1500, height = 1000, res = 150)
 tryCatch(draw_result(), finally = grDevices::dev.off())
 message("Saved: ", figure_file)
+
+# Block 11: Verify against the reference results ----
+# What this does: compares your counts of detections, events and images with the counts the full analysis saved.
+# Why: a result you can reproduce is a result you can trust; a DIFFERS row shows exactly where to look again.
+# What you should see: a table in which every row says MATCH, then "All 8 checks match the reference results."
+check <- function(what, yours, reference, tolerance = 1e-6) {
+  data.frame(check = what, yours = as.character(round(yours, 6)), reference = as.character(round(reference, 6)),
+    status = ifelse(!is.na(yours) & !is.na(reference) & abs(yours - reference) <= tolerance, "MATCH", "DIFFERS"))
+}
+reference_catalogue <- openxlsx::read.xlsx(file.path(project_folder, "outputs/04-active-fire/process_data/01_afire_largest_catalogue.xlsx"))
+by_record <- setNames(record_counts$events, record_counts$event_source)
+firms <- events[events$event_source != "DoFPS only", ]
+verification <- rbind(
+  check("FIRMS detections", sum(firms$n_detections), review$firms_detections),
+  check("FIRMS thermal events", nrow(firms), review$firms_events),
+  check("Events in both records", by_record[["FIRMS + DoFPS"]], review$events_matched),
+  check("DoFPS records without a thermal event", by_record[["DoFPS only"]], review$dofps_only),
+  check("Fires seen burning", length(unique(results$label)), review$fires_kept),
+  check("Images of burning fires", nrow(results), review$images_shown),
+  check("Images in the reference workbook", nrow(results), nrow(reference_catalogue)),
+  check("Total FRP of the fires seen burning (MW)", sum(results$firms_frp_sum_mw, na.rm = TRUE),
+    sum(reference_catalogue$firms_frp_sum_mw, na.rm = TRUE), 0.01))
+print(verification, row.names = FALSE)
+verify_file <- file.path(answer_folder, "04-active-fire_verify.csv")
+write.csv(verification, verify_file, row.names = FALSE)
+if (all(verification$status == "MATCH")) {
+  message("All ", nrow(verification), " checks match the reference results.")
+} else {
+  message(sum(verification$status != "MATCH"), " check(s) differ: repeat the blocks above and compare again.")
+}
+message("Saved: ", verify_file)

@@ -6,6 +6,7 @@ import { practicals, groups, release, manuscript } from "./participant.mjs";
 import { concepts, practicalOutputs } from "./participant-notes.mjs";
 import { conceptSections, onlyHere } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
+import { stages, newBlocks, newOutputs } from "./participant-stages.mjs";
 
 const HEADER = /^# (What this does|Why|What you should see): (.*)$/;
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -117,9 +118,9 @@ export function participantConfig(config, read) {
     captions,
     practicals: practicals.map((p, index) => {
       const script = parseScript(p.file);
-      if (script.blocks.length !== 10) throw new Error(`${p.file} must have 10 blocks`);
+      if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
-      const blocks = finish(withNotes(script, p.file, p.blocks, practicalOutputs[p.id]), anchor, "practical", script.code);
+      const blocks = finish(withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
       const conceptBlocks = finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
@@ -139,6 +140,7 @@ export function participantConfig(config, read) {
         ...p, ...script, blocks, number: index + 1, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml, group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz,
+        stage: stages[p.id],
         concept: { ...c, ...cscript, blocks: conceptBlocks, anchor: `${anchor}-concepts` },
         figures: p.figures.map(fig),
         reference09: fig(p.reference09),
@@ -204,5 +206,6 @@ export function participantConfig(config, read) {
 
   config.addWatchTarget("participant.mjs");
   config.addWatchTarget("participant-learning.mjs");
+  config.addWatchTarget("participant-stages.mjs");
   config.addWatchTarget("participant-data/*.json");
 }
