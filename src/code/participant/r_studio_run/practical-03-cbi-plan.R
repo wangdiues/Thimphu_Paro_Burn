@@ -124,16 +124,59 @@ draw_result <- function() {
 }
 if (interactive()) draw_result()
 
-# Block 10: Save your table and figure ----
-# What this does: writes your table (CSV) and figure (PNG) to teaching_outputs/.
-# Why: your own copies let you check numbers later and point to the exact file each number came from.
-# What you should see: two "Saved:" lines with the full paths.
+# Block 10: Generate your own outputs ----
+# What this does: counts the planned points in each class for both samples, then saves your tables (CSV and an
+#                 Excel workbook), your figure (PNG) and all 300 points as a map layer (GeoPackage) in teaching_outputs/.
+# Why: these are your own field plan and map layer; you can open the GeoPackage in QGIS or on a field tablet.
+# What you should see: 25 plots per class in sample A and 50 per class in sample B, then four "Saved:" lines.
 answer_folder <- file.path(project_folder, "teaching_outputs")
 dir.create(answer_folder, showWarnings = FALSE)
+plan_counts <- merge(as.data.frame(table(stratum = calibration$stratum), responseName = "sample_A"),
+  as.data.frame(table(stratum = accuracy$stratum), responseName = "sample_B"))
+print(plan_counts, row.names = FALSE)
 answer_file <- file.path(answer_folder, "03-cbi-plan.csv")
 write.csv(results, answer_file, row.names = FALSE)
 message("Saved: ", answer_file)
+workbook_file <- file.path(answer_folder, "03-cbi-plan.xlsx")
+openxlsx::write.xlsx(list(design_weights = results, points_per_class = plan_counts), workbook_file, overwrite = TRUE)
+message("Saved: ", workbook_file)
+point_columns <- c("plot_id", "component", "stratum", "event_id", "walk_time_h", "longitude", "latitude")
+field_points <- sf::st_as_sf(rbind(calibration[, point_columns], accuracy[, point_columns]),
+  coords = c("longitude", "latitude"), crs = 4326)
+map_out <- file.path(answer_folder, "03-cbi-plan_points.gpkg")
+sf::st_write(field_points, map_out, delete_dsn = TRUE, quiet = TRUE)
+message("Saved: ", map_out)
 figure_file <- file.path(answer_folder, "03-cbi-plan.png")
 grDevices::png(figure_file, width = 1500, height = 1000, res = 150)
 tryCatch(draw_result(), finally = grDevices::dev.off())
 message("Saved: ", figure_file)
+
+# Block 11: Verify against the reference results ----
+# What this does: checks your sample sizes against the saved design, and that the design weights of each class
+#                 add up to the number of pixels in that class.
+# Why: in a probability sample the weights must add up to the area sampled; if they do, area estimates are unbiased.
+# What you should see: a table in which every row says MATCH, then "All 9 checks match the reference results."
+check <- function(what, yours, reference, tolerance = 1e-6) {
+  data.frame(check = what, yours = as.character(round(yours, 6)), reference = as.character(round(reference, 6)),
+    status = ifelse(!is.na(yours) & !is.na(reference) & abs(yours - reference) <= tolerance, "MATCH", "DIFFERS"))
+}
+reference_b <- openxlsx::read.xlsx(file.path(project_folder, "outputs/03-cbi-plan/process_data/02_B_accuracy_sample.xlsx"))
+weight_sum <- tapply(1 / accuracy$inclusion_probability, accuracy$stratum, sum)
+class_pixels <- tapply(accuracy$stratum_pixels, accuracy$stratum, max)
+verification <- rbind(
+  check("Sample A plots", nrow(calibration), review$n_A),
+  check("Sample A primary plots", sum(calibration$role == "primary"), review$n_A_primary),
+  check("Sample A reserve plots", sum(calibration$role == "reserve"), review$n_A_reserve),
+  check("Sample B points", nrow(accuracy), review$n_B),
+  check("Sample B points in the reference workbook", nrow(accuracy), nrow(reference_b)),
+  check(paste("Weights sum to class pixels:", names(weight_sum)), round(as.vector(weight_sum)),
+    as.vector(class_pixels[names(weight_sum)]), 0.5))
+print(verification, row.names = FALSE)
+verify_file <- file.path(answer_folder, "03-cbi-plan_verify.csv")
+write.csv(verification, verify_file, row.names = FALSE)
+if (all(verification$status == "MATCH")) {
+  message("All ", nrow(verification), " checks match the reference results.")
+} else {
+  message(sum(verification$status != "MATCH"), " check(s) differ: repeat the blocks above and compare again.")
+}
+message("Saved: ", verify_file)

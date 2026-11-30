@@ -129,16 +129,56 @@ draw_result <- function() {
 }
 if (interactive()) draw_result()
 
-# Block 10: Save your table and figure ----
-# What this does: writes your table (CSV) and figure (PNG) to teaching_outputs/.
-# Why: your own copies let you check numbers later and point to the exact file each number came from.
-# What you should see: two "Saved:" lines with the full paths.
+# Block 10: Generate your own outputs ----
+# What this does: measures the area of each spectral-change class of the training fire from its map, then saves
+#                 your tables (CSV and an Excel workbook), your figure (PNG) and the map (GeoTIFF) in teaching_outputs/.
+# Why: these are your own processed data, statistics and map; Block 11 checks them against the reference results.
+# What you should see: the area of each class in hectares and 153.24 ha mapped in total, then four "Saved:" lines.
 answer_folder <- file.path(project_folder, "teaching_outputs")
 dir.create(answer_folder, showWarnings = FALSE)
+pixel_ha <- prod(terra::res(change_map)) / 10000
+class_counts <- terra::freq(change_map)
+area_by_class <- data.frame(class = class_counts$value, pixels = class_counts$count,
+  area_ha = round(class_counts$count * pixel_ha, 2))
+print(area_by_class, row.names = FALSE)
+mapped_ha <- sum(area_by_class$area_ha[area_by_class$class != "No detected change"])
+cat("Mapped area of the training fire:", mapped_ha, "ha\n")
 answer_file <- file.path(answer_folder, "01-severity.csv")
 write.csv(results, answer_file, row.names = FALSE)
 message("Saved: ", answer_file)
+workbook_file <- file.path(answer_folder, "01-severity.xlsx")
+openxlsx::write.xlsx(list(detection_by_sensor = results, area_by_class = area_by_class), workbook_file, overwrite = TRUE)
+message("Saved: ", workbook_file)
+map_out <- file.path(answer_folder, "01-severity_map.tif")
+terra::writeRaster(change_map, map_out, overwrite = TRUE)
+message("Saved: ", map_out)
 figure_file <- file.path(answer_folder, "01-severity.png")
 grDevices::png(figure_file, width = 1500, height = 1000, res = 150)
 tryCatch(draw_result(), finally = grDevices::dev.off())
 message("Saved: ", figure_file)
+
+# Block 11: Verify against the reference results ----
+# What this does: compares the numbers you produced with the results the full analysis saved, one row per check.
+# Why: a result you can reproduce is a result you can trust; a DIFFERS row shows exactly where to look again.
+# What you should see: a table in which every row says MATCH, then "All 5 checks match the reference results."
+check <- function(what, yours, reference, tolerance = 1e-6) {
+  data.frame(check = what, yours = as.character(round(yours, 6)), reference = as.character(round(reference, 6)),
+    status = ifelse(!is.na(yours) & !is.na(reference) & abs(yours - reference) <= tolerance, "MATCH", "DIFFERS"))
+}
+reference <- pairs[pairs$event_id == example_settings$mapping_event & pairs$sensor == example_settings$mapping_sensor, ]
+yours <- setNames(area_by_class$area_ha, area_by_class$class)
+verification <- rbind(
+  check("Training fire, mapped area (ha)", mapped_ha, reference$mapped_area_ha, 0.01),
+  check("Training fire, low spectral change (ha)", yours[["Low spectral change"]], reference$low_ha, 0.01),
+  check("Training fire, moderate spectral change (ha)", yours[["Moderate spectral change"]], reference$moderate_ha, 0.01),
+  check("Training fire, high spectral change (ha)", yours[["High spectral change"]], reference$high_ha, 0.01),
+  check("Detection rate, all 91 pairs (%)", round(100 * mean(pairs$detected), 1), round(100 * review$detection_all, 1)))
+print(verification, row.names = FALSE)
+verify_file <- file.path(answer_folder, "01-severity_verify.csv")
+write.csv(verification, verify_file, row.names = FALSE)
+if (all(verification$status == "MATCH")) {
+  message("All ", nrow(verification), " checks match the reference results.")
+} else {
+  message(sum(verification$status != "MATCH"), " check(s) differ: repeat the blocks above and compare again.")
+}
+message("Saved: ", verify_file)

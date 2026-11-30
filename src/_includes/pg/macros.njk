@@ -61,3 +61,31 @@
 {%- macro pager(prev, next) -%}
 <nav class="pager" aria-label="Guide pages">{% if prev %}<a class="pg-prev" href="{{ prev[0] }}"><span>Previous</span>{{ prev[1] }}</a>{% else %}<span></span>{% endif %}{% if next %}<a class="pg-next" href="{{ next[0] }}"><span>Next</span>{{ next[1] }}</a>{% endif %}</nav>
 {%- endmacro -%}
+
+{#- Six-stage pages: the explanation of a block (stage 2 Learn) and its run (stages 3-5) are shown in separate places. -#}
+{%- macro blockLearn(b, pid, kind) -%}
+<article class="blk learn{% if kind == 'concept' %} is-concept{% endif %}" id="{{ pid }}-b{{ b.number }}">
+<header class="blk-head"><span class="blk-num" aria-hidden="true">{{ b.number }}</span>
+<h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.optional %} <em class="tag">optional</em>{% endif %}{% if b.routine %} <em class="tag">routine</em>{% endif %}</h4></header>
+{% if b.concept %}<p class="learn-concept">{{ b.concept }}</p>{% endif %}
+<dl class="blk-notes"><dt>What it does</dt><dd>{{ b.what }}</dd><dt>Why</dt><dd>{{ b.why }}</dd></dl>
+{% if b.code %}<div class="code-head"><p class="lbl">Code{% if b.lines %} <span class="lbl-hint">the numbers on the code match the explanations</span>{% endif %}</p>
+<button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy the code of block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
+<pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
+{% if b.lines %}<ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol>{% endif %}{% endif %}
+</article>
+{%- endmacro -%}
+
+{%- macro blockRun(b, pid, pos, total) -%}
+<article class="blk run" id="{{ pid }}-b{{ b.number }}-run" data-step="{{ pid }}-b{{ b.number }}" data-pos="{{ pos }}" data-total="{{ total }}">
+<header class="blk-head"><span class="blk-num" aria-hidden="true">{{ b.number }}</span>
+<h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.optional %} <em class="tag">optional</em>{% endif %}</h4>
+<label class="done"><input type="checkbox" data-done="{{ pid }}-b{{ b.number }}"> I ran this block</label></header>
+<p class="see"><span class="lbl">You should see</span> {{ b.see }}</p>
+{% if b.console %}<details class="console" open><summary>Output in the Console on the reference laptop</summary>
+<pre><code>{{ b.console | plain | safe }}</code></pre></details>{% endif %}
+<div class="out-explained"><p class="lbl">What it means</p>
+{% if b.out %}<p>{{ b.out }}</p>{% elif b.console %}<p>Compare your Console with the output above: the lines should match.</p>{% else %}<p>This block prints nothing: it prepares objects for the next blocks. Check that they appear in the <b>Environment</b> pane.</p>{% endif %}</div>
+{% if b.img %}<figure class="fig fig-block"><a href="assets/participant/{{ b.img }}" class="zoom"><img src="assets/participant/{{ b.img }}" alt="{{ b.alt }}" loading="lazy"></a><figcaption>Made by this block from the project's own data{% if "own_concepts" in b.img %}, saved as <code>teaching_outputs/concepts/{{ b.img | replace("own_concepts__", "") }}</code>{% endif %}. Click to enlarge.</figcaption></figure>{% endif %}
+</article>
+{%- endmacro -%}

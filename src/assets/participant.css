@@ -459,3 +459,30 @@ span.gl:focus-visible { outline: 2px solid var(--focus); }
 .rail-n { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .5rem; border-radius: 50%; border: 1px solid currentColor; font: 700 .78rem var(--sans); vertical-align: .05em; }
 .ideas h3 { font-size: 1.22rem; }
 .ideas > h3:first-of-type { margin-top: 1rem; }
+
+/* ---- v5: six stages per page --------------------------------------------------------------------------------------- */
+.stage-map { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: .5rem; max-width: var(--wide); }
+.stage-map a { display: flex; align-items: center; gap: .55rem; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: .95rem; }
+.stage-map a:hover { border-color: var(--teal); }
+.stage-map b { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 .85rem var(--sans); flex: none; }
+.stage { max-width: var(--wide); }
+.stage-head { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1.2rem; }
+.stage-no { margin: 0; flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--teal); color: var(--teal-ink); font: 700 1.5rem/1 var(--serif); }
+.stage-6 .stage-no, .stage-5 .stage-no { background: var(--rust); color: #fff; }
+.stage-head h2 { margin: .1rem 0 .2rem; }
+.stage-head p { margin: 0; color: var(--dim); }
+.assume { margin-top: 2rem; padding: 1rem 1.2rem; border-left: 4px solid var(--teal); background: var(--tint-teal); border-radius: 0 8px 8px 0; }
+.assume h3 { margin-top: 0; }
+.assume li { margin-bottom: .4rem; }
+table.params td:first-child { white-space: normal; }
+table.params code { background: none; padding: 0; }
+.blk.learn { padding-top: 1.2rem; }
+.learn-concept { background: var(--panel); border-radius: 6px; padding: .75rem 1rem; margin: .7rem 0; }
+.blk.run { padding-top: 1.1rem; padding-bottom: 1rem; }
+.blk.run .see { margin-top: .5rem; }
+.compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem; align-items: start; }
+.compare-pair .fig, .compare-pair .fig-own { margin: 0; max-width: none; }
+.stage .part-head h4 { margin: 0; font-family: var(--serif); font-size: 1.2rem; }
+@media (max-width: 34rem) { .stage-head { gap: .7rem; } .stage-no { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; } }
+.stage-head .stage-no { color: var(--teal-ink); }
+.stage-5 .stage-head .stage-no, .stage-6 .stage-head .stage-no { color: #fff; }

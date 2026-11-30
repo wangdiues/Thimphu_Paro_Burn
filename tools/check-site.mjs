@@ -68,12 +68,23 @@ PAGES.slice(1).forEach((page, i) => {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
     if (!same(shown, readFileSync(resolve(scriptsDir, file), "utf8"))) throw new Error(`${page} must show ${file} in full, as in the ZIP`);
   }
-  for (const id of [`practical-${n}-ideas`, `practical-${n}-concepts`, `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-check`, `practical-${n}-recap`, `practical-${n}-group`])
+  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"])
+    if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
+  for (const id of [`practical-${n}-concepts`, `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-check`, `practical-${n}-recap`, `practical-${n}-group`])
     if (!content.includes(`id="${id}"`)) throw new Error(`Missing ${id} on ${page}`);
-  for (let b = 1; b <= 10; b++) if (!content.includes(`id="practical-${n}-b${String(b).padStart(2, "0")}"`)) throw new Error(`Missing block ${b} on ${page}`);
-  const blocks = (content.match(/<article class="blk/g) || []).length;
-  for (const cls of ['class="blk-nav"', "data-copy-text=", 'class="st st-1"', 'class="st st-2"', 'class="st st-3"', 'class="st st-4"'])
-    if (content.split(cls).length - 1 !== blocks) throw new Error(`Every block on ${page} needs ${cls}`);
+  // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
+  for (const [file, pid] of [[practical, `practical-${n}`], [concept, `practical-${n}-concepts`]]) {
+    const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
+    if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
+    for (const nn of numbers)
+      for (const id of [`${pid}-b${nn}`, `${pid}-b${nn}-run`])
+        if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
+  }
+  const learn = (content.match(/<article class="blk learn/g) || []).length;
+  const run = (content.match(/<article class="blk run"/g) || []).length;
+  if (learn !== run || (content.split("data-copy-text=").length - 1) !== learn) throw new Error(`Every block on ${page} needs its explanation, copy button and run`);
+  for (const stageText of ["Block 10: Generate your own outputs", "Block 11: Verify against the reference results"])
+    if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
   const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
   if (items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
     throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);

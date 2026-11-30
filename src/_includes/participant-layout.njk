@@ -8,9 +8,9 @@
 <title>{{ title | escape }} · Burn severity mapping workshop</title>
 <script>try{var t=localStorage.getItem("fire-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
-<link rel="stylesheet" href="assets/participant.css?v=4.0">
+<link rel="stylesheet" href="assets/participant.css?v=5.0">
 <script defer src="assets/theme.js?v=1.0"></script>
-<script defer src="assets/participant.js?v=4.0"></script>
+<script defer src="assets/participant.js?v=5.0"></script>
 </head>
 <body class="pg">
 {%- set here = guidePages | pageIndex(page.url) -%}
@@ -33,15 +33,14 @@
 {%- endif %}
 {%- if loop.index0 == here and p %}
 <ol class="rail-toc">
-<li><a href="#{{ p.anchor }}-ideas" data-rail="{{ p.anchor }}-ideas">Concepts</a></li>
-<li><a href="#{{ p.concept.anchor }}" data-rail="{{ p.concept.anchor }}">Step 1: one fire</a>
-<span class="ticks">{% for b in p.concept.blocks %}<a href="#{{ p.concept.anchor }}-b{{ b.number }}" class="tick c" data-tick="{{ p.concept.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span></li>
-<li><a href="#{{ p.anchor }}-step2" data-rail="{{ p.anchor }}-step2">Step 2: all fires</a>
-<span class="ticks">{% for b in p.blocks %}<a href="#{{ p.anchor }}-b{{ b.number }}" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span></li>
-<li><a href="#{{ p.anchor }}-think" data-rail="{{ p.anchor }}-think">Interpret</a></li>
-<li><a href="#{{ p.anchor }}-check" data-rail="{{ p.anchor }}-check">Quick check</a></li>
-<li><a href="#{{ p.anchor }}-recap" data-rail="{{ p.anchor }}-recap">Recap</a></li>
-<li><a href="#{{ p.anchor }}-group" data-rail="{{ p.anchor }}-group">Group {{ p.group.n }} task</a></li>
+<li><a href="#{{ p.anchor }}-understand" data-rail="{{ p.anchor }}-understand">1 Understand</a></li>
+<li><a href="#{{ p.anchor }}-learn" data-rail="{{ p.anchor }}-learn">2 Learn</a></li>
+<li><a href="#{{ p.anchor }}-execute" data-rail="{{ p.anchor }}-execute">3 Execute</a>
+<span class="ticks">{% for b in p.concept.blocks %}<a href="#{{ p.concept.anchor }}-b{{ b.number }}-run" class="tick c" data-tick="{{ p.concept.anchor }}-b{{ b.number }}" title="Step 1, block {{ b.number }}: {{ b.title }}"><span class="sr">Step 1, block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span>
+<span class="ticks">{% for b in p.blocks %}<a href="#{{ p.anchor }}-b{{ b.number }}-run" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="Step 2, block {{ b.number }}: {{ b.title }}"><span class="sr">Step 2, block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span></li>
+<li><a href="#{{ p.anchor }}-generate" data-rail="{{ p.anchor }}-generate">4 Generate</a></li>
+<li><a href="#{{ p.anchor }}-verify" data-rail="{{ p.anchor }}-verify">5 Verify</a></li>
+<li><a href="#{{ p.anchor }}-interpret" data-rail="{{ p.anchor }}-interpret">6 Interpret</a></li>
 {%- if loop.last %}
 <li><a href="#wrap-up" data-rail="wrap-up">Wrap-up</a></li>
 {%- endif %}
