@@ -1,8 +1,16 @@
-# Bhutan forest fire workshops
+# Burn severity mapping workshop, Paro and Thimphu
 
-This repository builds the public teaching pages, annotated R scripts and synthetic examples for the two FIRE–BHUTAN workshops.
+A five-page site for the RStudio workshop on mapping forest fires in Paro and Thimphu:
 
-## Build and preview
+1. **Setup** (`index.html`): download, install, routine blocks, timetable, background, data, group-work rules, troubleshooting, glossary, references
+2. **Severity** (`severity.html`): concepts, Practical 1, quick check, recap, group 1 task
+3. **Recovery** (`recovery.html`): concepts, Practical 2, quick check, recap, group 2 task
+4. **CBI** (`cbi.html`): concepts, Practical 3, quick check, recap, group 3 task
+5. **Active fire** (`active-fire.html`): concepts, Practical 4, quick check, recap, group 4 task, wrap-up (progress, record of completion, feedback)
+
+`participant-guide.html` only redirects to page 1 (the old address printed in the ZIP).
+
+## Build
 
 ```sh
 npm ci
@@ -10,32 +18,19 @@ npm run build
 npm test
 ```
 
-Open `_site/index.html` to preview the offline site. For GitHub Pages, set **Settings → Pages → Source** to **GitHub Actions** and push to `main`. The workflow builds and checks the HTML before publishing.
+Pushing to `main` builds, tests and publishes the site with GitHub Actions.
 
-## Participant materials
+`npm test` fails on any page other than the five, on any link other than the five pages, same-page anchors, figure enlargements, the release ZIP and the R / RStudio installers, on scripts that differ from the ZIP, and on missing accessibility basics.
 
-The organizer uploads the combined project ZIP to Google Drive and grants Viewer access to approved participants. Set `combined.url` in `src/drive-links.json` and deploy. The site and public scripts work before the restricted link is supplied.
+## Where the content comes from
 
-The detailed HTML guides adapt the workshop PDFs. In the analysis workspace, regenerate their Markdown with `node scripts/prepare_workshop_guides.mjs`. Edit `practicals.mjs` for the beginner method notes and code. Run `node scripts/prepare_beginner_practicals.mjs` to write the eight complete scripts to the workshop folders, then `node scripts/prepare_training_release.mjs --combined` to sync public scripts and assemble the participant project. Include the verified site build as `lessons/` in that project when archiving for offline training.
+- Scripts, Console output, captions and figures: synced from the package with `node tools/sync-participant.mjs <package or extracted project>` (after `Rscript scripts/capture_block_outputs.R <extracted project>` in the package).
+- Concepts: `participant-data/concepts.md`, cut into its numbered sections; `participant-config.mjs` (`PAGES`, `SETUP`) says which section goes on which page, and the build fails if a section is on no page.
+- Block notes: `participant.mjs` and `participant-notes.mjs`. Outcomes, quick checks, recaps, glossary and feedback questions: `participant-learning.mjs` (set `feedback.url` to use an online form).
+- Colours and themes: `src/assets/tokens.css`; theme switch `src/assets/theme.js`.
 
-The public repository carries teaching content, R source and reviewed figures appropriate for public use. Workshop datasets, incident identifiers and example configuration stay in the organizer’s participant package. The scientific stage scripts and reviewed results remain the baseline. The combined package also contains the approved derived NFI fuel input used by the burn fuel models. WUI fire-management figures use the existing participant-package hillshade setting for offline rendering.
+## Offline copy and release
 
-## Participant guide (Paro–Thimphu forest fire mapping workshop)
-
-`participant-guide.html` is the participant guide. It is built from the burn-severity package, so the page shows exactly the scripts and Console output that ship in the release ZIP.
-
-1. In the package, after any change to `r_studio_run/` or the outputs, capture the block outputs from a clean copy of the ZIP:
-   `Rscript scripts/capture_block_outputs.R <extracted project folder>`
-2. Sync into this repo: `node tools/sync-participant.mjs "<package or extracted project folder>"`. This copies the scripts, block outputs, captions, figures and group-work files.
-3. Run `npm run build` and `npm test`.
-4. Make the offline copy for the ZIP: `node tools/make-offline-guide.mjs <path>/GUIDE.html`. Then build the ZIP in the package with `python -I scripts/make_participant_zip.py --guide <path>/GUIDE.html --version X.Y.Z`.
-5. Publish the ZIP as a GitHub Release (tag `workshop-vX.Y.Z`) and update `release` in `participant.mjs`.
-
-Page text that is not taken from the scripts lives in `participant.mjs` and `src/participant-guide.njk`.
-
-## Design system and learning layer
-
-- `src/assets/tokens.css` holds the colours, fonts and light/dark themes for every page; `src/assets/theme.js` is the Auto / Light / Dark switch in both page bars.
-- `participant-learning.mjs` holds each practical's outcomes, quick-check questions (one right answer each, with the reason), five-minute recap, the glossary (Reference page and pop-up definitions) and the feedback settings. Set `feedback.url` to the organisers' form before a workshop.
-- `pg-finish.html` shows each reader's progress, a printable record of completion and the feedback questions. `facilitator.html` is the organisers' page (no model answers).
-- `npm test` also checks the quick checks, the Finish page, and lang, title, skip link, theme switch and alt text on every page.
+1. `node tools/make-offline-guide.mjs ../guide` (the five pages for the ZIP), then `node tools/check-site.mjs ../guide --offline`.
+2. In the package: `python -I scripts/make_participant_zip.py --guide-dir web/guide --version X.Y.Z`.
+3. Upload the ZIP to the GitHub Release `workshop-vX.Y.Z` and set `release` in `participant.mjs`.

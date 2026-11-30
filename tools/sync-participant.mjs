@@ -16,12 +16,10 @@ const fresh = (dir) => { rmSync(dir, { recursive: true, force: true }); mkdirSyn
 // 1. Scripts, exactly as shipped in the ZIP.
 fresh(out("src/code/participant"));
 mkdirSync(out("src/code/participant/r_studio_run"), { recursive: true });
-mkdirSync(out("src/code/participant/powershell"), { recursive: true });
 const scripts = ["00_install_packages.R", "00_check_project.R",
   "concepts-01-one-fire.R", "practical-01-severity.R", "concepts-02-trajectory.R", "practical-02-recovery.R",
   "concepts-03-field.R", "practical-03-cbi-plan.R", "concepts-04-active-fire.R", "practical-04-active-fire.R"];
 for (const file of scripts) copyFileSync(join(pkg, "r_studio_run", file), out("src/code/participant/r_studio_run", file));
-copyFileSync(join(pkg, "powershell", "run_practicals.ps1"), out("src/code/participant/powershell/run_practicals.ps1"));
 
 // 2. Console output of every block and the figure captions (build-time data, not published as files).
 mkdirSync(out("participant-data"), { recursive: true });
@@ -56,10 +54,5 @@ for (const file of readdirSync(own).filter((f) => f.endsWith(".png"))) {
   shrink(join(own, file), out("src/assets/participant", name), 1100);
 }
 
-// 4. Group-work documents for direct download.
-mkdirSync(out("src/assets/participant/docs"), { recursive: true });
-for (const file of ["GROUP_WORK.pdf", "REFINEMENT_TEMPLATE.docx"])
-  copyFileSync(join(pkg, "group_work", file), out("src/assets/participant/docs", file));
-copyFileSync(join(pkg, "docs/manuscript/manuscript.pdf"), out("src/assets/participant/docs/manuscript.pdf"));
 console.log("Synced participant material from", pkg);
 console.log(readdirSync(out("src/assets/participant")).join("\n"));

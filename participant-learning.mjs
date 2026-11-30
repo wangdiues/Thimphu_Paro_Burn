@@ -1,5 +1,5 @@
-// Learning layer of the participant guide: outcomes, quick checks, five-minute recaps, the glossary (shown on the
-// Reference page and as pop-up definitions on every page) and the feedback settings.
+// Learning layer: outcomes, quick checks, five-minute recaps, the glossary (on page 1 and as pop-up definitions on
+// every page) and the feedback settings.
 // Every number here is taken from the package's results (README "Key results", results_*.json); do not add new
 // analyses. The quick checks test concepts; they do not give away the "Interpret" questions, whose model answers are
 // kept for facilitators only (docs/FACILITATOR_ANSWERS.md, never published).
@@ -168,7 +168,7 @@ export const glossary = [
 ];
 
 // Feedback: set url to the organisers' form (for example a Google Form) before the workshop. While it is empty the
-// Finish page offers the same questions to fill in and copy, which also works offline.
+// wrap-up on page 5 offers the same questions to fill in and copy, which also works offline.
 export const feedback = {
   url: "",
   questions: [
@@ -176,6 +176,6 @@ export const feedback = {
     { id: "pace", q: "Was the pace right?", options: ["Too slow", "About right", "Too fast"] },
     { id: "best", q: "Which practical helped you most, and why?" },
     { id: "stuck", q: "Where did you get stuck?" },
-    { id: "next", q: "What would you like to learn next (for example field CBI plots, fire lines, WUI)?" },
+    { id: "next", q: "What would you like to learn next?" },
   ],
 };
