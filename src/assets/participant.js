@@ -81,7 +81,6 @@
   // definition on hover, keyboard focus or a first tap. The definitions come from the page itself (glossary-data).
   let GLOSSARY = [];
   try { GLOSSARY = JSON.parse(document.getElementById("glossary-data")?.textContent || "[]"); } catch { GLOSSARY = []; }
-  const onReference = location.pathname.endsWith("pg-reference.html");
   if (GLOSSARY.length) {
     const escapeRe = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const scope = [...document.querySelectorAll("main p, main li, main dd")]
@@ -97,7 +96,6 @@
       const b = document.createElement("b"); b.textContent = g.term;
       const d = document.createElement("span"); d.textContent = " " + g.def;
       tip.append(b, d);
-      if (!onReference) { const more = document.createElement("small"); more.textContent = "Click again for the full glossary."; tip.append(more); }
       tip.hidden = false;
       const r = a.getBoundingClientRect();
       const w = Math.min(320, window.innerWidth - 24);
@@ -114,20 +112,19 @@
         const re = new RegExp(`(^|[^\\w-])(${escapeRe(term)})(?![\\w-])`);
         for (const el of scope) {
           const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT,
-            { acceptNode: (n) => (n.parentElement.closest("a, code, kbd, button, label") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+            { acceptNode: (n) => (n.parentElement.closest("a, code, kbd, button, label, .gl") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
           let node;
           while ((node = walker.nextNode())) {
             const m = re.exec(node.data);
             if (!m) continue;
             const hit = node.splitText(m.index + m[1].length); hit.splitText(m[2].length);
-            const a = document.createElement("a");
-            a.href = onReference ? `#${g.id}` : `pg-reference.html#${g.id}`; a.className = "gl"; a.dataset.gl = g.id; a.textContent = hit.data;
+            const a = document.createElement("span");
+            a.className = "gl"; a.tabIndex = 0; a.dataset.gl = g.id; a.textContent = hit.data;
             a.addEventListener("mouseenter", () => show(a));
             a.addEventListener("mouseleave", () => { if (openFor === a && document.activeElement !== a) hide(); });
             a.addEventListener("focus", () => show(a));
             a.addEventListener("blur", hide);
-            // On touch screens the first tap shows the definition, the second follows the link.
-            a.addEventListener("click", (event) => { if (openFor !== a || tip.hidden) { event.preventDefault(); show(a); } });
+            a.addEventListener("click", () => (openFor === a && !tip.hidden ? hide() : show(a)));
             hit.replaceWith(a); linked = true; break;
           }
           if (linked) break;
@@ -136,7 +133,7 @@
       }
     }
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
-    document.addEventListener("click", (event) => { if (openFor && !event.target.closest("a.gl, .gl-tip")) hide(); });
+    document.addEventListener("click", (event) => { if (openFor && !event.target.closest(".gl, .gl-tip")) hide(); });
     window.addEventListener("resize", hide);
   }
 
@@ -185,10 +182,10 @@
       const qs = ids(qcell, "data-quiz-ids");
       const answered = qs.filter((id) => id in answers);
       qcell.textContent = answered.length ? `${answered.filter((id) => answers[id]).length} right of ${answered.length} answered` : `0 of ${qs.length} answered`;
-      if (full) completed.push(row.querySelector("a").textContent + ": " + row.querySelector("small").textContent);
+      if (full) completed.push(row.querySelector(".row-name").textContent + ": " + row.querySelector("small").textContent);
     }
     const summary = document.querySelector("[data-progress-summary]");
-    if (summary) summary.textContent = `${blocksDone} of ${blocksAll} blocks ticked across the four practicals.`;
+    if (summary) summary.textContent = `${blocksDone} of ${blocksAll} blocks ticked on pages 2 to 5.`;
     const list = document.querySelector("[data-record-list]");
     if (list && completed.length) {
       list.textContent = "";
@@ -228,7 +225,7 @@
     const status = form.querySelector(".copy-status");
     form.querySelector("[data-fb-copy]")?.addEventListener("click", () => {
       const data = save();
-      const lines = ["Forest fire mapping workshop, Paro and Thimphu: feedback"];
+      const lines = ["Burn severity mapping workshop, Paro and Thimphu: feedback"];
       for (const q of form.querySelectorAll(".fb-q")) {
         const label = q.querySelector("legend, label")?.textContent.trim();
         const name = q.querySelector("[name]")?.name;

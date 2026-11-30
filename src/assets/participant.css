@@ -451,3 +451,11 @@ table.progress td.is-full { color: var(--ok); font-weight: 700; }
   html.print-record #record-card, html.print-record #record-card * { visibility: visible; }
   html.print-record #record-card { position: absolute; left: 0; top: 0; width: 100%; max-width: none; margin: 0; }
 }
+
+/* ---- v4: five-page site ------------------------------------------------------------------------------------------ */
+span.gl { cursor: help; text-decoration: underline dotted; text-decoration-color: var(--teal); text-underline-offset: .22em; }
+span.gl:focus-visible { outline: 2px solid var(--focus); }
+.brand { color: var(--bar-ink); }
+.rail-n { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; margin-right: .5rem; border-radius: 50%; border: 1px solid currentColor; font: 700 .78rem var(--sans); vertical-align: .05em; }
+.ideas h3 { font-size: 1.22rem; }
+.ideas > h3:first-of-type { margin-top: 1rem; }

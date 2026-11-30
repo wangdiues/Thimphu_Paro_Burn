@@ -30,3 +30,37 @@ export function conceptsGuide(markdown, caption) {
   const toc = [...html.matchAll(/<section id="(part-\d+)"[^>]*><h2>([^<]+)<\/h2>/g)].map(([, id, t]) => [id, t.replace(/^Part \d+\. /, "")]);
   return { html, toc };
 }
+
+// Five-page site: the concept note cut into its numbered sections ("## N.M title"), so that each page shows the
+// sections it needs. Returns { "2-4": { title, html }, ... } with headings as <h3 id="s-2-4">.
+export function conceptSections(markdown, caption) {
+  const md = markdownIt({ html: true });
+  const figure = (key, img) => {
+    const text = caption(key);
+    const alt = text.split(". ")[0].replace(/"/g, "&quot;");
+    return `<figure class="fig"><a href="assets/participant/${img}" class="zoom"><img src="assets/participant/${img}" alt="${alt}" loading="lazy"></a>` +
+      `<figcaption>${text} <span class="src">outputs/${key.split("/")[0]}/figures</span></figcaption></figure>`;
+  };
+  const out = {};
+  const chunks = markdown.replace(/\r\n/g, "\n").split(/^(?=## \d+\.\d+ )/m).slice(1);
+  for (const chunk of chunks) {
+    const body = chunk.replace(/^# Part[^\n]*\n/m, "");
+    const [, a, b, title] = /^## (\d+)\.(\d+) (.+)$/m.exec(body);
+    let html = md.render(body.replace(/^## .+$/m, "").replace(/\n# Part[\s\S]*$/, "\n"))
+      .replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, "</table></div>")
+      .replace(/<p>\[\[fig (\S+) (\S+)\]\]<\/p>/g, (_, key, img) => figure(key, img));
+    if (/\[\[fig/.test(html)) throw new Error(`Unresolved figure marker in section ${a}.${b}`);
+    out[`${a}-${b}`] = { title: `${a}.${b} ${title}`, html: `<h3 id="s-${a}-${b}">${title}</h3>\n${html}` };
+  }
+  return out;
+}
+
+// Keep links that stay on this page (as #anchors); turn every other link into plain text.
+export function onlyHere(html, page) {
+  return html.replace(/<a href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g, (all, href, text) => {
+    if (href.startsWith("#")) return all;
+    const [file, anchor] = href.split("#");
+    if (file === page && anchor) return `<a href="#${anchor}">${text}</a>`;
+    return text;
+  });
+}

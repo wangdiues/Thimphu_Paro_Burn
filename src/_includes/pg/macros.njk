@@ -32,7 +32,7 @@
 <h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.optional %} <em class="tag">optional</em>{% endif %}{% if kind == 'concept' %} <em class="tag tag-c">concept walk-through</em>{% endif %}</h4>
 <label class="done"><input type="checkbox" data-done="{{ pid }}-b{{ b.number }}"> I ran this block</label>
 </header>
-{% if b.routine %}<p class="routine-note">A routine block: the same in every script. It is also explained on the <a href="participant-guide.html#routine">Start page</a>.</p>{% endif %}
+{% if b.routine %}<p class="routine-note">A routine block: the same in every script. It is explained once on page 1, Setup.</p>{% endif %}
 {{ blockBody(b, pid, file) }}
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
 </article>
@@ -44,10 +44,9 @@
 
 {%- macro scriptBar(file, path, codeId, code, heading) -%}
 <div class="script-bar">
-<div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>Open <code>r_studio_run/{{ file }}</code> from the Files pane, or copy it here and paste it into <b>File → New File → R Script</b> inside the open project. Then run it block by block.</p></div>
+<div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>Open <code>r_studio_run/{{ file }}</code> from the Files pane in RStudio, or copy it here and paste it into <b>File → New File → R Script</b> inside the open project. Then run it block by block.</p></div>
 <div class="script-actions">
 <button class="btn btn-ghost" type="button" data-copy="{{ codeId }}">Copy complete script</button>
-<a href="{{ path }}" download>Download {{ file }}</a>
 <span class="copy-status" aria-live="polite"></span>
 </div>
 </div>

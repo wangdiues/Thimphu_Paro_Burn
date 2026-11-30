@@ -4,7 +4,7 @@
 // (participant-data/block_outputs.json, made by scripts/capture_block_outputs.R in the package).
 import { practicals, groups, release, manuscript } from "./participant.mjs";
 import { concepts, practicalOutputs } from "./participant-notes.mjs";
-import { conceptsGuide } from "./participant-concepts.mjs";
+import { conceptSections, onlyHere } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
 
 const HEADER = /^# (What this does|Why|What you should see): (.*)$/;
@@ -95,13 +95,25 @@ export function participantConfig(config, read) {
     return captions[key];
   };
 
+  // The five pages and the concept-note sections each one shows (participant-data/concepts.md, "## N.M").
+  const sections = conceptSections(read("./participant-data/concepts.md"), caption);
+  const PAGES = {
+    p1: { slug: "severity", short: "Severity", sections: ["2-4", "2-5", "2-6", "2-7", "2-8", "2-9", "2-10", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-9", "4-4", "4-5"] },
+    p2: { slug: "recovery", short: "Recovery", sections: ["3-7", "3-8", "4-3"] },
+    p3: { slug: "cbi", short: "CBI", sections: ["3-10"] },
+    p4: { slug: "active-fire", short: "Active fire", sections: ["3-11", "4-6"] },
+  };
+  const SETUP = { background: ["1-1", "1-2", "1-3", "1-4", "2-1", "2-2", "2-3"], data: ["4-1", "4-2", "4-7"] };
+  const used = new Set([...Object.values(PAGES).flatMap((x) => x.sections), ...SETUP.background, ...SETUP.data]);
+  for (const k of Object.keys(sections)) if (!used.has(k)) throw new Error(`Concept section ${k} is on no page`);
+  const setupHtml = (keys) => keys.map((k) => onlyHere(sections[k].html, "index.html")).join("\n");
+  config.addGlobalData("setupConcepts", { background: setupHtml(SETUP.background), data: setupHtml(SETUP.data) });
   config.addGlobalData("participant", {
     release,
     groups,
     manuscript,
     install: (() => { const s = parseScript("00_install_packages.R"); return { ...s, blocks: finish(s.blocks, "install", "none", s.code) }; })(),
     check: (() => { const s = parseScript("00_check_project.R"); return { ...s, blocks: finish(s.blocks, "check", "none", s.code) }; })(),
-    powershell: read("./src/code/participant/powershell/run_practicals.ps1").replace(/\r\n/g, "\n"),
     captions,
     practicals: practicals.map((p, index) => {
       const script = parseScript(p.file);
@@ -118,8 +130,14 @@ export function participantConfig(config, read) {
         if (item.options.filter((o) => o.ok).length !== 1 || !item.why) throw new Error(`Quiz ${p.id} item ${k + 1} needs exactly one correct option and a reason`);
       });
       const quiz = learn.quiz.map((item, k) => ({ ...item, id: `${anchor}-q${k + 1}` }));
+      const site = PAGES[p.id];
+      const conceptHtml = site.sections.map((k) => {
+        if (!sections[k]) throw new Error(`No concept section ${k} for ${p.id}`);
+        return onlyHere(sections[k].html, `pg-practical-${index + 1}.html`);
+      }).join("\n");
       return {
-        ...p, ...script, blocks, number: index + 1, anchor, page: `pg-practical-${index + 1}.html`,
+        ...p, ...script, blocks, number: index + 1, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        concepts: conceptHtml, group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz,
         concept: { ...c, ...cscript, blocks: conceptBlocks, anchor: `${anchor}-concepts` },
         figures: p.figures.map(fig),
@@ -131,18 +149,13 @@ export function participantConfig(config, read) {
   config.addGlobalData("glossary", glossary);
   config.addGlobalData("feedback", feedback);
   config.addFilter("caption", caption);
-  config.addGlobalData("conceptsGuide", conceptsGuide(read("./participant-data/concepts.md"), caption));
   config.addWatchTarget("participant-data/concepts.md");
   // The guide pages, in reading order (used by the contents rail and the previous / next links).
   config.addGlobalData("guidePages", [
-    { url: "participant-guide.html", title: "Start", sub: "Download, set up, timetable" },
-    { url: "pg-concepts.html", title: "Concepts and data", sub: "Theory, statistics and data" },
-    ...practicals.map((p, i) => ({ url: `pg-practical-${i + 1}.html`, title: `Practical ${i + 1}`, sub: p.title })),
-    { url: "pg-group-work.html", title: "Group work", sub: "After all practicals" },
-    { url: "pg-finish.html", title: "Finish", sub: "Your progress, feedback, record" },
-    { url: "pg-reference.html", title: "Reference", sub: "Outputs, limits, help, PowerShell, glossary" },
+    { url: "index.html", n: 1, title: "Setup", sub: "Download, install, background, data" },
+    ...practicals.map((p, i) => ({ url: PAGES[p.id].slug + ".html", n: i + 2, title: PAGES[p.id].short, sub: p.title })),
   ]);
-  config.addFilter("pageIndex", (pages, url) => pages.findIndex((g) => url.endsWith("/" + g.url) || url === g.url));
+  config.addFilter("pageIndex", (pages, url) => pages.findIndex((g) => url.endsWith("/" + g.url) || url === g.url || (g.url === "index.html" && url === "/")));
 
   // Light syntax colouring at build time: works offline, no script needed.
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -189,7 +202,6 @@ export function participantConfig(config, read) {
   config.addFilter("pscode", colour(PS_TOKENS, ["c", "s", "f", "k"]));
   config.addFilter("plain", esc);
 
-  config.addPassthroughCopy("src/code/**/*.ps1");
   config.addWatchTarget("participant.mjs");
   config.addWatchTarget("participant-learning.mjs");
   config.addWatchTarget("participant-data/*.json");
