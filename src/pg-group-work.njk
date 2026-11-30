@@ -1,0 +1,73 @@
+---
+layout: participant-layout.njk
+title: Group work
+description: After all four practicals, four groups each check and refine the manuscript's Methods and Results against one result folder.
+permalink: pg-group-work.html
+toc: [["groups", "The four groups"], ["steps", "What each group does"], ["example", "A worked number check"], ["rule", "The outputs are the authority"], ["scoring", "Scoring"], ["files", "Files"]]
+---
+<header class="intro">
+<h1>Group work: refine the manuscript from the results</h1>
+<p class="lead">This comes last, after the concepts and all four practicals. Participants form <b>four groups, one per result folder</b>. Each group checks the Methods and Results of the manuscript, <code>docs/manuscript/manuscript.pdf</code>, against its folder's actual outputs and refines them. An editable copy, <code>manuscript.docx</code>, is in the same folder.</p>
+</header>
+
+<section id="groups" data-section="groups">
+<h2>The four groups</h2>
+<div class="tbl"><table class="groups">
+<thead><tr><th scope="col">Group</th><th scope="col">Result folder</th><th scope="col">Manuscript Methods to refine</th><th scope="col">Manuscript Results to refine</th></tr></thead>
+<tbody>
+{% for g in participant.groups %}<tr><td class="g-n">{{ g.n }}</td><td><code>outputs/{{ g.folder }}</code><br><b>{{ g.theme }}</b><br><a href="pg-practical-{{ g.n }}.html">Practical {{ g.n }}</a></td><td>{{ g.methods }}</td><td>{{ g.results }}</td></tr>
+{% endfor %}</tbody></table></div>
+<p class="note"><b>Group 3 note.</b> The manuscript has no Methods or Results subsection for the field design yet, so Group 3 drafts both from <code>outputs/03-cbi-plan</code>, <code>data/derived/field_plan</code> and <code>docs/CBI_FIELD_PROTOCOL.md</code>. To keep the workload even, Group 3 checks only the numbers it writes itself, while the other groups check every number in their existing subsections.</p>
+</section>
+
+<section id="steps" data-section="steps">
+<h2>What each group does</h2>
+<ol class="method">
+<li><b>Read</b> your Methods and Results subsections of the manuscript (table above), and the Abstract sentences that report your result.</li>
+<li><b>Open your result folder.</b> Go through <code>00_data_health.md</code>, every figure, <code>captions.md</code>, <code>report.pdf</code> and the <code>process_data/*.xlsx</code> tables, plus the <code>teaching_outputs</code> files from your practical.</li>
+<li><b>Check every number.</b> For each number, percentage, interval and sample size in your subsections, find it in an output file. Mark it as confirmed, corrected or not found (see the worked example below).</li>
+<li><b>Refine the Methods.</b> Make each step match what the script actually does, in the order it does it, with the real settings from <code>config/settings.json</code>. Add any missing step, remove any that did not happen, and make it clear enough that someone else could repeat it.</li>
+<li><b>Refine the Results.</b> Report what the outputs show, numbers first, each with <i>n</i> and uncertainty. Make sure every figure and table is cited and that its caption matches the figure. Use the correct terms: spectral change, not severity; background detection, not false positives.</li>
+<li><b>Write it up</b> in <code>group_work/REFINEMENT_TEMPLATE.docx</code>: the number check, the refined Methods, the refined Results and a change log listing each change, its reason and the output file that supports it. Also edit your copy of <code>manuscript.docx</code> with <b>Track Changes</b> on.</li>
+<li><b>Present</b> your refinements to all participants (10 minutes plus 5 for questions) and <b>submit</b> <code>group_N_refinement.docx</code> together with the tracked-changes manuscript.</li>
+</ol>
+</section>
+
+<section id="example" data-section="example">
+<h2>A worked number check</h2>
+<p>One row of the number check, done on a real sentence from the manuscript's Abstract, shows what is expected for every number.</p>
+<div class="tbl"><table class="example-row">
+<tbody>
+<tr><th scope="row">Manuscript text</th><td>Abstract: "The selected rule detected 42% of pairs, with 7.0% background detection in held-out zones (95% CI 5.9%–8.2%)…"</td></tr>
+<tr><th scope="row">Value in the manuscript</th><td>42%</td></tr>
+<tr><th scope="row">Value in the output</th><td>38 of 91 incident–sensor pairs detected (18 of 46 Landsat, 20 of 45 Sentinel-2) = 41.8%. You printed these counts in Practical 1, Block 07.</td></tr>
+<tr><th scope="row">Output file</th><td><code>data/derived/incident_sensor_metrics.csv</code> (column <code>detected</code>), with the pair count in <code>data/derived/results_severity.json</code></td></tr>
+<tr><th scope="row">Status</th><td>Confirmed (rounded)</td></tr>
+<tr><th scope="row">Possible refinement</th><td>"The selected rule detected 38 of 91 incident–sensor pairs (41.8%)": the count shows the reader how small the sample is.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="rule" data-section="rule" class="rule">
+<h2>The outputs are the authority, not the manuscript</h2>
+<p>The manuscript is a draft. Where it and the output files disagree, the output files win: correct the text and record the change in the log. Do not run new analyses. Work only with the results already in your folder. Write your refinements in your own words. Every sentence you change must be supported by a file you can name.</p>
+</section>
+
+<section id="scoring" data-section="scoring">
+<h2>Scoring</h2>
+<div class="tbl"><table>
+<thead><tr><th scope="col">Criterion</th><th scope="col">Full marks when</th><th scope="col" class="num">Points</th></tr></thead>
+<tbody>
+<tr><td>Numbers checked</td><td>Every number in the group's subsections is checked against an output file, and the check is recorded</td><td class="num">25</td></tr>
+<tr><td>Methods refined</td><td>Methods match what the scripts did, with real settings, in a repeatable order</td><td class="num">20</td></tr>
+<tr><td>Results refined</td><td>Results report the outputs correctly with <i>n</i> and uncertainty; figures, tables and captions agree</td><td class="num">20</td></tr>
+<tr><td>Change log</td><td>Each change has a reason and a supporting file</td><td class="num">15</td></tr>
+<tr><td>Terms and limits</td><td>Correct terms (spectral change, background detection); limitations stated honestly</td><td class="num">10</td></tr>
+<tr><td>Presentation</td><td>Clear, on time, answers questions with evidence</td><td class="num">10</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="files" data-section="files">
+<h2>Files</h2>
+<p class="dl"><a class="btn btn-ghost" href="assets/participant/docs/GROUP_WORK.pdf" download>Group work instructions (PDF)</a> <a class="btn btn-ghost" href="assets/participant/docs/REFINEMENT_TEMPLATE.docx" download>Refinement template (Word)</a> <a class="btn btn-ghost" href="assets/participant/docs/manuscript.pdf" download>Manuscript (PDF)</a></p>
+<p>The same files are in the project, in <code>group_work/</code> and <code>docs/manuscript/</code>. After the workshop the facilitators merge the four refined sections into the manuscript.</p>
+</section>

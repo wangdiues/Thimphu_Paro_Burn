@@ -1,0 +1,93 @@
+{
+  "00_check_project.R": {
+    "01": "R version 4.4.0 (2024-04-24 ucrt) \nGDAL 3.10.1 | PROJ 9.5.1 | GEOS 3.13.0 ",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Path length OK (longest file path: 110 characters)\nFree space on D: 204.6 GB",
+    "04": "                                                              file present\n                                              config/settings.json    TRUE\n                                     config/training_examples.json    TRUE\n                                                     R/tp_common.R    TRUE\n                                                    R/sci_figure.R    TRUE\n                                     scripts/02_severity_mapping.R    TRUE\n                                   scripts/03_post_fire_recovery.R    TRUE\n                                       scripts/04_cbi_field_plan.R    TRUE\n                                     scripts/15_top6_active_fire.R    TRUE\n                                  scripts/16_active_fire_results.R    TRUE\n                          data/derived/incident_sensor_metrics.csv    TRUE\n                                data/derived/results_severity.json    TRUE\n                                data/derived/results_recovery.json    TRUE\n                              data/derived/results_field_plan.json    TRUE\n                             data/derived/results_active_fire.json    TRUE\n                   data/derived/field_plan/A_calibration_plots.csv    TRUE\n                     data/derived/field_plan/B_accuracy_sample.csv    TRUE\n                                data/derived/afire/fire_events.csv    TRUE\n outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx    TRUE\n                outputs/04-active-fire/afire_largest_catalogue.csv    TRUE\nFiles in the project: 1497\nReady for practical 01."
+  },
+  "concepts-01-one-fire.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro\nWarning message:\npackage 'terra' was built under R version 4.4.3\nWarning message:\npackage 'sf' was built under R version 4.4.3\nWarning message:\npackage 'jsonlite' was built under R version 4.4.3\nTraining fire: DOFPS_2025_ID317 (sentinel)",
+    "03": "         event_id dzongkhag gewog forest_type fire_cause start_date_local reported_area_ha longitude latitude\n DOFPS_2025_ID317   Thimphu  Naro  Fir Forest    Unknown       2025-01-04           240.62  89.60068 27.68588",
+    "04": "Before: 2024-01-05 to 2024-04-04 (18 images)\nAfter:  2025-01-08 to 2025-04-08 (20 images)\nGrid: 551 rows x 551 columns of 20 m pixels (0.04 ha each)",
+    "05": "                               zone nbr_before nbr_after  dnbr\n within 500 m of the reported point      0.467     0.335 0.132\n                   ring 2-5 km away      0.215     0.019 0.196\nPicture saved: teaching_outputs/concepts/c01_05_nbr_before_after.png",
+    "06": "Sun at the overpass (10:30): elevation 44.1 deg, azimuth 143 deg\nPixels with data: 222,798. Of these: not vegetated 20%, deep shadow 5%, usable 78%\nWithin 500 m: usable 87%\nPicture saved: teaching_outputs/concepts/c01_06_masks.png",
+    "07": "Usable ring pixels: 122,313\nOffset (median ring dNBR): 0.052   spread (IQR): 0.067\nWithin 500 m: median dNBR 0.100 -> corrected 0.048 -> RBR 34",
+    "08": "Rule: 99.5 percentile of ring RBR, patches of at least 1 ha\nThreshold RBR: 383   candidate pixels: 3,103\nPicture saved: teaching_outputs/concepts/c01_08_threshold.png",
+    "09": "Patches of candidates: 56, of which at least 1 ha: 4\nKept (touching the 500 m zone): 1 patch(es), 96.6 ha\nAfter growth above RBR 110: 153.2 ha\nclasses\n     Low Moderate     High \n     1.4     34.4    117.4 \nPicture saved: teaching_outputs/concepts/c01_09_detection_steps.png",
+    "10": "         event_id   sensor detected mapped_area_ha low_ha moderate_ha high_ha reported_area_ha\n DOFPS_2025_ID317 sentinel     TRUE         153.24   1.44       34.44  117.36           240.62\nFIRMS active-fire detections: 14   MODIS MCD64A1 burned pixels: 0"
+  },
+  "practical-01-severity.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Rebuild skipped: using the reference results already in the project.",
+    "04": "",
+    "05": "All required data files are available.",
+    "06": "",
+    "07": "          detected\nsensor     FALSE TRUE\n  landsat     28   18\n  sentinel    25   20\n$rule_q\n[1] 0.995\n\n$rule_min_ha\n[1] 1\n\n$placebo_selection\n[1] 0.06303725\n\n$placebo_heldout\n[1] 0.06964892\n",
+    "08": "   sensor detection_pct\n  landsat          39.1\n sentinel          44.4\n$pairs\n[1] 91\n\n$incidents_imaged\n[1] 46\n\n$incidents_mapped\n[1] 21\n",
+    "09": "",
+    "10": "Saved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity.png"
+  },
+  "concepts-02-trajectory.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro\nTrajectory fire: DOFPS_2021_R00034",
+    "03": "Fire DOFPS_2021_R00034 on 2021-12-20, mapped 217.0 ha; year 0 = 2022",
+    "04": "Patch: 217.0 ha   Ring: 6286 ha",
+    "05": " year  t patch_nbr ring_nbr\n 2016 -6     0.148    0.465\n 2017 -5     0.190    0.502\n 2018 -4     0.144    0.476\n 2019 -3     0.128    0.479\n 2020 -2     0.126    0.471\n 2021 -1     0.139    0.505\n 2022  0     0.002    0.502\n 2023  1     0.000    0.483\n 2024  2     0.026    0.447\n 2025  3     0.083    0.456",
+    "06": " year  t   diff    rel\n 2016 -6 -0.317  0.049\n 2017 -5 -0.312  0.054\n 2018 -4 -0.332  0.034\n 2019 -3 -0.351  0.015\n 2020 -2 -0.345  0.021\n 2021 -1 -0.366  0.000\n 2022  0 -0.500 -0.134\n 2023  1 -0.483 -0.117\n 2024  2 -0.421 -0.055\n 2025  3 -0.373 -0.007\nPicture saved: teaching_outputs/concepts/c02_06_trajectory_by_hand.png",
+    "07": " year  t rel_by_hand rel_script_03\n 2020 -2       0.021         0.020\n 2021 -1       0.000         0.000\n 2022  0      -0.134        -0.142\n 2023  1      -0.117        -0.118\n 2024  2      -0.055        -0.054\n 2025  3      -0.007        -0.006",
+    "08": "  t fires simple_mean model_mean\n -2    21       0.018      0.018\n -1    21       0.000      0.000\n  0    20      -0.146     -0.145\n  1    14      -0.117     -0.120\n  2    10      -0.112     -0.112\n  3     8      -0.105     -0.102\n  4     6      -0.095     -0.085\nPicture saved: teaching_outputs/concepts/c02_08_simple_vs_model.png"
+  },
+  "practical-02-recovery.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Rebuild skipped: using the reference results already in the project.",
+    "04": "",
+    "05": "All required data files are available.",
+    "06": "",
+    "07": "\n-2 -1  0  1  2  3  4  5  6 \n21 21 20 14 10  8  6  2  1 \n  t incidents\n -2        21\n -1        21\n  0        20\n  1        14\n  2        10\n  3         8\n  4         6\n  5         2\n  6         1",
+    "08": "  t emmean lower.CL upper.CL\n -2  0.018   -0.016    0.051\n -1  0.000   -0.033    0.033\n  0 -0.145   -0.179   -0.111\n  1 -0.120   -0.160   -0.081\n  2 -0.112   -0.157   -0.066\n  3 -0.102   -0.152   -0.052\n  4 -0.085   -0.142   -0.029\nIncidents in the model: 21 ",
+    "09": "",
+    "10": "Saved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery.png"
+  },
+  "concepts-03-field.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro\nField example: DOFPS_2025_ID351 (sentinel)",
+    "03": "class\n    None      Low Moderate     High \n   19664      357     1215      733 ",
+    "04": "    class pixels pure_enough same_needed\n      Low    357          49           5\n Moderate   1215         463           7\n     High    733         539           7",
+    "05": "         plot_id                  stratum    role elevation_m slope_deg walk_time_h neighbourhood_purity\n     CAL-High-01     High spectral change primary        2911      39.0        0.69                 1.00\n     CAL-High-05     High spectral change primary        2722      23.0        0.14                 1.00\n     CAL-High-10     High spectral change primary        2906      37.6        0.63                 1.00\n     CAL-High-13     High spectral change primary        3025      26.9        0.79                 1.00\n     CAL-High-15     High spectral change primary        2871      29.4        0.47                 0.89\n     CAL-High-17     High spectral change primary        2717      27.7        0.17                 0.89\n     CAL-High-19     High spectral change primary        2825      29.7        0.33                 1.00\n     CAL-High-20     High spectral change primary        2837      28.0        0.37                 1.00\n     CAL-High-23     High spectral change reserve        2732      20.2        0.20                 0.78\n     CAL-High-24     High spectral change reserve        2686      15.9        0.08                 0.89\n      CAL-Low-02      Low spectral change primary        2897      34.2        0.82                 0.56\n      CAL-Low-06      Low spectral change primary        2983      38.9        0.90                 0.56\n      CAL-Low-08      Low spectral change primary        2647      32.9        0.25                 0.56\n      CAL-Low-11      Low spectral change primary        2777      36.5        0.40                 0.56\n      CAL-Low-13      Low spectral change primary        2721      34.8        0.57                 0.56\n      CAL-Low-16      Low spectral change primary        2773      34.5        0.33                 0.78\n      CAL-Low-19      Low spectral change primary        2840      31.5        0.48                 0.67\n      CAL-Low-21      Low spectral change reserve        2633      30.9        0.22                 0.56\n CAL-Moderate-01 Moderate spectral change primary        2838      29.8        0.43                 0.78\n CAL-Moderate-10 Moderate spectral change primary        2926      33.1        0.59                 0.78\n CAL-Moderate-13 Moderate spectral change primary        2801      37.1        0.37                 0.89\n CAL-Moderate-16 Moderate spectral change primary        2708      33.9        0.44                 0.89\n CAL-Moderate-18 Moderate spectral change primary        3056      33.6        0.99                 0.78\n CAL-Moderate-21 Moderate spectral change reserve        2746      14.0        0.17                 0.78\n CAL-Moderate-24 Moderate spectral change reserve        2852      31.8        0.53                 0.78\n     CAL-None-04       No detected change primary        2593      19.6        0.09                 1.00\n     CAL-None-13       No detected change primary        2752      28.8        0.30                 1.00\n     CAL-None-20       No detected change primary        2528       7.0        0.01                 1.00\n     CAL-None-25       No detected change reserve        2565      31.3        0.05                 1.00\nPicture saved: teaching_outputs/concepts/c03_05_plots_on_map.png"
+  },
+  "practical-03-cbi-plan.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Rebuild skipped: using the reference results already in the project.",
+    "04": "",
+    "05": "All required data files are available.",
+    "06": "",
+    "07": "                          role\nstratum                    primary reserve\n  High spectral change          20       5\n  Low spectral change           20       5\n  Moderate spectral change      20       5\n  No detected change            20       5\n\n    High spectral change      Low spectral change Moderate spectral change       No detected change \n                      50                       50                       50                       50 ",
+    "08": "                  stratum inclusion_probability stratum_area_ha design_weight\n       No detected change          0.0005062215         4237.39       1975.42\n      Low spectral change          0.0183418929          125.74         54.52\n Moderate spectral change          0.0048188126          497.39        207.52\n     High spectral change          0.0062320828          400.02        160.46\n$n_A\n[1] 100\n\n$n_A_primary\n[1] 80\n\n$n_A_reserve\n[1] 20\n\n$n_B\n[1] 200\n",
+    "09": "",
+    "10": "Saved: D:/forest_fire_thimphu_paro/teaching_outputs/03-cbi-plan.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/03-cbi-plan.png"
+  },
+  "concepts-04-active-fire.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Detections in AF2019_01: 50\n       date        sensor detections frp_sum_mw\n 2019-02-23         MODIS          5     4241.7\n 2019-02-23 VIIRS NOAA-20          5       21.2\n 2019-02-23   VIIRS S-NPP         12      945.8\n 2019-02-24         MODIS          2       42.0\n 2019-02-24 VIIRS NOAA-20          7       16.8\n 2019-02-24   VIIRS S-NPP         15      243.1\n 2019-02-25   VIIRS S-NPP          4       52.3",
+    "04": "          event_id locality  gewog start_date_local suppression_date_local reported_area_ha match_dist_m\n DOFPS_2019_R00015  Gidakom Mewang       2019-02-22             2019-02-24            323.2          196\nPicture saved: teaching_outputs/concepts/c04_04_detections_map.png",
+    "05": "  event_id first_date_utc last_date_utc duration_days n_detections n_modis n_viirs frp_max_mw frp_sum_mw  event_source\n AF2019_01     2019-02-23    2019-02-25             3           50       7      43     1867.9     5562.9 FIRMS + DoFPS\n\n   DoFPS only FIRMS + DoFPS    FIRMS only \n           42            13           117 ",
+    "06": "Sentinel-2A MSI, 2019-02-24 10:50 (2 days after the fire started): Smoke and active burning\nDense white smoke column rising N-NW from the flaming front; bright SWIR fire pixels on the E edge\nof a fresh scar\nImage file: outputs/04-active-fire/images/AF2019_01_S2_20190224_8k.png "
+  },
+  "practical-04-active-fire.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Rebuild skipped: using the reference results already in the project.",
+    "04": "",
+    "05": "All required data files are available.",
+    "06": "",
+    "07": "\n   DoFPS only FIRMS + DoFPS    FIRMS only \n           42            13           117 \n$firms_detections\n[1] 637\n\n$firms_events\n[1] 130\n\n$events_matched\n[1] 13\n\n$dofps_only\n[1] 42\n\n\n   Active burning (SWIR)                    Smoke Smoke and active burning \n                       3                        1                        5 ",
+    "08": "       label dzongkhag   gewog       satellite  acquisition_btt days_after_fire_start           evidence_class firms_frp_sum_mw\n 2019_R00015   Thimphu  Mewang Sentinel-2A MSI 2019-02-24 10:50                     2 Smoke and active burning           5562.9\n   AF2023_08   Thimphu   Chang Sentinel-2A MSI 2023-02-23 10:50                     1    Active burning (SWIR)           5014.4\n  2025_ID353      Paro   Shaba Sentinel-2A MSI 2025-04-05 10:51                     1 Smoke and active burning           2623.6\n  2025_ID351      Paro  Tsento   Landsat 9 OLI 2025-02-23 10:29                     2    Active burning (SWIR)            732.3\n  2025_ID351      Paro  Tsento Sentinel-2B MSI 2025-02-27 10:51                     6                    Smoke            732.3\n   AF2025_02   Thimphu     Soe   Landsat 8 OLI 2025-01-05 10:36                     1 Smoke and active burning            262.2\n   AF2018_08      Paro Lamgong   Landsat 8 OLI 2018-02-12 10:29                     3 Smoke and active burning            216.6\n 2021_R00034   Thimphu  Mewang   Landsat 8 OLI 2021-12-21 10:30                     1 Smoke and active burning            133.3\n  2025_ID359   Thimphu  Kawang Sentinel-2A MSI 2025-04-05 10:51                     4    Active burning (SWIR)            119.9\nFires kept: 8 | images shown: 9 | fires skipped: 11 ",
+    "09": "",
+    "10": "Saved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire.png"
+  }
+}

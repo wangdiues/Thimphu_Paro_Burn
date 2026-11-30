@@ -1,0 +1,8 @@
+node_modules/
+_site/
+_site-beginner/
+*.zip
+.Rhistory
+.RData
+.Rproj.user/
+CHANGES_vs_live_site.diff

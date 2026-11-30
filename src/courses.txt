@@ -1,0 +1,2 @@
+wui|Thimphu Wildland–Urban Interface|Map where settlements and wildland vegetation meet, then compare past fire, settlement change and exposure.
+burn|Paro–Thimphu Burn Severity|Detect spectral change, compare evidence across sensors and design field checks.
