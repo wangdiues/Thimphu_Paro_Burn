@@ -53,7 +53,6 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
 .getting .aside { margin: .3rem 0 0; }
 .setup-steps > li { max-width: none; }
 @media print {
-  .setup-actions { display: none; }
   .setup-steps > li { padding-inline-start: .5rem; margin-block: 1rem; }
 }
 
@@ -127,21 +126,6 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
     font-size: clamp(2rem, 5vw, 4rem);
     line-height: 1.02;
   }
-  .setup-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.45rem; }
-  .setup-actions .btn {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    gap: .6rem;
-    min-height: 2.75rem;
-    border-radius: .6rem;
-    font-size: .9rem;
-  }
-  .setup-actions .setup-start { background: #ffe0c7; border-color: #ffe0c7; color: #332015; }
-  .setup-actions .setup-download { background: rgb(14 29 25 / .45); border-color: #b9cfc6; color: #fff; }
-  .setup-actions .setup-download:hover { background: #253e37; }
-  .setup-hero a:focus-visible { outline-color: #ffcaab; }
-
   .setup-overview { display: grid; gap: .8rem 1.5rem; margin-top: 1rem; padding: clamp(1rem, 3vw, 1.6rem); }
   .setup-overview p { margin: 0; }
   .setup-overview p + p { color: var(--dim); }
@@ -206,7 +190,6 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
 @media screen and (max-width: 31rem) {
   .setup-hero { min-height: 0; padding-top: clamp(6.5rem, 30vw, 9rem); background-position: 58% center; }
   .setup-hero-content { width: 100%; }
-  .setup-actions { display: grid; margin-top: 1.15rem; }
 }
 .toolbar .tb-row { display: flex; gap: .5rem; align-items: center; margin: .4rem 0 0; }
 .toolbar .tb-gap { flex: 1; }
