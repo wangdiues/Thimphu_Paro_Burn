@@ -15,6 +15,104 @@ const xlsxNote = (sheets) => ["openxlsx::write.xlsx(list(...), workbook_file, ov
 export const stages = {
   p1: {
     verifyConcept: "10",
+    // The page outline (Severity): each Understand heading lists the concept-note sections it shows (participant-data/concepts.md).
+    outline: {
+      understand: [
+        ["Background and objectives", ["1-1", "1-3"]],
+        ["Forest fire and spectral response", ["1-2", "2-1"]],
+        ["Satellite remote sensing concepts", ["2-2"]],
+        ["NBR and NDVI", ["2-4"]],
+        ["dNBR, RBR and RdNBR", ["2-5", "2-7", "2-8"]],
+        ["Background change and reference rings", ["2-6"]],
+        ["Vegetation and terrain masks", ["2-9"]],
+        ["Image compositing and time windows", ["2-3", "2-10"]],
+        ["Burned-patch detection principles", ["3-1"]],
+        ["Detection thresholds and placebo testing", ["3-2", "3-3"]],
+        ["Statistical concepts and assumptions", ["3-4", "3-5", "3-6", "3-9"]],
+      ],
+      sources: ["4-1", "4-2", "4-4", "4-5"],
+      settings: ["4-7"],
+      formats: [
+        ["DoFPS fire records", "CSV table", "points (longitude, latitude)", "one row per reported fire"],
+        ["Satellite composites", "GeoTIFF raster", "20 m Sentinel-2 (0.04 ha), 30 m Landsat (0.09 ha)", "bands NBR and NDVI (× 10,000) and the number of valid observations"],
+        ["Composite metadata", "JSON", "–", "window dates, number of images, the date and ID of every image used"],
+        ["Incident–sensor metrics", "CSV table", "–", "91 rows: one per fire and sensor"],
+        ["Result summary and settings", "JSON", "–", "the detection rule, placebo rates, coverage counts; all analysis settings"],
+        ["Spectral-change class maps", "GeoTIFF raster", "same as the composite", "one per detected fire and sensor; four classes"],
+      ],
+      crs: [
+        "The DoFPS records give each fire as longitude and latitude in degrees (WGS 84, EPSG:4326), the system used by GPS receivers.",
+        "Every raster and every distance calculation uses <b>DRUKREF 03 / Bhutan National Grid (EPSG:5266)</b>, a projected system in metres. Distances such as the 500 m search radius and the 2–5 km reference ring, and areas in hectares, are only correct in metres.",
+        "The fire points are therefore projected from EPSG:4326 to EPSG:5266 before they meet the rasters. The setting is <code>crs</code> in <code>config/settings.json</code>; the project notes that it is the parent project's working CRS, not an institutionally approved one.",
+      ],
+      workflow: ["DoFPS fire point", "Before and after composites", "NBR and dNBR", "Masks", "Remove ring offset", "RBR", "Threshold", "Patches ≥ 1 ha within 500 m", "Spectral-change classes", "Placebo and thermal checks"],
+      partA: [
+        ["Load packages and project", ["01", "02"]],
+        ["Examine the fire record", ["03"]],
+        ["Prepare satellite composites", ["04"]],
+        ["Calculate NBR and dNBR", ["05"]],
+        ["Apply masks", ["06"]],
+        ["Correct background offset and calculate RBR", ["07"]],
+        ["Apply detection threshold", ["08"]],
+        ["Map the detected fire", ["09"]],
+      ],
+      partB: [
+        ["Load the prepared datasets", ["01", "02", "03", "04", "05", "06"]],
+        ["Examine the data", ["07"]],
+        ["Calculate detection rates", ["08"]],
+        ["Compare Landsat and Sentinel-2", ["xA"]],
+        ["Examine fire-size relationships", ["xB"]],
+        ["Visualise the results", ["09"]],
+      ],
+      extras: {
+        xA: {
+          number: "A", title: "Compare Landsat and Sentinel-2 on the same fires",
+          concept: "Most fires were analysed with both satellites. Putting the two results for each fire side by side shows whether the sensors agree that there was a fire, and whether they map it at the same size. Disagreement is information: it shows how much the result depends on the sensor.",
+          what: "Joins the Landsat and Sentinel-2 rows of each fire, counts where the two sensors agree, and lists the mapped area of the fires both detected.",
+          why: "The manuscript reports the two sensors separately because they delineate the same fires differently.",
+          code: "# Extra A: Compare Landsat and Sentinel-2 on the same fires\nlandsat <- pairs[pairs$sensor == \"landsat\", c(\"event_id\", \"detected\", \"mapped_area_ha\")]\nsentinel <- pairs[pairs$sensor == \"sentinel\", c(\"event_id\", \"detected\", \"mapped_area_ha\")]\nboth_sensors <- merge(landsat, sentinel, by = \"event_id\", suffixes = c(\"_landsat\", \"_sentinel\"))\nprint(table(landsat = both_sensors$detected_landsat, sentinel = both_sensors$detected_sentinel))\nmapped_by_both <- subset(both_sensors, detected_landsat & detected_sentinel)\nprint(mapped_by_both[, c(\"event_id\", \"mapped_area_ha_landsat\", \"mapped_area_ha_sentinel\")], row.names = FALSE)",
+          lines: [
+            ["pairs[pairs$sensor == \"landsat\", c(...)]", "Square brackets pick rows (here, the Landsat rows) and columns (three of them) from the table."],
+            ["merge(landsat, sentinel, by = \"event_id\", suffixes = ...)", "Joins the two tables on the fire ID, giving one row per fire with a Landsat and a Sentinel-2 column for each variable."],
+            ["table(landsat = ..., sentinel = ...)", "A 2 × 2 cross-table: the diagonal counts fires where the sensors agree."],
+            ["subset(both_sensors, detected_landsat & detected_sentinel)", "Keeps the fires both sensors detected; & means AND."],
+          ],
+          see: "a 2 × 2 table (24 neither, 17 both, 4 only one sensor), then 17 fires with their Landsat and Sentinel-2 areas.",
+          console: "       sentinel\nlandsat FALSE TRUE\n  FALSE    24    3\n  TRUE      1   17\n          event_id mapped_area_ha_landsat mapped_area_ha_sentinel\n DOFPS_2019_R00015                 307.53                  297.24\n DOFPS_2021_R00022                   9.63                   10.04\n DOFPS_2021_R00032                  35.55                    8.12\n DOFPS_2021_R00034                 217.08                  217.04\n DOFPS_2022_R00035                   1.53                    1.48\n  DOFPS_2023_ID209                   9.45                    9.72\n   DOFPS_2023_ID87                 111.06                  121.84\n  DOFPS_2024_ID184                  12.60                   13.48\n  DOFPS_2024_ID258                  35.55                   36.04\n  DOFPS_2024_ID260                  20.07                   33.36\n  DOFPS_2025_ID289                   1.71                    1.48\n  DOFPS_2025_ID295                  32.76                   31.64\n  DOFPS_2025_ID317                 144.36                  153.24\n  DOFPS_2025_ID341                  12.51                   14.16\n  DOFPS_2025_ID351                  31.59                   92.20\n  DOFPS_2025_ID359                  77.04                   95.00\n  DOFPS_2025_ID372                   6.57                    7.44",
+          out: "The sensors agree on 41 of the 45 fires imaged by both (91%): 24 neither detected and 17 both detected. For most of the 17, the two areas are close, but DOFPS_2021_R00032 (35.6 vs 8.1 ha) and DOFPS_2025_ID351 (31.6 vs 92.2 ha) differ several-fold. The full analysis also compares the patch outlines: their median overlap (Jaccard) is 0.77, shown in the figure below.",
+          fig: ["p01_fig_08_area_agreement.png", "01-severity/08"],
+        },
+        xB: {
+          number: "B", title: "Detection rate by reported fire size",
+          concept: "A 20 m pixel covers 0.04 ha and the detection rule needs a patch of at least 1 ha, so small fires are hard to see from space. Grouping the fires by their reported area shows how strongly detection depends on fire size.",
+          what: "Puts every fire into one of three size classes by its DoFPS reported area and calculates the detection rate for each class and sensor.",
+          why: "Fire size is the strongest control on detection; it tells managers which fires satellite maps can and cannot replace field reports for.",
+          code: "# Extra B: Detection rate by reported fire size\npairs$size_class <- cut(pairs$reported_area_ha, breaks = c(0, 1, 10, Inf), right = FALSE,\n  labels = c(\"under 1 ha\", \"1-10 ha\", \"10 ha or more\"))\nprint(table(size = pairs$size_class, sensor = pairs$sensor))\nsize_rates <- aggregate(detected ~ size_class + sensor, data = pairs, FUN = function(x) round(100 * mean(x), 1))\nprint(size_rates, row.names = FALSE)",
+          lines: [
+            ["cut(pairs$reported_area_ha, breaks = c(0, 1, 10, Inf), right = FALSE, labels = ...)", "cut() turns a number into a class. breaks are the class limits; right = FALSE puts exactly 1 ha and 10 ha in the larger class; Inf is infinity."],
+            ["table(size = ..., sensor = ...)", "How many fire–sensor pairs fall in each size class: check the group sizes before reading the rates."],
+            ["aggregate(detected ~ size_class + sensor, ..., FUN = function(x) round(100 * mean(x), 1))", "The detection rate in per cent for every combination of size class and sensor."],
+          ],
+          see: "a table of pairs per size class, then the detection rate: about 13–17% under 1 ha and 92% at 10 ha or more.",
+          console: "               sensor\nsize            landsat sentinel\n  under 1 ha         24       24\n  1-10 ha             9        8\n  10 ha or more      13       13\n    size_class   sensor detected\n    under 1 ha  landsat     12.5\n       1-10 ha  landsat     33.3\n 10 ha or more  landsat     92.3\n    under 1 ha sentinel     16.7\n       1-10 ha sentinel     50.0\n 10 ha or more sentinel     92.3",
+          out: "Detection rises steeply with fire size: 12.5% (Landsat) and 16.7% (Sentinel-2) of fires reported under 1 ha, 33–50% at 1–10 ha, and 92.3% for both sensors at 10 ha or more. Half of the pairs are fires under 1 ha, which is why the overall rate is only about 42%. The class sizes are small (8–24 pairs), so treat the middle class with care.",
+          fig: null,   // figure 5 is shown under Interpret, Detection performance
+        },
+      },
+      generate: [
+        ["Calculate mapped area", "mapped_ha <- sum(...)", "the area of all classes except No detected change"],
+        ["Calculate area by spectral-change class", "terra::freq(change_map) × pixel_ha", "the area_by_class table"],
+        ["Generate statistics and tables", "results, area_by_class", "detection rate by sensor; area by class"],
+        ["Produce maps and figures", "draw_result()", "the class map of the training fire"],
+        ["Export CSV and Excel files", "write.csv(), openxlsx::write.xlsx()", "01-severity.csv, 01-severity.xlsx"],
+        ["Save GeoTIFF and PNG outputs", "terra::writeRaster(), grDevices::png()", "01-severity_map.tif, 01-severity.png"],
+      ],
+      verify: [
+        ["Check mapped area", "Training fire, mapped area (ha)"],
+        ["Check individual spectral-change classes", "Training fire, low / moderate / high spectral change (ha)"],
+        ["Check detection rates", "Detection rate, all 91 pairs (%)"],
+      ],
+    },
     assumptions: [
       "The season-matched before composite (the same 90 days one year earlier) differs from the after composite only through the fire and background change.",
       "The unburned ring 2–5 km from the reported point had the same background change (season, moisture, imaging) as the fire area, so its median dNBR is the offset to remove.",
@@ -221,9 +319,9 @@ export const newBlocks = {
         ["terra::writeRaster(change_map, map_out, overwrite = TRUE)", "Saves the class map as a GeoTIFF with its projection (Bhutan National Grid) and class labels."],
         figNote,
       ] },
-    "11": { concept: "Verification compares what you produced with an independent saved result. Your areas come from counting pixels in the map; the reference areas were written by the full analysis into incident_sensor_metrics.csv. Your detection rate comes from the 91 TRUE/FALSE flags; the reference is the summary in results_severity.json. Agreement within rounding (0.01 ha) is a MATCH.",
+    "11": { concept: "Verification compares what you produced with the published reference results. Your areas come from counting pixels in the map you generated; your detection rate from the 91 TRUE/FALSE flags your own run of the analysis wrote. The reference values are the published results of the same analysis, written into the script. Agreement within rounding (0.01 ha) is a MATCH: your laptop has reproduced the published result.",
       lines: [checkFn,
-        ["reference <- pairs[...]", "Picks the full analysis's row for the training fire and sensor."],
+        ["reference <- list(mapped_area_ha = 153.24, ...)", "The published values: the training fire's mapped area and its three classes in hectares, and the detection rate of all 91 pairs in per cent."],
         rbindNote(5), allMatch] },
   },
   p2: {
@@ -276,7 +374,7 @@ export const newBlocks = {
 export const newOutputs = {
   p1: {
     "10": "The training fire has 3,831 changed pixels: 36 low (1.44 ha), 861 moderate (34.44 ha) and 2,934 high (117.36 ha), 153.24 ha in all; 19,248 pixels show no detected change. Four files are written to teaching_outputs/: the CSV, the Excel workbook with two sheets, the GeoTIFF map and the PNG figure.",
-    "11": "All five checks match: your pixel-count areas equal the areas the full analysis saved for DOFPS_2025_ID317 (Sentinel-2), and 38 of 91 pairs detected gives 41.8%, the saved detection rate. The check table is saved as 01-severity_verify.csv.",
+    "11": "All five checks match: your pixel-count areas equal the published areas of DOFPS_2025_ID317 (Sentinel-2), and 38 of 91 pairs detected gives 41.8%, the published detection rate. The check table is saved as 01-severity_verify.csv.",
   },
   p2: {
     "10": "21 fires have data in the two years before the fire, 20 at t = 0, then 14, 10, 8 and 6 at t = 1–4, and 2 and 1 at t = 5 and 6. Three files are written: the CSV of estimates, the Excel workbook with both tables and the PNG plot.",

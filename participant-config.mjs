@@ -70,7 +70,8 @@ export function participantConfig(config, read) {
       if (saved) throw new Error(`Block ${b.number} of ${file} saves ${saved[1]} but the notes do not show it`);
     }
     const alt = img ? (out ? out.split(/(?<=\.)\s/)[0] : b.what) : null;
-    return { ...b, concept: notes.concept, lines: notes.lines, out, img, alt };
+    // notes.console replaces the captured output where the reference run cannot show it (Block 03's first full run).
+    return { ...b, console: notes.console ?? b.console, concept: notes.concept, lines: notes.lines, out, img, alt };
   });
 
   // Routine blocks (the same in every script) are shown compactly; every block gets links to its neighbours
@@ -83,6 +84,35 @@ export function participantConfig(config, read) {
     next: i < blocks.length - 1 ? `${anchor}-b${blocks[i + 1].number}` : null,
     copyText: blockText(scriptCode, b.number),
   }));
+  // Severity-style pages: the outline of the six stages (participant-stages.mjs, outline).
+  const buildOutline = (o, sections, page, anchor, fig, blocks, conceptBlocks) => {
+    const demote = (html) => html.replace(/<h3 id="([^"]+)">([\s\S]*?)<\/h3>/g, '<h4 id="$1">$2</h4>');
+    const section = (k, group) => {
+      if (!sections[k]) throw new Error(`No concept section ${k}`);
+      let html = onlyHere(sections[k].html, page);
+      if (group && sections[k].title.replace(/^\d+\.\d+ /, "") === group) html = html.replace(/<h3 id="[^"]+">[\s\S]*?<\/h3>\n?/, "");
+      return demote(html);
+    };
+    const extras = Object.fromEntries(Object.entries(o.extras).map(([key, x]) => [key, {
+      ...x, extra: true, routine: false, optional: false, copyText: x.code + "\n",
+      figure: x.fig ? fig(x.fig) : null,
+    }]));
+    const steps = (list, pool, pid) => list.map(([title, ids], i) => ({ title, id: `${pid}-s${i + 1}`,
+      blocks: ids.map((n) => {
+        const b = n.startsWith("x") ? extras[n] : pool.find((x) => x.number === n);
+        if (!b) throw new Error(`Outline step '${title}' names unknown block ${n}`);
+        return b;
+      }) }));
+    return {
+      understand: o.understand.map(([title, keys], i) => ({ title, id: `${anchor}-u${i + 1}`, html: keys.map((k) => section(k, keys.length === 1 ? title : null)).join("\n") })),
+      sources: o.sources.map((k) => section(k)).join("\n"),
+      settings: o.settings.map((k) => section(k)).join("\n"),
+      formats: o.formats, crs: o.crs, workflow: o.workflow, generate: o.generate, verify: o.verify,
+      partA: steps(o.partA, conceptBlocks, `${anchor}-concepts`),
+      partB: steps(o.partB, blocks, anchor),
+      keys: [...o.understand.flatMap(([, k]) => k), ...o.sources, ...o.settings],
+    };
+  };
   const blockText = (code, number) => {
     const lines = code.split("\n");
     const start = lines.findIndex((l) => l.startsWith(`# Block ${number}:`));
@@ -136,8 +166,9 @@ export function participantConfig(config, read) {
         if (!sections[k]) throw new Error(`No concept section ${k} for ${p.id}`);
         return onlyHere(sections[k].html, `pg-practical-${index + 1}.html`);
       }).join("\n");
+      const outline = stages[p.id].outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
-        ...p, ...script, blocks, number: index + 1, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        ...p, ...script, blocks, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml, group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz,
         stage: stages[p.id],
@@ -194,7 +225,9 @@ export function participantConfig(config, read) {
     const marks = new Map();
     (notes || []).forEach(([snippet], i) => {
       const probe = snippet.replace(/\.\.\..*$/, "").replace(/[;(].*$/, "").trim();
-      const at = probe.length > 3 ? code.indexOf(probe) : code.indexOf(snippet.split("(")[0].trim());
+      // A short probe such as "if" would match the first "if" in the block: use a longer piece of the snippet instead.
+      const tries = probe.length > 3 ? [probe] : [snippet.slice(0, 30), snippet.split("(").slice(0, 2).join("("), snippet.split("(")[0].trim()];
+      const at = tries.map((t) => code.indexOf(t)).find((i) => i >= 0) ?? -1;
       if (at < 0) return;
       const line = code.slice(0, at).split("\n").length - 1;
       marks.set(line, [...(marks.get(line) || []), i + 1]);

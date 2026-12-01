@@ -89,7 +89,19 @@ export const practicals = [
     blocks: {
       "01": b01("Block 03 needs all of these; Blocks 04–10 only need jsonlite and terra."),
       "02": b02,
-      "03": b03("scripts/02_severity_mapping.R", "15–30 minutes"),
+      "03": {
+        concept: "Reproducibility means anyone can repeat the analysis and get the same results. The project ships with raw inputs only: the fire records, satellite composites and maps. This block runs scripts/02_severity_mapping.R, the same script that made the published results, so every number in the next blocks is made on your laptop. The first run takes about 15 minutes; after that the block skips it, because the results are already in data/derived.",
+        lines: [
+          ["rebuild <- !file.exists(file.path(project_folder, \"data/derived/results_severity.json\"))", "A switch that sets itself: TRUE when the results file does not exist yet (the first time), FALSE afterwards. ! means NOT. Set it to TRUE yourself to run the analysis again."],
+          ["Sys.getenv(\"FIRE_REBUILD\")", "Reads a Windows environment variable. The PowerShell runner sets it to 1 when you use -Rebuild, so the same script works both ways."],
+          ["run_stage <- function(script) { ... }", "A helper that runs an analysis script safely: it moves into the project folder, runs the script in a fresh environment, measures the time and restores your settings afterwards."],
+          ["on.exit({ ... }, add = TRUE)", "Whatever happens, even an error, R runs this clean-up when the function ends: it restores the folder, time zone and terra settings."],
+          ["source(script, local = new.env(parent = globalenv()))", "Runs every line of the analysis script. new.env() gives it its own workspace, so its objects do not clutter yours."],
+          ["if (rebuild) run_stage(\"scripts/02_severity_mapping.R\") else message(...)", "Runs the analysis when the switch is TRUE; otherwise prints that it was skipped."],
+        ],
+        console: "Running scripts/02_severity_mapping.R ...\nOutputs: ./outputs/01-severity\nRule (selection zones): q 0.995, min 1.00 ha -> detection 42%, selection-zone rate 6.3%, held-out rate 7.0%\nDOFPS_2018_R00008_landsat    season-matched offset +0.021  patches  0  mapped   0.00 ha (reported 1.2)\nDOFPS_2019_R00008_landsat    season-matched offset -0.022  patches  0  mapped   0.00 ha (reported 2.3)\nDOFPS_2019_R00008_sentinel   season-matched offset +0.044  patches  0  mapped   0.00 ha (reported 2.3)\nDOFPS_2019_R00015_landsat    season-matched offset -0.016  patches  1  mapped 307.53 ha (reported 323.2)\n…  one line for each fire and sensor, 91 in all  …\nDOFPS_2025_ID317_landsat     season-matched offset +0.029  patches  1  mapped 144.36 ha (reported 240.62)\nDOFPS_2025_ID317_sentinel    season-matched offset +0.052  patches  1  mapped 153.24 ha (reported 240.62)\n…\nwindow sensitivity: v1.0 (adjacent 90 d)\nwindow sensitivity: season-matched, 30 d\nwindow sensitivity: season-matched, 60 d\nwindow sensitivity: season-matched, 90 d (main)\n…  tables of the placebo and thermal evaluation  …\nFinished scripts/02_severity_mapping.R in 16.8 min",
+        out: "The analysis first prints the detection rule it selected (99.5th percentile, 1 ha, 7.0% held-out background detection), then one line per fire and sensor with its mapped area next to the area DoFPS reported; the training fire DOFPS_2025_ID317 maps 153.24 ha with Sentinel-2. It ends with the window-sensitivity runs and \"Finished … in\" 13–17 minutes, depending on the laptop. data/derived and outputs/01-severity now hold your results. Run the block again and it prints \"Analysis skipped\" instead. The output above is shortened (…).",
+      },
       "04": {
         concept: "Every input is named once, at the top, as a full path built from the project folder. If a file moves, you change one line. The training fire is not typed into the script: it is read from config/training_examples.json, so every participant works on the same real fire.",
         lines: [

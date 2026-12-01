@@ -42,12 +42,12 @@ if (!length(found)) {
 project_folder <- normalizePath(found[[1]], winslash = "/")
 message("Project folder: ", project_folder)
 
-# Block 03: (Optional) Repeat the full detection analysis ----
-# What this does: re-runs scripts/02_severity_mapping.R, which rebuilds outputs/01-severity and data/derived.
-# Why: it proves the reference results can be reproduced on your laptop. It takes 15-30 minutes,
-#      so in the workshop we skip it: the reference results are already in the project.
-# What you should see: with rebuild <- FALSE, "Rebuild skipped". With TRUE, "Finished ... in xx min".
-rebuild <- FALSE   # change to TRUE to repeat the full analysis
+# Block 03: Run the full detection analysis ----
+# What this does: runs scripts/02_severity_mapping.R on the raw inputs, which writes data/derived and outputs/01-severity.
+# Why: the project ships with raw inputs only; every result you read in the next blocks is made here, on your laptop.
+#      The first run takes about 15 minutes; after that the block skips it unless you set rebuild <- TRUE.
+# What you should see: "Running scripts/02_severity_mapping.R ...", the progress of each fire, then "Finished ... in xx min".
+rebuild <- !file.exists(file.path(project_folder, "data/derived/results_severity.json"))   # TRUE the first time
 if (identical(Sys.getenv("FIRE_REBUILD"), "1")) rebuild <- TRUE   # set by the PowerShell runner
 run_stage <- function(script) {
   old_dir <- setwd(project_folder)
@@ -67,7 +67,7 @@ run_stage <- function(script) {
   invisible(TRUE)
 }
 if (rebuild) run_stage("scripts/02_severity_mapping.R") else
-  message("Rebuild skipped: using the reference results already in the project.")
+  message("Analysis skipped: its results are already in data/derived. Set rebuild <- TRUE to run it again.")
 
 # Block 04: Name the data files ----
 # What this does: builds the full path of every file this practical reads, starting from the project folder.
@@ -158,21 +158,22 @@ tryCatch(draw_result(), finally = grDevices::dev.off())
 message("Saved: ", figure_file)
 
 # Block 11: Verify against the reference results ----
-# What this does: compares the numbers you produced with the results the full analysis saved, one row per check.
+# What this does: compares the numbers you produced with the published reference results, one row per check.
 # Why: a result you can reproduce is a result you can trust; a DIFFERS row shows exactly where to look again.
 # What you should see: a table in which every row says MATCH, then "All 5 checks match the reference results."
 check <- function(what, yours, reference, tolerance = 1e-6) {
   data.frame(check = what, yours = as.character(round(yours, 6)), reference = as.character(round(reference, 6)),
     status = ifelse(!is.na(yours) & !is.na(reference) & abs(yours - reference) <= tolerance, "MATCH", "DIFFERS"))
 }
-reference <- pairs[pairs$event_id == example_settings$mapping_event & pairs$sensor == example_settings$mapping_sensor, ]
+# The published reference results (manuscript v1.2): the training fire DOFPS_2025_ID317, Sentinel-2, and all 91 pairs.
+reference <- list(mapped_area_ha = 153.24, low_ha = 1.44, moderate_ha = 34.44, high_ha = 117.36, detection_pct = 41.8)
 yours <- setNames(area_by_class$area_ha, area_by_class$class)
 verification <- rbind(
   check("Training fire, mapped area (ha)", mapped_ha, reference$mapped_area_ha, 0.01),
   check("Training fire, low spectral change (ha)", yours[["Low spectral change"]], reference$low_ha, 0.01),
   check("Training fire, moderate spectral change (ha)", yours[["Moderate spectral change"]], reference$moderate_ha, 0.01),
   check("Training fire, high spectral change (ha)", yours[["High spectral change"]], reference$high_ha, 0.01),
-  check("Detection rate, all 91 pairs (%)", round(100 * mean(pairs$detected), 1), round(100 * review$detection_all, 1)))
+  check("Detection rate, all 91 pairs (%)", round(100 * mean(pairs$detected), 1), reference$detection_pct))
 print(verification, row.names = FALSE)
 verify_file <- file.path(answer_folder, "01-severity_verify.csv")
 write.csv(verification, verify_file, row.names = FALSE)
