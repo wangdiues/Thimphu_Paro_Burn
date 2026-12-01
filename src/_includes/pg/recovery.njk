@@ -35,78 +35,179 @@
 </header>
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
-{{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Learn how annual Landsat imagery measures the spectral signal after fire.") }}
+{{ stageHead("01", "UNDERSTAND", "Scientific Foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
+
 <h3>1. Background and objectives</h3>
-<p>Forest fires in Paro and Thimphu often occur in the dry season across pine forest, broadleaf forest, grass and scrub. This exercise follows mapped fire patches through the annual Landsat record to measure how long their spectral signal differs from nearby land.</p>
+<p>Forest fires in Paro and Thimphu affect pine forests, broadleaf forests, grasslands and scrub. Following a fire, vegetation gradually changes as plants regenerate and ground conditions recover.</p>
+<p>This practical uses annual Landsat imagery to follow mapped fire areas and measure how their spectral signals change over time compared with nearby unburned areas.</p>
+<p class="note"><strong>Main objective.</strong> Assess post-fire spectral recovery by tracking annual changes in burned areas relative to surrounding reference areas.</p>
+
 <h3>2. Forest fire and vegetation recovery</h3>
-<p>Fire can change canopy cover, understorey, litter and exposed soil. Vegetation can regrow at different rates. A satellite signal can also change with moisture, season or soil exposure. Field observations are needed to confirm regeneration and changes in vegetation structure.</p>
-<details open><summary><strong>3. Spectral response following fire</strong></summary>
-<p>Green vegetation usually reflects strongly in near-infrared (NIR). After fire, loss of green vegetation and changes in moisture and exposed material often lower the Normalized Burn Ratio (NBR).</p>
+<p>Fire changes vegetation cover, canopy structure, understorey, litter and exposed soil. The rate of vegetation recovery varies between locations.</p>
+<p>Satellite imagery can detect changes in vegetation conditions. Field observations are needed to confirm tree regeneration and ecological recovery.</p>
+
+<h3>3. Spectral response following fire</h3>
+<p>Satellites measure reflected sunlight at different wavelengths. Healthy green vegetation reflects strongly in near-infrared (NIR), while fire-related vegetation loss and exposed surfaces can change this reflection.</p>
+<p>The <strong>Normalized Burn Ratio (NBR)</strong> combines near-infrared and shortwave infrared (SWIR2) bands to measure these changes.</p>
 <p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
-<p>Worked example from the workshop concepts: NIR = 0.45 and SWIR2 = 0.12 give NBR = 0.579. NIR = 0.12 and SWIR2 = 0.20 give NBR = −0.250. A stored value of 5,790 represents 0.579.</p>
-</details>
-<details open><summary><strong>4. Annual Landsat NBR composites</strong></summary>
-{{ p.recoveryAnnual | safe }}
-</details>
-<h3>5. Burned patch and unburned reference ring</h3>
-<p>The patch combines mapped polygons assigned to a fire in Practical 01. The reference ring covers land 2–5 km from its reported point, with all mapped patches and their 100 m buffers removed. Comparing the two areas helps account for changes they share, such as an unusually wet year.</p>
-<h3>6. Relative NBR and the baseline</h3>
-<p class="formula">rel(i, t) = [NBR<sub>patch</sub>(i, t) − NBR<sub>ring</sub>(i, t)] − [NBR<sub>patch</sub>(i, −1) − NBR<sub>ring</sub>(i, −1)]</p>
-<p>The baseline is t = −1. For January–June fires, t = 0 is the fire year. For July–December fires, t = 0 is the next calendar year. The baseline of a late-year fire is consequently the fire-year composite, which may contain observations after the fire.</p>
-<p>Archived worked example: for the December 2021 training fire, subtract the 2021 contrast (0.130 − 0.504) from the 2022 contrast (−0.014 − 0.502) to obtain approximately −0.142. The computation in R uses the original precision. The baseline is zero by construction.</p>
-<h3>7. Repeated measurements and mixed-effects models</h3>
-<p>Observations from the same fire are related. The model uses a fixed effect for each supported year and a random intercept for each incident. Later years may include fewer or different fires. The random intercept accounts for within-fire clustering and allows persistent differences among fires. It leaves possible time-dependent residual correlation unresolved.</p>
-<h3>8. Estimated marginal means and confidence intervals</h3>
-<p><code>emmeans</code> estimates the average relative NBR from the model at each supported year. The 95% interval describes uncertainty around that mean. Individual fire trajectories show how much individual responses can vary. For a formal comparison with the baseline, use the separate contrast table.</p>
-<details><summary><strong>9. Multiple testing and a worked example</strong></summary>
-{{ p.recoveryHolm | safe }}
-<p>For five illustrative p-values (0.001, 0.004, 0.012, 0.030, 0.200), Holm gives 0.005, 0.016, 0.036, 0.060 and 0.200. Benjamini–Hochberg gives 0.005, 0.010, 0.020, 0.0375 and 0.200. Holm controls the chance of any false rejection across a family of tests. Benjamini–Hochberg controls the expected proportion of false discoveries and is used for the fuel descriptors elsewhere in the project.</p>
-</details>
-<div class="assume"><h3>10. Statistical assumptions and limitations</h3>
-<ul><li>The ring should reflect regional conditions shared with the patch. Unmapped burns and differences in terrain, vegetation or moisture can affect it.</li>
-<li>Annual composites include monsoon observations and smooth seasonal changes. The late-year baseline may be contaminated by the fire.</li>
-<li>The model assumes independent incidents and approximately normal random intercepts and conditional errors with a common residual variance. Unequal or informative follow-up and residual temporal correlation can affect inference.</li>
-<li>The class comparison shares a spectral basis with Practical 01. Field data are needed to establish ecological severity or recovery.</li></ul>
+<h4>Example</h4>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Surface</th><th scope="col">NIR</th><th scope="col">SWIR2</th><th scope="col">NBR</th></tr></thead>
+<tbody>
+<tr><th scope="row">Healthy vegetation</th><td>0.45</td><td>0.12</td><td>0.579</td></tr>
+<tr><th scope="row">Burned surface</th><td>0.12</td><td>0.20</td><td>−0.250</td></tr>
+</tbody>
+</table></div>
+<p>Higher NBR values generally indicate greener vegetation, while lower values may indicate burned or sparsely vegetated surfaces.</p>
+<p>The supplied raster stores NBR multiplied by 10,000. For example, 5,790 represents an NBR of 0.579.</p>
+
+<h3>4. Annual Landsat NBR composites</h3>
+<p>This practical uses annual Landsat NBR composites from 2012 to 2025.</p>
+<p>Each composite represents the median NBR of available clear satellite observations for that year. A corresponding observation-count layer indicates how many valid observations contribute to each pixel.</p>
+<p>Annual composites allow us to follow spectral changes at the same location over multiple years.</p>
+
+<h3>5. Burned patches and reference areas</h3>
+<p>The analysis compares two areas.</p>
+<ul>
+<li><strong>Burned patch.</strong> The mapped fire area generated in Practical 01.</li>
+<li><strong>Unburned reference ring.</strong> An area located 2–5 km from the reported fire location.</li>
+</ul>
+<p>Mapped burned patches and their 100 m buffers are excluded from the reference ring.</p>
+<p>Comparing these areas helps account for natural changes affecting both locations, such as differences in rainfall and moisture conditions.</p>
+
+<h3>6. Relative NBR and baseline</h3>
+<p>The analysis first calculates the difference between the burned patch and reference ring. It then compares this difference with the baseline year.</p>
+<p class="formula">Relative NBR<sub>t</sub> = (NBR<sub>patch,t</sub> − NBR<sub>ring,t</sub>) − (NBR<sub>patch,−1</sub> − NBR<sub>ring,−1</sub>)</p>
+<p>The baseline is <i>t</i> = −1, and its relative NBR is zero by definition.</p>
+<h4>Understanding the results</h4>
+<ul>
+<li><strong>Negative.</strong> The burned patch has a lower relative NBR than at baseline.</li>
+<li><strong>Zero.</strong> The contrast is unchanged from baseline.</li>
+<li><strong>Positive.</strong> The burned patch has a higher relative NBR than at baseline.</li>
+</ul>
+<p>For January–June fires, year 0 represents the fire year. For July–December fires, year 0 represents the following calendar year.</p>
+<p class="note"><strong>Late-year fires.</strong> The baseline uses the fire-year annual composite, which may contain observations collected after the fire.</p>
+<h4>Worked example — December 2021 training fire</h4>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Year</th><th scope="col">Patch NBR</th><th scope="col">Ring NBR</th><th scope="col">Difference</th></tr></thead>
+<tbody>
+<tr><th scope="row">2021 (baseline)</th><td>0.130</td><td>0.504</td><td>−0.374</td></tr>
+<tr><th scope="row">2022</th><td>−0.014</td><td>0.502</td><td>−0.516</td></tr>
+</tbody>
+</table></div>
+<p class="formula">Relative NBR = −0.516 − (−0.374) = −0.142</p>
+<p>The negative result indicates that the burned patch had a lower NBR relative to its reference ring than in the baseline year.</p>
+
+<h3>7. Understanding repeated measurements and mixed-effects models</h3>
+<p>Each fire is observed repeatedly over several years. Observations from the same fire are related, and different fires may have different starting conditions.</p>
+<p>A mixed-effects model is used to analyse all fires together.</p>
+<ul>
+<li><strong>Fixed effect.</strong> Estimates the overall change across years.</li>
+<li><strong>Random effect.</strong> Accounts for differences between individual fires.</li>
+</ul>
+<p>This approach accounts for repeated observations without treating every fire-year measurement as independent.</p>
+
+<h3>8. Model estimates and confidence intervals</h3>
+<p>The <code>emmeans</code> function calculates model-adjusted mean relative NBR for each year.</p>
+<p>The 95% confidence interval shows the uncertainty around each estimated mean.</p>
+<p>Individual fire trajectories show how responses vary between fires, while model estimates describe the overall pattern.</p>
+<p>For formal comparisons with the baseline, use the separate statistical contrast results with Holm-adjusted p-values.</p>
+
+<div class="assume">
+<h3>9. Statistical assumptions and limitations</h3>
+<ul>
+<li>The reference ring may contain unreported burns or different vegetation conditions.</li>
+<li>Annual composites may include seasonal and monsoon-related changes.</li>
+<li>Late-year fire baselines may contain post-fire observations.</li>
+<li>The number and identity of contributing fires may change between years.</li>
+<li>The model assumes independent incidents and appropriate random-effects and residual distributions.</li>
+<li>Repeated observations may have additional time-related correlation beyond what the random intercept captures.</li>
+<li>Spectral recovery and ecological recovery can follow different trajectories.</li>
+</ul>
+<p>Field measurements are needed to validate vegetation regeneration and ecological recovery.</p>
 </div>
 </section>
 
 <section id="{{ p.anchor }}-learn" class="stage stage-2" data-section="{{ p.anchor }}-learn">
-{{ stageHead("02", "LEARN", "Data and analytical methods", "Identify the inputs from Practical 01 and the tools used to build the trajectories.") }}
-<h3>A. Input datasets</h3>
-<dl class="files">
-<dt><code>data/raw/landsat_annual_nbr/landsat_nbr_&lt;year&gt;.tif</code></dt><dd>Supplied annual Landsat median NBR composites for 2012–2025, with NBR and valid observation counts.</dd>
-<dt><code>data/inputs/dofps_incidents_paro_thimphu.csv</code></dt><dd>Supplied DoFPS records. Find the training fire here. Practical 01 also uses the records to build its reported incident point layer.</dd>
-<dt><code>data/derived/burn_severity_paro_thimphu.gpkg</code></dt><dd>Practical 01 intermediate product. Practical 02 uses <code>burned_patches_selected</code> and mapped rows of <code>incident_points</code>.</dd>
-<dt>Unburned reference ring</dt><dd>Constructed during Practical 02 from the reported point and all mapped patches. The ring exists in R during the lesson.</dd>
-<dt>Supporting spatial data</dt><dd>Practical 01 uses the supplied site and validation data in <code>data/inputs/</code> and event and season-matched imagery in <code>data/raw/events/</code> and <code>data/raw/events_seasonal/</code>. Practical 02 reads the resulting GeoPackage and the annual imagery.</dd>
-</dl>
-<h3>B. Analytical methods</h3>
+{{ stageHead("02", "LEARN", "Data and Analytical Methods", "Understand how the analysis works, what datasets are required and which R tools are used.") }}
+
+<h3>A. Analytical methods</h3>
 <ol class="method">
-<li>Read the training example <code>DOFPS_2021_R00034</code> from <code>config/training_examples.json</code>.</li>
-<li>Build the 2–5 km ring and remove mapped patches buffered by 100 m.</li>
-<li>Divide stored NBR by 10,000 and mask pixels with zero valid observations. Extract the patch mean and ring median, accounting for each pixel’s overlap with the geometry.</li>
-<li>Calculate patch minus ring, then subtract the t = −1 contrast.</li>
-<li>Repeat for every eligible mapped incident in <code>scripts/03_post_fire_recovery.R</code>. Keep finite relative NBR within the configured time window.</li>
-<li>Fit a mixed-effects model. The full script also checks a balanced subset and compares moderate- and high-change incidents where there is enough data.</li>
-<li>Report model means with 95% intervals, Holm-adjusted contrasts and the number of contributing fires.</li>
+<li><strong>Select a fire.</strong> Identify the training fire from the supplied DoFPS records.</li>
+<li><strong>Prepare spatial areas.</strong> Extract its mapped burned patch and construct the 2–5 km reference ring.</li>
+<li><strong>Extract satellite values.</strong> Calculate the patch mean and reference-ring median for each annual NBR composite.</li>
+<li><strong>Calculate relative NBR.</strong> Compare the patch and ring, then subtract the baseline contrast.</li>
+<li><strong>Analyse all fires.</strong> Repeat the process for every eligible mapped incident.</li>
+<li><strong>Fit the model.</strong> Use a mixed-effects model to analyse annual changes across fires.</li>
+<li><strong>Estimate recovery trends.</strong> Calculate annual model-adjusted means and 95% confidence intervals.</li>
+<li><strong>Compare results.</strong> Examine individual trajectories, annual averages and model estimates.</li>
 </ol>
-<h3>C. Parameters</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Setting in <code>config/settings.json</code></th><th scope="col">Value</th><th scope="col">What it controls</th></tr></thead>
+<h4>Two levels of analysis</h4>
+<ul>
+<li><strong>Part A.</strong> Follow one fire and calculate its annual spectral trajectory using the R script in the participant ZIP.</li>
+<li><strong>Part B.</strong> Analyse all eligible fires together.</li>
+</ul>
+
+<h3>B. Input datasets</h3>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Dataset</th><th scope="col">Location</th><th scope="col">Purpose</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>recovery.years_before</code></th><td>2</td><td>Retain observations from t = −2, including the t = −1 baseline.</td></tr>
-<tr><th scope="row"><code>recovery.years_after</code></th><td>8</td><td>Retain observations through t = 8 when annual imagery is available.</td></tr>
-<tr><th scope="row"><code>recovery.min_patches_per_point</code></th><td>5</td><td>Despite the name, the script counts distinct fires per modelled year. The baseline is the reference level.</td></tr>
-</tbody></table></div>
-<p>The study grid is <code>EPSG:5266</code>. The recovery script uses the existing 2,000 m and 5,000 m buffers, which match the severity ring settings, plus a 100 m exclusion buffer. It retains the 95% interval level, the three-year balanced-subset rule and the 0.02 NBR threshold used to describe initial and latest change.</p>
-<h3>D. R functions and packages</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Package and function</th><th scope="col">Use in this practical</th></tr></thead>
-<tbody><tr><th scope="row"><code>jsonlite::read_json()</code></th><td>Reads the settings and training fire ID.</td></tr>
-<tr><th scope="row"><code>sf::st_read(), st_union(), st_buffer(), st_difference()</code></th><td>Read spatial layers, combine patch geometry and construct the reference ring.</td></tr>
-<tr><th scope="row"><code>terra::rast()</code> and <code>exactextractr::exact_extract()</code></th><td>Open rasters and summarise NBR with pixel coverage fractions.</td></tr>
-<tr><th scope="row"><code>lme4::lmer()</code> and <code>emmeans::emmeans(), contrast()</code></th><td>Fit the models and obtain annual marginal means and contrasts. <code>pbkrtest</code> supplies the Kenward–Roger degrees of freedom and covariance adjustment used in the archived analysis.</td></tr>
-<tr><th scope="row"><code>aggregate(), table(), write.csv()</code> and <code>openxlsx::write.xlsx()</code></th><td>Summarise observations and save the results.</td></tr>
-<tr><th scope="row"><code>ggplot2</code>, <code>patchwork</code>, <code>ragg</code> and <code>png</code></th><td>Draw and combine plots, save PNGs and check they can be opened. <code>systemfonts</code> selects fonts for the full report.</td></tr>
-</tbody></table></div>
+<tr><th scope="row">Annual Landsat NBR</th><td><code>data/raw/landsat_annual_nbr/</code></td><td>Track annual spectral changes</td></tr>
+<tr><th scope="row">DoFPS fire records</th><td><code>data/inputs/</code></td><td>Identify reported fires</td></tr>
+<tr><th scope="row">Burned-area GeoPackage</th><td><code>data/derived/</code></td><td>Obtain mapped fire patches and incident locations</td></tr>
+<tr><th scope="row">Training fire settings</th><td><code>config/training_examples.json</code></td><td>Identify the demonstration fire</td></tr>
+</tbody>
+</table></div>
+<p><strong>Supporting data.</strong> Practical 01 uses the supplied site, validation and satellite event datasets. Practical 02 uses the resulting burned-area GeoPackage and annual Landsat imagery.</p>
+<p class="note"><strong>Important dependency.</strong> Complete Practical 01 first. Its generated GeoPackage is required for the recovery analysis.</p>
+
+<h3>C. Data preparation</h3>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Item</th><th scope="col">Description</th></tr></thead>
+<tbody>
+<tr><th scope="row">Annual imagery</th><td>GeoTIFF raster</td></tr>
+<tr><th scope="row">Fire records</th><td>CSV</td></tr>
+<tr><th scope="row">Burned patches</th><td>GeoPackage</td></tr>
+<tr><th scope="row">Coordinate system</th><td>Bhutan National Grid (EPSG:5266)</td></tr>
+<tr><th scope="row">NBR scaling</th><td>Stored values divided by 10,000</td></tr>
+</tbody>
+</table></div>
+<p>The analysis excludes pixels with zero valid observations and uses pixel coverage fractions when extracting values from the burned patches and reference ring.</p>
+
+<h3>D. Analysis settings</h3>
+<p>The study settings are in <code>config/settings.json</code>. The recovery scripts also set the reference-ring geometry, interval and comparison rules.</p>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><th scope="row">Years before</th><td>2</td><td>Retain observations from <i>t</i> = −2</td></tr>
+<tr><th scope="row">Years after</th><td>8</td><td>Retain observations through <i>t</i> = 8</td></tr>
+<tr><th scope="row">Reference ring</th><td>2–5 km</td><td>Define the unburned comparison area</td></tr>
+<tr><th scope="row">Exclusion buffer</th><td>100 m</td><td>Remove nearby mapped burned areas</td></tr>
+<tr><th scope="row">Minimum fires per year</th><td>5</td><td>Minimum sample requirement for modelled years</td></tr>
+<tr><th scope="row">Confidence interval</th><td>95%</td><td>Measure uncertainty around model estimates</td></tr>
+<tr><th scope="row">Balanced subset</th><td>3 years</td><td>Apply the balanced follow-up rule</td></tr>
+<tr><th scope="row">Change threshold</th><td>0.02 NBR</td><td>Describe initial and latest spectral changes</td></tr>
+</tbody>
+</table></div>
+<p>The script uses the baseline year as the reference level. Use the supplied settings without changing them during the practical.</p>
+
+<h3>E. R packages and functions</h3>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Package</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>jsonlite</code></th><td>Read project settings and training fire information</td></tr>
+<tr><th scope="row"><code>sf</code></th><td>Read and process spatial data and construct reference rings</td></tr>
+<tr><th scope="row"><code>terra</code></th><td>Read and process annual Landsat imagery</td></tr>
+<tr><th scope="row"><code>exactextractr</code></th><td>Extract raster values from spatial areas</td></tr>
+<tr><th scope="row"><code>lme4</code></th><td>Fit mixed-effects models</td></tr>
+<tr><th scope="row"><code>emmeans</code></th><td>Calculate annual model estimates and statistical contrasts</td></tr>
+<tr><th scope="row"><code>ggplot2</code> and <code>patchwork</code></th><td>Create and combine recovery graphs</td></tr>
+<tr><th scope="row"><code>openxlsx</code></th><td>Export results to Excel</td></tr>
+<tr><th scope="row"><code>ragg</code></th><td>Save high-quality PNG figures</td></tr>
+</tbody>
+</table></div>
+<h4>Expected results</h4>
+<p>After completing the practical, participants will generate individual fire trajectories, multi-fire recovery trends, model estimates, confidence intervals, statistical tables and recovery figures.</p>
 </section>
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
