@@ -6,8 +6,6 @@ Most forest fires in Paro and Thimphu are small surface fires in the dry season,
 
 The Department of Forests and Park Services (DoFPS) records each fire with a date, a location, an estimated area and, where known, a cause. Nobody had yet tested how well free satellite images can confirm and map these fires, or how strongly the burned land changed.
 
-[[fig 01-severity/01 p01_fig_01_incident_overview.png]]
-
 ## 1.2 Fire intensity, fire severity and burn severity
 
 Three terms are often mixed up:
@@ -174,8 +172,6 @@ The choice of time window strongly affects the result.
 
 Only one pair, DOFPS_2019_R00015 with Sentinel-2, has no usable season-matched composite. It falls back to the adjacent window and is flagged. For that fire, the Landsat pair (season-matched) is the one used in the main map.
 
-[[fig 01-severity/07 p01_fig_07_window_sensitivity.png]]
-
 # Part 3. Detection and statistics in simple language
 
 ## 3.1 From pixels to a detected burned patch
@@ -199,8 +195,6 @@ A rule that "finds" a fire near every report might simply be finding noise. To t
 - **Held-out zones** (all others: 1,766 usable zones) are used only to **test** the chosen rule. This is like a school exam: you cannot grade students with the same questions you used to teach them.
 - A placebo detection is not proven to be a false alarm, because some fires are never reported. That is why it is called a **background-detection rate**, not a false-positive rate.
 
-[[fig 01-severity/03 p01_fig_03_rule_selection.png]]
-
 ## 3.3 Independent thermal evidence
 
 Two satellite fire products from completely different sensors act as an outside check:
@@ -209,8 +203,6 @@ Two satellite fire products from completely different sensors act as an outside 
 - **MODIS MCD64A1 burned area.** A monthly 500 m map of burned pixels.
 
 A fire has **thermal evidence** if either product shows fire within 1 km of the reported point, from 10 days before to 30 days after the reported date. These products miss most small surface fires, so they only partly confirm the result. Still, a rule that finds 88% of thermally confirmed fires but only 23% of unconfirmed ones is clearly responding to real fire.
-
-[[fig 01-severity/04 p01_fig_04_independent_evaluation.png]]
 
 ## 3.4 Proportions and their uncertainty: the Wilson interval
 
