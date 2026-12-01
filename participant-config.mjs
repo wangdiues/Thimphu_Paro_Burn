@@ -153,7 +153,6 @@ export function participantConfig(config, read) {
       if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
       const recovery = p.id === "p2";
-      const code = recovery ? script.code.split(/^# Block 11: /m)[0].trimEnd() + "\n" : script.code;
       const blocks = finish(recovery ? script.blocks.slice(0, -1) : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
@@ -175,7 +174,7 @@ export function participantConfig(config, read) {
       }).join("\n");
       const outline = stages[p.id]?.outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
-        ...p, ...script, code, blocks, recovery, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        ...p, ...script, blocks, recovery, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml,
         group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz: stages[p.id]?.outline ? [] : quiz,   // Severity has no quiz

@@ -68,8 +68,7 @@ PAGES.slice(1).forEach((page, i) => {
   for (const [file, id] of [[practical, `full-practical-${n}`], ...(showsConcept ? [[concept, `full-practical-${n}-concepts`]] : [])]) {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
     const code = readFileSync(resolve(scriptsDir, file), "utf8");
-    const expectedCode = page === "recovery.html" ? code.split(/^# Block 11: /m)[0].trimEnd() + "\n" : code;
-    if (!same(shown, expectedCode)) throw new Error(`${page} must show the corresponding code from ${file} in the ZIP`);
+    if (!same(shown, code)) throw new Error(`${page} must show the complete code from ${file} in the ZIP`);
   }
   for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => showsConcept || x !== "verify"))
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
@@ -118,6 +117,8 @@ PAGES.slice(1).forEach((page, i) => {
       throw new Error("Recovery needs a single complete exercise for each block");
     if (content.includes('id="practical-2-verify"') || content.includes('id="practical-2-b11-run"'))
       throw new Error("Recovery should omit the Verify stage and its exercise");
+    if (content.indexOf('id="full-practical-2"') < content.indexOf('id="practical-2-interpret"'))
+      throw new Error("Recovery should show the complete script after Interpret");
     if (content.includes('id="full-practical-2-concepts"') || content.includes('id="practical-2-concepts"'))
       throw new Error("Recovery should omit the training-fire walkthrough and its script panel");
     if (content.includes("rebuild &lt;- FALSE") || content.includes("Rebuild skipped"))
