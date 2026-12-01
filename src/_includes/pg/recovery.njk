@@ -212,10 +212,7 @@
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
-<h3 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h3>
-<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.file }}</code> from the open RStudio project. Block 01 prepares the training-fire results if needed.</p>
-<p>The full run starts with the mapped incidents from Practical 01. Each fire needs usable baseline imagery to contribute. Fires without a mapped patch cannot enter the recovery model.</p>
-{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "", "Blocks 01–10") }}
+<p>Work through the blocks below in order. The <a href="#{{ p.anchor }}-step2">Part B script panel</a> is at the end of this guide.</p>
 {% for b in p.blocks %}{% if b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
 <h3 class="step-h" id="{{ p.anchor }}-compare">Part C — Compare individual and multi-fire results</h3>
 {% for b in p.blocks %}{% if b.number > "06" and b.number < "10" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
@@ -233,29 +230,23 @@
 <tr><th scope="row"><code>figures/</code></th><td><code>individual_trajectory.png</code>, <code>overall_trajectory.png</code></td><td>Training-fire trajectory and fitted multi-fire trajectory.</td></tr>
 <tr><th scope="row"><code>process_data/</code></th><td><code>model_estimates.csv</code>, <code>followup_by_year.csv</code>, <code>holm_tests.csv</code>, <code>ring_stability.csv</code>, <code>recovery_results.xlsx</code></td><td>Model estimates, sample sizes, contrasts, reference-ring checks and workbook.</td></tr>
 </tbody></table></div>
-<p>The full analysis also writes the research tables, incident summary CSV and model JSON to <code>process_data/</code>, and the research plots to the format subfolders in <code>figures/</code>.</p>
+<p>The full analysis also writes research tables, the incident summary CSV and model JSON to <code>process_data/</code>, and research plots to the format subfolders in <code>figures/</code>. The <a href="#recovery-output-files">output file guide</a> explains where to find each result.</p>
 </section>
 
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
 {{ stageHead("05", "INTERPRET", "Understand the findings", "Use the trajectories and their uncertainty to assess how long the spectral signal persists.") }}
-<h3>Results</h3>
-<p>Use your annual counts, estimates, confidence intervals and Holm contrasts to describe the size and duration of the spectral change. Then examine whether the ring remains relatively stable and whether the balanced subset follows a similar trajectory.</p>
-<h4>Overall trajectory and follow-up</h4>
-{{ m.figure(p.reference09.img, "Archived overall trajectory. Grey lines show individual fires, and the band shows the 95% confidence interval around the model mean.") }}
-<div class="tbl rtable"><table><caption>Archived results at the first and last fitted post-fire years <span class="src">Compare with model_estimates.csv and followup_by_year.csv</span></caption>
-<thead><tr><th scope="col">Year since fire</th><th scope="col">Fires followed</th><th scope="col">Estimated relative NBR</th><th scope="col">95% confidence interval</th></tr></thead>
-<tbody>
-<tr><th scope="row">0</th><td>20</td><td>−0.145</td><td>−0.179 to −0.111</td></tr>
-<tr><th scope="row">4</th><td>6</td><td>−0.085</td><td>−0.142 to −0.029</td></tr>
-</tbody></table></div>
-<h4>Trajectories by dominant spectral-change class</h4>
-{% for f in p.figures %}{{ m.figure(f.img, "Archived analysis example. " + f.caption) }}{% endfor %}
-<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings from the archived analysis</h3>
-<p>The drop at year 0 had a Holm-adjusted p-value below 0.001. Relative NBR remained below the baseline at year 4, when fewer fires contributed and the interval was wider. Compare both years with your own model and count tables.</p></div>
+{% include "pg/recovery-results.njk" %}
 <h3>Management implications</h3>
 <p>Plan follow-up beyond the first season where spectral changes persist. Use field visits to assess regeneration, understorey and soil condition. Continuing to observe recent fires improves coverage in later years.</p>
 <h3>Uncertainties and limitations</h3>
 <p>Few fires inform the latest estimates. Annual composites, baseline contamination for late-year fires and possible residual temporal dependence constrain what the model can establish. Canopy mortality, understorey changes, soil exposure and moisture can produce similar NBR responses.</p>
 <div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
 <ol><li>When is the estimated relative NBR lowest? Does the year-4 contrast still provide evidence of a difference from the baseline?</li><li>How many fires contribute to year 4? How does that affect the strength and scope of your conclusion?</li><li>Which two aspects of forest recovery would you assess in the field?</li></ol></div>
+</section>
+
+<section aria-labelledby="{{ p.anchor }}-step2">
+<h2 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h2>
+<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.file }}</code> from the open RStudio project. Block 01 prepares the training-fire results if needed. You can also run <code>r_studio_run/{{ p.concept.file }}</code> from the participant ZIP in the same RStudio session before starting Block 01.</p>
+<p>The full run starts with the mapped incidents from Practical 01. Each fire needs usable baseline imagery to contribute. Fires without a mapped patch cannot enter the recovery model.</p>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "", "Blocks 01–10") }}
 </section>
