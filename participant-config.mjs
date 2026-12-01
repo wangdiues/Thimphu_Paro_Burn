@@ -166,11 +166,11 @@ export function participantConfig(config, read) {
         if (!sections[k]) throw new Error(`No concept section ${k} for ${p.id}`);
         return onlyHere(sections[k].html, `pg-practical-${index + 1}.html`);
       }).join("\n");
-      const outline = stages[p.id].outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
+      const outline = stages[p.id]?.outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
         ...p, ...script, blocks, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml, group: groups.find((g) => g.practical === p.id),
-        outcomes: learn.outcomes, recap: learn.recap, quiz,
+        outcomes: learn.outcomes, recap: learn.recap, quiz: stages[p.id]?.outline ? [] : quiz,   // Severity has no quiz
         stage: stages[p.id],
         concept: { ...c, ...cscript, blocks: conceptBlocks, anchor: `${anchor}-concepts` },
         figures: p.figures.map(fig),

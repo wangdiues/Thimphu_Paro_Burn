@@ -70,7 +70,7 @@ PAGES.slice(1).forEach((page, i) => {
   }
   for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"])
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
-  for (const id of [`practical-${n}-concepts`, `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-check`, `practical-${n}-recap`, `practical-${n}-group`])
+  for (const id of [`practical-${n}-concepts`, `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-recap`, ...(page === "severity.html" ? [] : [`practical-${n}-check`, `practical-${n}-group`])])
     if (!content.includes(`id="${id}"`)) throw new Error(`Missing ${id} on ${page}`);
   // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
   for (const [file, pid] of [[practical, `practical-${n}`], [concept, `practical-${n}-concepts`]]) {
@@ -103,7 +103,7 @@ PAGES.slice(1).forEach((page, i) => {
     if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
   }
   const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
-  if (items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
+  if (page !== "severity.html" && items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
     throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);
   if (!content.includes('class="p-hero"')) throw new Error(`Missing opening figure on ${page}`);
 });
