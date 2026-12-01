@@ -154,7 +154,7 @@ export function participantConfig(config, read) {
   config.addWatchTarget("participant-data/concepts.md");
   // The guide pages, in reading order (used by the contents rail and the previous / next links).
   config.addGlobalData("guidePages", [
-    { url: "index.html", n: 1, title: "Setup", sub: "Download, install, background, data" },
+    { url: "index.html", n: 1, title: "Setup", sub: "Install R, download and check the project" },
     ...practicals.map((p, i) => ({ url: PAGES[p.id].slug + ".html", n: i + 2, title: PAGES[p.id].short, sub: p.title })),
   ]);
   config.addFilter("pageIndex", (pages, url) => pages.findIndex((g) => url.endsWith("/" + g.url) || url === g.url || (g.url === "index.html" && url === "/")));
