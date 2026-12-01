@@ -147,45 +147,87 @@
 
 {#- 02 LEARN -#}
 <section id="{{ p.anchor }}-learn" class="stage stage-2" data-section="{{ p.anchor }}-learn">
-{{ stageHead("02", "LEARN", "Data and analytical methods", "Understand the analysis: the data, how they are stored, and every step and setting of the method.") }}
+{{ stageHead("02", "LEARN", "Data and analytical methods", "Understand how the analysis works, what data are required and which tools are used.") }}
 
-<h3 id="{{ p.anchor }}-l1">Input datasets and their sources</h3>
-<p>The project contains the <b>raw inputs</b> only. You make every result yourself: Block 03 of the practical runs the full analysis on these inputs.</p>
-{{ o.sources | safe }}
-<h4>Files the practical reads after Block 03</h4>
-<dl class="files">{% for f in p.files %}<dt><code>{{ f[0] }}</code></dt><dd>{{ f[1] }}</dd>{% endfor %}</dl>
+<h3 id="{{ p.anchor }}-l1">1. Analytical methods</h3>
+<p>The analysis follows these main steps:</p>
+<ol>
+<li><b>Fire identification:</b> Use DoFPS fire records to identify reported fire locations.</li>
+<li><b>Satellite comparison:</b> Compare before-fire and after-fire satellite composites.</li>
+<li><b>Spectral change:</b> Calculate NBR and dNBR.</li>
+<li><b>Data masking:</b> Exclude non-vegetated areas, terrain shadows and missing observations.</li>
+<li><b>Background correction:</b> Use an unburned reference ring (2–5 km) to remove natural spectral changes.</li>
+<li><b>Burned-area detection:</b> Apply RBR thresholds to identify candidate burned pixels.</li>
+<li><b>Patch identification:</b> Group neighbouring pixels and retain patches of at least 1 ha within 500 m of reported locations.</li>
+<li><b>Classification:</b> Group detected pixels into low, moderate and high spectral-change classes.</li>
+<li><b>Validation:</b> Assess detection using placebo zones and independent thermal evidence.</li>
+<li><b>Statistical analysis:</b> Compare detection rates and Landsat and Sentinel-2 results.</li>
+</ol>
+<p><b>Two levels of analysis:</b></p>
+<ul>
+<li><a href="#{{ c.anchor }}">Part A</a>: Analyse one reported fire step by step.</li>
+<li><a href="#{{ p.anchor }}-step2">Part B</a>: Apply the complete method to all available fires.</li>
+</ul>
 
-<h3 id="{{ p.anchor }}-l2">Data formats and spatial resolution</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Data</th><th scope="col">Format</th><th scope="col">Resolution</th><th scope="col">Contents</th></tr></thead>
-<tbody>{% for r in o.formats %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td><td>{{ r[3] }}</td></tr>{% endfor %}</tbody></table></div>
-<p>A 20 m pixel covers 0.04 ha and a 30 m pixel 0.09 ha, so the 1 ha minimum patch is 25 Sentinel-2 pixels or about 11 Landsat pixels.</p>
-
-<h3 id="{{ p.anchor }}-l3">Coordinate reference systems</h3>
-{% for t in o.crs %}<p>{{ t | safe }}</p>{% endfor %}
-
-<h3 id="{{ p.anchor }}-l4">Analytical workflow</h3>
-<ol class="flow" aria-label="Analytical workflow">{% for s in o.workflow %}<li>{{ s }}</li>{% endfor %}</ol>
-<p>Part A of Execute follows these steps for one fire, block by block. Part B reads the same steps' results for all fires, after Block 03 has run them.</p>
-
-<h3 id="{{ p.anchor }}-l5">Detection algorithm</h3>
-<ol class="method">{% for s in p.method %}<li>{{ s }}</li>{% endfor %}</ol>
-
-<h3 id="{{ p.anchor }}-l6">Parameters and thresholds</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Role</th></tr></thead>
-<tbody>{% for r in st.parameters %}<tr><td>{{ r[0] }}</td><td><b>{{ r[1] }}</b></td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
-{{ o.settings | safe }}
-
-<h3 id="{{ p.anchor }}-l7">R packages and functions</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Function</th><th scope="col">Package</th><th scope="col">What it does here</th></tr></thead>
-<tbody>{% for r in st.functions %}<tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
-
-<h3 id="{{ p.anchor }}-l8">Expected intermediate results</h3>
-<p class="howto">What each block should show when you run it. Use this list to check your progress in Execute.</p>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Block</th><th scope="col">Step</th><th scope="col">You should see</th></tr></thead>
+<h3 id="{{ p.anchor }}-l2">2. Input datasets and sources</h3>
+<p>The project provides all required input datasets.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Dataset</th><th scope="col">Source and purpose</th></tr></thead>
 <tbody>
-{% for s in o.partA %}{% for b in s.blocks %}<tr><td>A {{ b.number }}</td><td>{{ b.title }}</td><td>{{ b.see }}</td></tr>{% endfor %}{% endfor %}
-{% for s in o.partB %}{% for b in s.blocks %}<tr><td>B {{ b.number }}</td><td>{{ b.title }}</td><td>{{ b.see }}</td></tr>{% endfor %}{% endfor %}
+<tr><td>Fire records</td><td>DoFPS; reported fire locations and details</td></tr>
+<tr><td>Satellite composites</td><td>Landsat and Sentinel-2; before- and after-fire imagery</td></tr>
+<tr><td>Active fire points</td><td>NASA FIRMS; independent thermal evidence</td></tr>
+<tr><td>Burned-area data</td><td>MODIS MCD64A1; additional fire evidence</td></tr>
+<tr><td>Land-cover maps</td><td>Google Dynamic World and ESA WorldCover</td></tr>
+<tr><td>Elevation</td><td>Copernicus DEM; slope, aspect and terrain shadow</td></tr>
+<tr><td>Forest-type map</td><td>DoFPS; identify affected forest types</td></tr>
+<tr><td>Study-area boundaries</td><td>Paro and Thimphu spatial boundaries</td></tr>
 </tbody></table></div>
+<p>The project contains input data and scripts. Participants generate the analytical results themselves.</p>
+
+<h3 id="{{ p.anchor }}-l3">3. Data formats and preparation</h3>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Format</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><td>CSV</td><td>Fire records and statistical tables</td></tr>
+<tr><td>GeoTIFF</td><td>Satellite imagery and spatial rasters</td></tr>
+<tr><td>GeoPackage</td><td>Spatial boundaries and vector data</td></tr>
+<tr><td>JSON</td><td>Image metadata and analysis settings</td></tr>
+</tbody></table></div>
+<h4>Coordinate reference systems</h4>
+<ul>
+<li>Fire coordinates: WGS84 (EPSG:4326).</li>
+<li>Spatial analysis: Bhutan National Grid (EPSG:5266).</li>
+</ul>
+<p>Fire coordinates are converted into the projected system before calculating distances and areas.</p>
+
+<h3 id="{{ p.anchor }}-l4">4. Analysis settings and thresholds</h3>
+<p>The main analytical parameters are:</p>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Parameter</th><th scope="col" class="num">Setting</th></tr></thead>
+<tbody>
+<tr><td>Before-fire period</td><td class="num">Same 90 days, one year earlier</td></tr>
+<tr><td>After-fire period</td><td class="num">90 days</td></tr>
+<tr><td>Reference ring</td><td class="num">2–5 km</td></tr>
+<tr><td>Search radius</td><td class="num">500 m</td></tr>
+<tr><td>Minimum patch size</td><td class="num">1 ha</td></tr>
+<tr><td>Candidate threshold</td><td class="num">99.5th percentile</td></tr>
+<tr><td>Vegetation mask</td><td class="num">NDVI ≥ 0.2</td></tr>
+<tr><td>Terrain mask</td><td class="num">cos(i) ≥ 0.15</td></tr>
+<tr><td>Patch growth</td><td class="num">95th percentile</td></tr>
+<tr><td>Background detection limit</td><td class="num">10%</td></tr>
+</tbody></table></div>
+<p>All parameters are stored in <code>config/settings.json</code>. Participants should use the supplied settings without changing them during the practical.</p>
+
+<h3 id="{{ p.anchor }}-l5">5. R packages and functions</h3>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Package or function</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>terra</code></td><td>Read and process raster data</td></tr>
+<tr><td><code>sf</code></td><td>Handle spatial vector data</td></tr>
+<tr><td><code>jsonlite</code></td><td>Read configuration and metadata</td></tr>
+<tr><td><code>openxlsx</code></td><td>Export Excel results</td></tr>
+<tr><td><code>median()</code> and <code>quantile()</code></td><td>Calculate background change and thresholds</td></tr>
+<tr><td><code>writeRaster()</code> and <code>write.csv()</code></td><td>Save generated outputs</td></tr>
+</tbody></table></div>
+<h4>Expected results</h4>
+<p>After completing the analysis, participants will generate burned-area maps, spectral-change classifications, detection statistics, comparison tables and figures in CSV, Excel, GeoTIFF and PNG formats.</p>
 </section>
 
 {#- 03 EXECUTE -#}
