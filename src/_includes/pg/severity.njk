@@ -230,13 +230,14 @@
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: the full analysis for all reported fires, block by block.") }}
 
-<div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires</h3></div>
-<p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
-{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
 {% for s in o.partB %}
 <h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>
 {% for b in s.blocks %}{% if b.extra %}{{ extra(b, p.anchor) }}{% else %}{{ m.block(b, p.anchor, "practical", b.number | int, nP, p.file) }}{% endif %}{% endfor %}
 {% endfor %}
+
+<div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires</h3></div>
+<p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
 </section>
 
 {#- 04 GENERATE -#}
