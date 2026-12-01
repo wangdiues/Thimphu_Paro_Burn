@@ -179,7 +179,7 @@ eleventyComputed:
 {% for q in participant.practicals %}
 <tr data-practical="{{ q.number }}">
 <td><span class="row-name">{{ q.pageNo }}. {{ q.short }}</span><small>{{ q.title }}</small></td>
-<td class="num" data-count-ids="{% for b in q.concept.blocks %}{{ q.concept.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.concept.blocks.length }}</td>
+{% if q.outline %}<td class="num">–</td>{% else %}<td class="num" data-count-ids="{% for b in q.concept.blocks %}{{ q.concept.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.concept.blocks.length }}</td>{% endif %}
 <td class="num" data-count-ids="{% for b in q.blocks %}{{ q.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.blocks.length }}</td>
 <td class="num" data-quiz-ids="{% for x in q.quiz %}{{ x.id }} {% endfor %}">0 of {{ q.quiz.length }}</td>
 </tr>

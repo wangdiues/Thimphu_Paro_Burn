@@ -163,11 +163,7 @@
 <li><b>Validation:</b> Assess detection using placebo zones and independent thermal evidence.</li>
 <li><b>Statistical analysis:</b> Compare detection rates and Landsat and Sentinel-2 results.</li>
 </ol>
-<p><b>Two levels of analysis:</b></p>
-<ul>
-<li><a href="#{{ c.anchor }}">Part A</a>: Analyse one reported fire step by step.</li>
-<li><a href="#{{ p.anchor }}-step2">Part B</a>: Apply the complete method to all available fires.</li>
-</ul>
+<p>In <a href="#{{ p.anchor }}-step2">Execute</a>, you apply the complete method to all available fires.</p>
 
 <h3 id="{{ p.anchor }}-l2">2. Input datasets and sources</h3>
 <p>The project provides all required input datasets.</p>
@@ -232,17 +228,9 @@
 
 {#- 03 EXECUTE -#}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
-{{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: first one real fire step by step, then the full analysis for all reported fires.") }}
+{{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: the full analysis for all reported fires, block by block.") }}
 
-<div class="part-head" id="{{ c.anchor }}"><p class="part-no">Part A</p><h3>Follow one real fire</h3></div>
-<p>{{ c.intro }}</p>
-{{ m.scriptBar(c.file, c.path, "full-" + c.anchor, c.code) }}
-{% for s in o.partA %}
-<h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>
-{% for b in s.blocks %}{{ m.block(b, c.anchor, "concept", b.number | int, nC, c.file) }}{% endfor %}
-{% endfor %}
-
-<div class="part-head" id="{{ p.anchor }}-step2"><p class="part-no">Part B</p><h3>Analyse all reported fires</h3></div>
+<div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires</h3></div>
 <p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
 {{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
 {% for s in o.partB %}
@@ -267,16 +255,13 @@
 {#- 05 VERIFY -#}
 <section id="{{ p.anchor }}-verify" class="stage stage-5" data-section="{{ p.anchor }}-verify">
 {{ stageHead("05", "VERIFY", "Check your results", "Confirm reproducibility: your numbers against the published results, and the map against independent evidence.") }}
-{{ contents([[p.anchor + "-v1", "Compare against reference results"], [p.anchor + "-v2", "Check mapped area, classes and detection rates"], [p.anchor + "-v3", "Check independent thermal evidence"], [p.anchor + "-v4", "Identify discrepancies"]]) }}
+{{ contents([[p.anchor + "-v1", "Compare against reference results"], [p.anchor + "-v2", "Check mapped area, classes and detection rates"], [p.anchor + "-v4", "Identify discrepancies"]]) }}
 <h3 id="{{ p.anchor }}-v1">Compare against reference results</h3>
 <p>Block 11 puts each of your numbers next to the published value and writes MATCH or DIFFERS.</p>
 {% for b in p.blocks %}{% if b.number == "11" %}{{ m.block(b, p.anchor, "practical", 11, nP, p.file) }}{% endif %}{% endfor %}
 <h3 id="{{ p.anchor }}-v2">Check mapped area, classes and detection rates</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Check</th><th scope="col">Row in the Block 11 table</th></tr></thead>
 <tbody>{% for r in o.verify %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table></div>
-<h3 id="{{ p.anchor }}-v3">Check independent thermal evidence</h3>
-<p>The last block of Part A compares the one-fire calculation with the result of your full run, and asks whether thermal satellites also saw the fire.</p>
-{% for b in c.blocks %}{% if b.number == st.verifyConcept %}{{ m.block(b, c.anchor, "concept", b.number | int, nC, c.file) }}{% endif %}{% endfor %}
 <h3 id="{{ p.anchor }}-v4">Identify discrepancies</h3>
 <div class="compare-pair">
 <figure class="fig fig-own"><a href="assets/participant/{{ p.own[0] }}" class="zoom"><img src="assets/participant/{{ p.own[0] }}" alt="{{ p.own[1] }}" loading="lazy"></a><figcaption><b>Yours.</b> {{ p.own[1] }} <code>teaching_outputs/{{ p.folder }}.png</code></figcaption></figure>
