@@ -3,7 +3,7 @@ layout: participant-layout.njk
 title: "1. Setup"
 description: "Burn severity mapping workshop, Paro and Thimphu: download the project, install R and RStudio, background, the data and the rules for the group work."
 permalink: index.html
-toc: [["get", "Get the project"], ["setup", "Set up R once"], ["routine", "The routine blocks"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
+toc: [["get", "Get the project"], ["setup", "Install the packages"], ["routine", "The routine blocks"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
 ---
 {%- import "pg/macros.njk" as m -%}
 {%- set rel = participant.release -%}
@@ -17,7 +17,26 @@ toc: [["get", "Get the project"], ["setup", "Set up R once"], ["routine", "The r
 
 <section id="get" data-section="get">
 <h2>Get the project</h2>
-<p>Do this once, before the workshop, on the laptop you will bring. You need R 4.4 and RStudio installed (<a href="#setup">next section</a>), about 3 GB of free space on drive D, and an internet connection for the download.</p>
+<p>Do this once, before the workshop, on the laptop you will bring. You need about 3 GB of free space on drive D and an internet connection for the downloads.</p>
+<h3>Set up R once</h3>
+<p>Install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a> (version 4.4; 4.3 to 4.5 also work) and then <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>, accepting the default options. R does the calculations; RStudio is the window you work in. Install R first: RStudio looks for it when it starts.</p>
+<ol class="steps">
+<li><h3>Download R</h3>
+<p>Open <a href="https://cran.r-project.org/bin/windows/base/">cran.r-project.org/bin/windows/base</a> and click <b>Download R-4.x.x for Windows</b>. The installer (<code>R-4.x.x-win.exe</code>, about 80 MB) is saved in your <b>Downloads</b> folder.</p>
+<p class="aside">If the page offers a version newer than 4.5, click <b>Previous releases</b> on the same page and choose <b>R 4.4.3</b>.</p></li>
+<li><h3>Install R</h3>
+<p>Double-click the installer in <b>Downloads</b> and click <b>Yes</b> when Windows asks whether to allow changes. Choose <b>English</b>, then click <b>Next</b> on every screen without changing anything, and <b>Finish</b> at the end.</p>
+<p class="aside">No administrator rights? The installer offers to install for your user only, in your Documents folder. Accept that; it works the same.</p></li>
+<li><h3>Download RStudio Desktop</h3>
+<p>Open <a href="https://posit.co/download/rstudio-desktop/">posit.co/download/rstudio-desktop</a>. Skip step 1 on that page (R is already installed) and click <b>Download RStudio Desktop for Windows</b> under step 2. The installer (<code>RStudio-….exe</code>, about 270 MB) is saved in <b>Downloads</b>.</p></li>
+<li><h3>Install RStudio</h3>
+<p>Double-click the installer, click <b>Yes</b> to allow changes, then <b>Next</b>, <b>Next</b>, <b>Install</b> and <b>Finish</b>, keeping the default options.</p></li>
+<li><h3>Check that RStudio finds R</h3>
+<p>Open <b>RStudio</b> from the Start menu (not the plain "R" icon). The <b>Console</b> pane (bottom left) starts with a line like:</p>
+<pre class="tree">R version 4.4.3 (2025-02-28 ucrt) -- "Trophy Case"</pre>
+<p>If RStudio says it cannot find R, close it, restart the laptop and open RStudio again. If it shows a version older than 4.3, install R again from step 1.</p></li>
+</ol>
+<h3>Download and open the project</h3>
 <ol class="steps">
 <li><h3>Create the folder</h3>
 <p>Open <b>File Explorer</b>, click <b>This PC</b>, open drive <b>D:</b>, then right-click an empty space and choose <b>New → Folder</b>. Name it exactly:</p>
@@ -54,8 +73,7 @@ toc: [["get", "Get the project"], ["setup", "Set up R once"], ["routine", "The r
 </section>
 
 <section id="setup" data-section="setup">
-<h2>Set up R once</h2>
-<p>Install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a> (version 4.4; 4.3 to 4.5 also work) and then <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>, accepting the default options. R does the calculations; RStudio is the window you work in.</p>
+<h2>Install the packages</h2>
 <p>In RStudio, with the project open, use the <b>Files</b> pane to open <code>r_studio_run</code> and run these two scripts once. Open each one and click <b>Source</b> (top right of the editor).</p>
 <h3><code>00_install_packages.R</code>: install the packages</h3>
 <p>It installs the 17 R packages the scripts use, as ready-made Windows binaries (no Rtools needed), and compares your versions with those used to make the reference results. It needs internet and takes 5–15 minutes the first time. Different versions are normal; install again only if a package is listed as <code>MISSING</code>.</p>
