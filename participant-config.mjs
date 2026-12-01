@@ -156,8 +156,8 @@ export function participantConfig(config, read) {
       const blocks = finish(recovery ? script.blocks : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
-      const conceptBlocks = finish(recovery ? cscript.blocks : withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
-      if (recovery && [...conceptBlocks, ...blocks].some((block) => !block.check)) {
+      const conceptBlocks = recovery ? [] : finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
+      if (recovery && blocks.some((block) => !block.check)) {
         throw new Error("Every Recovery block needs a Check your work note");
       }
       const fig = ([img, key]) => ({ img, caption: caption(key), source: `outputs/${key.split("/")[0]}/figures` });
