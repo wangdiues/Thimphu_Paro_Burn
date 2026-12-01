@@ -105,7 +105,7 @@ PAGES.slice(1).forEach((page, i) => {
   const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
   if (page !== "severity.html" && items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
     throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);
-  if (!content.includes('class="p-hero"')) throw new Error(`Missing opening figure on ${page}`);
+  if (!content.includes('class="p-hero"') && !content.includes('class="sev-cover"')) throw new Error(`Missing opening figure on ${page}`);
 });
 if (!text("active-fire.html").includes('id="wrap-up"') || !text("active-fire.html").includes("data-count-ids")) throw new Error("Page 5 needs the wrap-up");
 console.log(`Verified ${html.length} pages (${PAGES.length} workshop pages), the scripts against the ZIP, the links and accessibility basics.`);

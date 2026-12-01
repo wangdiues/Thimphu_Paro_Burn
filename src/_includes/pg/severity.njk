@@ -25,14 +25,17 @@
 </article>
 {% endmacro %}
 
-<header class="intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<header class="intro sev-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<div class="sev-cover" role="img" aria-label="Flames and smoke from a fire spreading through a pine forest on a hillside">
+<div class="sev-plate">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including a 15-minute analysis run</span></p>
 <h1>Burn Severity Mapping</h1>
 <p class="lead">{{ p.title }}. {{ p.purpose }}</p>
-<div class="p-hero">
-<figure class="fig p-hero-fig p-hero-photo"><img src="assets/participant/hero_severity.jpg" alt="Flames and smoke from a fire spreading through a pine forest on a hillside" width="1000" height="562"><figcaption>A fire burning through pine forest. This practical measures how strongly such fires change the land surface, as seen from space.</figcaption></figure>
-<div class="p-outcomes"><p class="lbl">By the end of this page you can</p>
-<ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
+</div>
+</div>
+<div class="sev-outcomes">
+<p class="lbl">By the end of this page you can</p>
+<ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol>
 </div>
 <ol class="stage-map" aria-label="The five stages of this page">
 {% for s in [["understand", "Understand", "Understand the science"], ["learn", "Learn", "Understand the analysis"], ["execute", "Execute", "Run the R code"], ["generate", "Generate", "Produce actual results"], ["interpret", "Interpret", "Apply the findings"]] %}
