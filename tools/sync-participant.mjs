@@ -37,6 +37,7 @@ const figures = [
   ["01-severity", "fig_03_rule_selection"], ["01-severity", "fig_04_independent_evaluation"],
   ["01-severity", "fig_05_detection_by_area_sensor"], ["01-severity", "fig_07_window_sensitivity"],
   ["02-recovery", "fig_01_spectral_trajectory"], ["02-recovery", "fig_02_trajectory_by_class"],
+  ["02-recovery", "fig_03_reference_and_followup"],
   ["03-cbi-plan", "fig_01_field_design_map"], ["03-cbi-plan", "fig_02_months_fire_to_field"],
   ["04-active-fire", "fig_01_best_image_per_fire"], ["04-active-fire", "fig_02_location_map"],
   ["04-active-fire", "fig_03_af2019_01_s2_20190224"]];
@@ -47,6 +48,9 @@ const shrink = (from, to, width) => execFileSync("ffmpeg", ["-v", "error", "-y",
 for (const [folder, name] of figures) {
   const ext = folder === "04-active-fire" ? ".jpg" : ".png";
   shrink(join(pkg, "outputs", folder, "figures/png", name + ".png"), out("src/assets/participant", `p${folder.slice(0, 2)}_${name}${ext}`), 1400);
+}
+for (const name of ["individual_trajectory", "overall_trajectory"]) {
+  copyFileSync(join(pkg, "outputs/02-recovery/figures", name + ".png"), out("src/assets/participant", `p02_${name}.png`));
 }
 const own = join(pkg, "docs/participant_guide/figures");
 for (const file of readdirSync(own).filter((f) => f.endsWith(".png"))) {

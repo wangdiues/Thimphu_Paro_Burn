@@ -1,0 +1,79 @@
+{% import "pg/macros.njk" as m %}
+<h3>Results from the reference run</h3>
+<p>Across 21 mapped fires, the fitted relative NBR fell by <strong>0.145</strong> in the first post-fire composite. It moved toward the baseline over the next four years and remained <strong>0.085 below it</strong> at year 4. The number of fires contributing fell from <strong>20 to 6</strong> over the same period.</p>
+<p>Relative NBR measures how the patch-minus-ring difference changed from its baseline at <i>t</i> = −1. Zero means the difference equals its baseline value. Negative values mean the patch-minus-ring difference is smaller than at baseline. Year 0 is the first post-fire annual composite used by the analysis.</p>
+<nav class="stage-toc" aria-label="Recovery results">
+<ol><li><a href="#recovery-one-fire">Training fire</a></li><li><a href="#recovery-all-fires">Overall trajectory</a></li><li><a href="#recovery-classes">Moderate and high change</a></li><li><a href="#recovery-diagnostics">Reference ring and follow-up</a></li><li><a href="#recovery-output-files">Output file guide</a></li></ol>
+</nav>
+
+<h4 id="recovery-one-fire">Training fire and differences among incidents</h4>
+{{ m.figure("p02_individual_trajectory.png", "Training fire DOFPS_2021_R00034. The left panel compares annual patch mean NBR (solid) and ring median NBR (dotted). The right panel shows relative NBR, with a horizontal baseline at zero and a vertical line at year 0.", "figures/individual_trajectory.png") }}
+<p>For the 20 December 2021 fire, the baseline composite is 2021 and year 0 is 2022. The patch mean dropped from 0.130 to −0.014, while the ring median held near 0.502–0.504. Relative NBR fell to −0.142, then moved through −0.118 in 2023 and −0.054 in 2024 to −0.006 in 2025. The patch mean in 2025 (0.075) was still below its 2021 value, illustrating why a near-zero relative NBR and a return to the original patch NBR are different findings.</p>
+<p>Of the 20 incidents with a year-0 measurement, 19 declined by more than 0.02 NBR units and one was within ±0.02 of baseline. The December 2025 fire’s year 0 falls in 2026, beyond the imagery used here. Three of the 20 fires with post-fire observations were within ±0.02 at their latest observation. The latest observation can represent a different amount of follow-up for each fire, and the ±0.02 threshold is a descriptive rule. For example, the February 2019 fire DOFPS_2019_R00015 remained at −0.206 in 2025 after an initial drop of −0.216.</p>
+
+<h4 id="recovery-all-fires">Overall trajectory and tests against baseline</h4>
+{{ m.figure("p02_overall_trajectory.png", "Overall workshop plot. Thin grey paths show individual fires. The black line and ribbon show fitted means and their 95% confidence intervals. Open circles show the shorter fit for eight fires with longer potential follow-up.", "figures/overall_trajectory.png") }}
+<p>The open circles are a sensitivity check using eight fires with at least three calendar years of potential follow-up beyond year 0. Over years 0–2, the subset estimates (−0.135, −0.126 and −0.113) follow the same broad pattern as the full fit. The circles are offset slightly so they can be seen beside the full-model points.</p>
+{{ m.figure("p02_fig_01_spectral_trajectory.png", "Research Figure 1. The research export shows the same trajectories and fitted results as the workshop plot. Individual observations extend through year 6, while the black fitted line ends at year 4.", "figures/png/fig_01_spectral_trajectory.png") }}
+<div class="tbl rtable"><table>
+<caption>Fires observed, estimated marginal mean relative NBR, and Holm-adjusted tests against year −1 <span class="src">model_estimates.csv · followup_by_year.csv · holm_tests.csv</span></caption>
+<thead><tr><th scope="col">Year</th><th scope="col">Fires</th><th scope="col">Model mean</th><th scope="col">95% CI for mean</th><th scope="col">Holm p</th></tr></thead>
+<tbody>
+<tr><th scope="row">−2</th><td>21</td><td>+0.018</td><td>−0.016 to +0.051</td><td>0.364</td></tr>
+<tr><th scope="row">−1</th><td>21</td><td>0.000</td><td>−0.033 to +0.033</td><td>Baseline</td></tr>
+<tr><th scope="row">0</th><td>20</td><td>−0.145</td><td>−0.179 to −0.111</td><td>&lt;0.001</td></tr>
+<tr><th scope="row">1</th><td>14</td><td>−0.120</td><td>−0.160 to −0.081</td><td>&lt;0.001</td></tr>
+<tr><th scope="row">2</th><td>10</td><td>−0.112</td><td>−0.157 to −0.066</td><td>&lt;0.001</td></tr>
+<tr><th scope="row">3</th><td>8</td><td>−0.102</td><td>−0.152 to −0.052</td><td>&lt;0.001</td></tr>
+<tr><th scope="row">4</th><td>6</td><td>−0.085</td><td>−0.142 to −0.029</td><td>0.0115</td></tr>
+<tr><th scope="row">5</th><td>2</td><td colspan="3">Too few fires for a fitted estimate</td></tr>
+<tr><th scope="row">6</th><td>1</td><td colspan="3">Too few fires for a fitted estimate</td></tr>
+</tbody>
+</table></div>
+<p>The shaded band and the table’s intervals describe uncertainty in each model mean. Use the separate Holm tests for each year’s comparison with the baseline. All fitted post-fire years differ from baseline at the 0.05 threshold. These tests do not compare successive post-fire years. At year 4 the simple mean was −0.095 and the mixed-model mean was −0.085. The simple mean reflects the fires observed that year, while the model uses repeated observations across years and an incident-level random intercept.</p>
+
+<h4 id="recovery-classes">Trajectories by dominant spectral-change class</h4>
+{{ m.figure("p02_fig_02_trajectory_by_class.png", "Research Figure 2. Moderate-dominant fires use open points and a dashed line. High-dominant fires use filled points and a solid line. Error bars show 95% confidence intervals for the class-specific fitted means.", "figures/png/fig_02_trajectory_by_class.png") }}
+<p>The dominant class is the class covering the largest mapped area of each incident. Sixteen fires were moderate-dominant and five were high-dominant. The estimated decline was larger in the high class at years 0 and 1. At years 2 and 3 the class contrasts were less precise and neither met the 0.05 threshold after adjustment. The high class had only two fires at each of those years. The grouping and trajectory both draw on related spectral indices, so this comparison describes consistency of the satellite signal. Field measurements are needed to calibrate ecological severity.</p>
+<div class="tbl rtable"><table>
+<caption>Class-specific model means and tests of high minus moderate <span class="src">05_emm_by_class.xlsx · 06_high_minus_moderate_holm.xlsx</span></caption>
+<thead><tr><th scope="col">Year</th><th scope="col">Moderate</th><th scope="col">High</th><th scope="col">High − moderate</th><th scope="col">Holm p</th></tr></thead>
+<tbody>
+<tr><th scope="row">−2</th><td>+0.018</td><td>+0.015</td><td>−0.003</td><td>1.000</td></tr>
+<tr><th scope="row">−1</th><td>0.000</td><td>0.000</td><td>0.000</td><td>1.000</td></tr>
+<tr><th scope="row">0</th><td>−0.117</td><td>−0.231</td><td>−0.114</td><td>0.0098</td></tr>
+<tr><th scope="row">1</th><td>−0.085</td><td>−0.244</td><td>−0.159</td><td>0.0028</td></tr>
+<tr><th scope="row">2</th><td>−0.096</td><td>−0.169</td><td>−0.073</td><td>0.637</td></tr>
+<tr><th scope="row">3</th><td>−0.090</td><td>−0.141</td><td>−0.051</td><td>1.000</td></tr>
+</tbody>
+</table></div>
+<p>The contrasts use the unrounded fitted means, so subtracting the displayed means may differ slightly.</p>
+
+<h4 id="recovery-diagnostics">Reference-ring stability and follow-up</h4>
+{{ m.figure("p02_fig_03_reference_and_followup.png", "Research Figure 3. Panel (a) shows mean ring-only NBR change and 95% confidence intervals. Panel (b) counts the fires contributing at each year. Its dashed line marks the minimum of five fires for the overall model.", "figures/png/fig_03_reference_and_followup.png") }}
+<p>The yearly mean reference-ring change stayed within about ±0.007 NBR units. All non-baseline ring intervals include zero, and the year-0 ring shift (−0.006) was small relative to the −0.145 fitted relative patch signal. That supports using the rings as local references at the group level. The count panel shows why the model stops at year 4 even though individual observations continue through year 6. An incident with a usable baseline can appear in the baseline counts before any post-fire composite is available.</p>
+
+<h4 id="recovery-output-files">Output file guide</h4>
+<p>Open these files under <code>outputs/02-recovery/</code> in the workshop project. The reference results above use the saved run bundled with the project.</p>
+<div class="tbl rtable"><table class="params">
+<caption>Data and model outputs in <code>process_data/</code></caption>
+<thead><tr><th scope="col">File</th><th scope="col">What to read</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>individual_trajectory.csv</code></th><td>14 annual observations for the training fire, 2012–2025. Use <code>patch_nbr</code> and <code>ring_nbr</code> for the left panel and <code>rel</code> for the right panel.</td></tr>
+<tr><th scope="row"><code>multi_fire_trajectory.csv</code><br><code>02_incident_year_trajectory.xlsx</code></th><td>103 observations across 21 fires. Each row describes one incident and year. <code>diff</code> is patch minus ring, <code>rel</code> subtracts the baseline difference, and <code>ring_rel</code> is the ring-only change from baseline. <code>area_ha</code> is mapped area and <code>post_years</code> is calendar-year distance from year 0 to the last year of imagery.</td></tr>
+<tr><th scope="row"><code>incident_spectral_trajectory_summary.csv</code><br><code>01_incident_summary.xlsx</code></th><td>One row per incident, with dominant class, mapped hectares, years actually observed from year 0 onward, initial and latest changes, and the ±0.02 flag. Use <code>latest_year</code> to place the final observation in context.</td></tr>
+<tr><th scope="row"><code>model_estimates.csv</code><br><code>03_emm_trajectory.xlsx</code></th><td>Overall fitted means (<code>emmean</code>), standard errors (<code>SE</code>), degrees of freedom (<code>df</code>) and 95% limits (<code>lower.CL</code>, <code>upper.CL</code>).</td></tr>
+<tr><th scope="row"><code>holm_tests.csv</code><br><code>04_tests_vs_prefire_holm.xlsx</code></th><td>Year-by-year contrasts against <i>t</i> = −1. Read <code>estimate</code> for direction and size, and <code>p.value</code> for the Holm-adjusted result.</td></tr>
+<tr><th scope="row"><code>05_emm_by_class.xlsx</code><br><code>06_high_minus_moderate_holm.xlsx</code></th><td>Class-specific fitted means and intervals in the first book, and formal high-minus-moderate contrasts in the second. A negative contrast puts the high class below the moderate class.</td></tr>
+<tr><th scope="row"><code>followup_by_year.csv</code><br><code>07_followup_by_year.xlsx</code></th><td>Distinct contributing fires by relative year. Counts at years 5 and 6 are below the model cutoff.</td></tr>
+<tr><th scope="row"><code>ring_stability.csv</code><br><code>08_reference_ring_stability.xlsx</code></th><td>Mean ring-only change (<code>ring_change</code>), lower and upper confidence bounds (<code>low</code>, <code>high</code>), and contributing observations (<code>n</code>).</td></tr>
+<tr><th scope="row"><code>fig_01_data.xlsx</code><br><code>fig_02_data.xlsx</code><br><code>fig_03_data.xlsx</code></th><td>Figure 1’s fitted means and counts, Figure 2’s class-specific means, and Figure 3’s merged ring and follow-up results, respectively. The individual paths for Figure 1 are in the incident-year data and its subset estimates are in the JSON. In Figure 3’s workbook, years 5 and 6 have counts but blank ring estimates.</td></tr>
+<tr><th scope="row"><code>recovery_results.xlsx</code></th><td>Eight tabs: <code>individual</code>, <code>multi_fire</code>, <code>model_estimates</code>, <code>followup_by_year</code>, <code>holm_tests</code>, <code>ring_stability</code>, <code>incident_summary</code>, and <code>means_comparison</code>. The last tab puts arithmetic and model means side by side and leaves unsupported model years blank.</td></tr>
+<tr><th scope="row"><code>results_recovery.json</code></th><td>Machine-readable follow-up counts, both model summaries and tests, subset results, ring results and headline metrics. <code>flat_initial</code> counts all non-decline labels, including the fire with no year-0 observation. Use the incident summary for the count of observed flat responses.</td></tr>
+<tr><th scope="row"><code>verification.csv</code></th><td>Block 11’s check log. All 15 saved checks are marked PASS, covering extraction, geometry, baseline arithmetic, overlap between the training and full runs, counts, intervals, opening the PNGs and agreement with archived benchmarks. These are reproducibility checks.</td></tr>
+</tbody>
+</table></div>
+<p>The two workshop PNGs sit directly in <code>figures/</code>. The three numbered research plots are exported with the same stems in <code>figures/png/</code>, <code>figures/jpg/</code> and <code>figures/pdf/</code>. Use the table and the source label under each figure to locate the original file.</p>
+
+<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key finding</h3>
+<p>The average satellite signal moved toward baseline after its initial decline and was still below baseline at year 4. The training fire was close to its baseline by year 3, while other incident paths varied. Check the annual count, confidence interval and individual trajectories before drawing a conclusion for any one fire.</p></div>
