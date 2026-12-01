@@ -517,3 +517,7 @@ table.params code { background: none; padding: 0; }
 .flow li:not(:last-child)::after { content: " →"; color: var(--dim); }
 .blk.is-extra { border-left: 4px solid var(--rust); }
 .tbl-narrow { max-width: 34rem; }
+.rtable { margin: .6rem 0 1.2rem; }
+.rtable caption { caption-side: top; text-align: left; font-weight: 700; font-size: .92rem; padding: 0 0 .4rem; }
+.rtable caption .src { display: block; font: 400 .78rem var(--mono); color: var(--dim); margin-top: .15rem; }
+.rtable td { font-variant-numeric: tabular-nums; }

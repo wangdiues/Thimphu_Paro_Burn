@@ -1,0 +1,35 @@
+{
+ "number": "C",
+ "extra": true,
+ "routine": false,
+ "optional": false,
+ "title": "Load your result tables and figures",
+ "note": "Not in the script: copy it and paste it into the Console after Block 03 has finished. It uses <code>project_folder</code> from Block 02.",
+ "runHow": "Click <b>Copy block</b>, paste it into the RStudio Console and press <kbd>Enter</kbd>. Change <code>fig_05</code> to the number of any figure below to load its table and open its picture.",
+ "concept": "Every figure below comes with the exact table it was drawn from. Block 03 saved them in outputs/01-severity: the pictures in figures/png (also PDF and JPG) and the numbers in process_data, one Excel workbook per figure (fig_NN_data.xlsx) plus 15 summary tables. Reading the table behind a figure is how you check a number before you quote it.",
+ "what": "Lists the 26 result tables, reads the table behind figure 5 and opens figure 5 in your picture viewer.",
+ "why": "The interpretation below quotes these tables; you can load and check every one of them yourself.",
+ "code": "# Load your results: the tables and figures Block 03 wrote to outputs/01-severity\nresults_folder <- file.path(project_folder, \"outputs/01-severity\")\ntables <- list.files(file.path(results_folder, \"process_data\"), pattern = \"xlsx$\")\nprint(tables)\nfig05 <- openxlsx::read.xlsx(file.path(results_folder, \"process_data\", \"fig_05_data.xlsx\"))\nprint(fig05, digits = 3)\nbrowseURL(file.path(results_folder, \"figures\", \"png\", \"fig_05_detection_by_area_sensor.png\"))",
+ "copyText": "# Load your results: the tables and figures Block 03 wrote to outputs/01-severity\nresults_folder <- file.path(project_folder, \"outputs/01-severity\")\ntables <- list.files(file.path(results_folder, \"process_data\"), pattern = \"xlsx$\")\nprint(tables)\nfig05 <- openxlsx::read.xlsx(file.path(results_folder, \"process_data\", \"fig_05_data.xlsx\"))\nprint(fig05, digits = 3)\nbrowseURL(file.path(results_folder, \"figures\", \"png\", \"fig_05_detection_by_area_sensor.png\"))\n",
+ "lines": [
+  [
+   "results_folder <- file.path(project_folder, \"outputs/01-severity\")",
+   "The folder Block 03 wrote. project_folder comes from Block 02."
+  ],
+  [
+   "list.files(file.path(results_folder, \"process_data\"), pattern = \"xlsx$\")",
+   "Lists every file in process_data whose name ends in xlsx ($ means 'at the end')."
+  ],
+  [
+   "openxlsx::read.xlsx(file.path(results_folder, \"process_data\", \"fig_05_data.xlsx\"))",
+   "Reads the Excel table behind figure 5 into a data frame."
+  ],
+  [
+   "browseURL(file.path(results_folder, \"figures\", \"png\", \"fig_05_detection_by_area_sensor.png\"))",
+   "Opens the PNG in the program your computer uses for pictures."
+  ]
+ ],
+ "see": "the names of 26 Excel tables, then the six rows behind figure 5; figure 5 opens in your picture viewer.",
+ "console": " [1] \"01_rule_selection_and_heldout.xlsx\"  \n [2] \"02_placebo_by_band_and_set.xlsx\"     \n [3] \"03_thermal_evaluation.xlsx\"          \n [4] \"04_composites_masks_by_incident.xlsx\"\n [5] \"05_incident_summary.xlsx\"            \n [6] \"06_burned_patches_selected.xlsx\"     \n [7] \"07_sensor_comparison.xlsx\"           \n [8] \"08_sensor_specific_atlas_totals.xlsx\"\n [9] \"09_atlas_by_dzongkhag.xlsx\"          \n[10] \"10_provisional_area_range.xlsx\"      \n[11] \"11_window_sensitivity.xlsx\"          \n[12] \"12_nonforest_composition.xlsx\"       \n[13] \"13_fuel_mixed_models.xlsx\"           \n[14] \"14_terrain_mixed_model.xlsx\"         \n[15] \"15_parameters.xlsx\"                  \n[16] \"fig_01_data.xlsx\"                    \n[17] \"fig_02_data.xlsx\"                    \n[18] \"fig_03_data.xlsx\"                    \n[19] \"fig_04_data.xlsx\"                    \n[20] \"fig_05_data.xlsx\"                    \n[21] \"fig_06_data.xlsx\"                    \n[22] \"fig_07_data.xlsx\"                    \n[23] \"fig_08_data.xlsx\"                    \n[24] \"fig_09_data.xlsx\"                    \n[25] \"fig_10_data.xlsx\"                    \n[26] \"fig_11_data.xlsx\"                    \n    sensor area_class  n detected share    low  high\n1  landsat     < 1 ha 24        3 0.125 0.0434 0.310\n2 sentinel     < 1 ha 24        4 0.167 0.0668 0.359\n3  landsat    1-10 ha  9        3 0.333 0.1206 0.646\n4 sentinel    1-10 ha  8        4 0.500 0.2152 0.785\n5  landsat   >= 10 ha 13       12 0.923 0.6669 0.986\n6 sentinel   >= 10 ha 13       12 0.923 0.6669 0.986",
+ "out": "outputs/01-severity holds 15 numbered summary tables and one fig_NN_data table per figure. The figure 5 table has one row per size class and sensor: n pairs, the number detected, the share and its Wilson 95% interval (low, high). These are the same numbers you calculated yourself in Extra B. The tables and figures below were produced by the same run, so yours are identical."
+}
