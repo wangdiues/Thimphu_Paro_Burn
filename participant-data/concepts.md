@@ -32,9 +32,6 @@ A further task prepares the next phase: **design the fieldwork** that will turn 
 | Question | Analysis script | Result folder | Practical |
 |---|---|---|---|
 | Detection and spectral change | `02_severity_mapping.R` | `outputs/01-severity` | [Practical 1](pg-practical-1.html) |
-| Trajectories | `03_post_fire_recovery.R` | `outputs/02-recovery` | [Practical 2](pg-practical-2.html) |
-| Field design | `04_cbi_field_plan.R` | `outputs/03-cbi-plan` | [Practical 3](pg-practical-3.html) |
-| Inventory completeness and active fire | `12_active_fire_events.R`, `15_top6_active_fire.R`, `16_active_fire_results.R` | `outputs/04-active-fire` | [Practical 4](pg-practical-4.html) |
 
 ## 1.4 The main answers (you will see every number in the practicals)
 
