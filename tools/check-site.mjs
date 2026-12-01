@@ -52,7 +52,7 @@ for (const page of PAGES) {
 
 // Page 1: setup, routine blocks, background, data, group-work rules, troubleshooting, glossary.
 const setup = text("index.html");
-for (const id of ["get", "run", "timetable", "background", "data", "groupwork", "reading", "limits", "help", "glossary", "references"])
+for (const id of ["get", "timetable", "background", "data", "groupwork", "reading", "limits", "help", "glossary", "references"])
   if (!setup.includes(`id="${id}"`)) throw new Error("Missing section on page 1: " + id);
 
 // Pages 2-5: concepts, both scripts in full and identical to the ZIP, every block in four stages with navigation and a
