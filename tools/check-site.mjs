@@ -109,7 +109,7 @@ PAGES.slice(1).forEach((page, i) => {
       throw new Error("Severity must run the full analysis from the raw inputs");
   } else if (page === "recovery.html") {
     const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
-    const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
+    const expected = ["UNDERSTAND — Scientific Foundation", "LEARN — Data and Analytical Methods", "EXECUTE — Perform the analysis",
       "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
     if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the five ordered stage headings");
     const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);

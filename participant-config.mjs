@@ -177,10 +177,6 @@ export function participantConfig(config, read) {
       return {
         ...p, ...script, code, blocks, recovery, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml,
-        ...(recovery ? {
-          recoveryHolm: sections["3-8"].html.replace(/<h3[^>]*>.*?<\/h3>/, ""),
-          recoveryAnnual: sections["4-3"].html.replace(/<h3[^>]*>.*?<\/h3>/, ""),
-        } : {}),
         group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz: stages[p.id]?.outline ? [] : quiz,   // Severity has no quiz
         stage: stages[p.id],
