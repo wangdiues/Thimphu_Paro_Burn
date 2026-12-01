@@ -516,3 +516,4 @@ table.params code { background: none; padding: 0; }
 .flow li::before { content: counter(flow) ". "; font-weight: 700; color: var(--teal); }
 .flow li:not(:last-child)::after { content: " →"; color: var(--dim); }
 .blk.is-extra { border-left: 4px solid var(--rust); }
+.tbl-narrow { max-width: 34rem; }
