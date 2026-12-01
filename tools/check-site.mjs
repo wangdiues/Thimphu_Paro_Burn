@@ -75,16 +75,33 @@ PAGES.slice(1).forEach((page, i) => {
   // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
   for (const [file, pid] of [[practical, `practical-${n}`], [concept, `practical-${n}-concepts`]]) {
     const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
+    if (page === "severity.html") {
+      if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
+      for (const nn of numbers)
+        if (content.split(`id="${pid}-b${nn}"`).length !== 2) throw new Error(`Block ${pid}-b${nn} must appear exactly once on ${page}`);
+      continue;
+    }
     if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
     for (const nn of numbers)
       for (const id of [`${pid}-b${nn}`, `${pid}-b${nn}-run`])
         if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
   }
+  if (page === "severity.html") {
+    const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
+    const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
+      "GENERATE — Produce your outputs", "VERIFY — Check your results", "INTERPRET — Understand the findings"];
+    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Severity needs the six ordered stage headings");
+    const blocks = (content.match(/<article class="blk/g) || []).length;
+    if (blocks !== (content.split("data-copy-text=").length - 1)) throw new Error("Every block on severity.html needs its copy button");
+    if (content.includes("Rebuild skipped") || content.includes("rebuild &lt;- FALSE"))
+      throw new Error("Severity must run the full analysis from the raw inputs");
+  } else {
   const learn = (content.match(/<article class="blk learn/g) || []).length;
   const run = (content.match(/<article class="blk run"/g) || []).length;
   if (learn !== run || (content.split("data-copy-text=").length - 1) !== learn) throw new Error(`Every block on ${page} needs its explanation, copy button and run`);
   for (const stageText of ["Block 10: Generate your own outputs", "Block 11: Verify against the reference results"])
     if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
+  }
   const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
   if (items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
     throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);

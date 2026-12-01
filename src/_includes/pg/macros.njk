@@ -14,7 +14,7 @@
 <pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
 {% if b.lines %}<ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol>{% endif %}</li>{% endif %}
 <li class="st st-3"><p class="st-h"><span class="st-n">3</span> Run it</p>
-<p class="run-how">In RStudio{% if file %}, in <code>r_studio_run/{{ file }}</code>,{% endif %} put the cursor on the first line of Block {{ b.number }} and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> until the next <code># Block</code> line, or select the whole block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> once. You can also click <b>Copy block</b> and paste it into the Console.</p>
+{% if b.extra %}<p class="run-how">Click <b>Copy block</b>, paste it into the RStudio Console after Block 08 and press <kbd>Enter</kbd>.</p>{% else %}<p class="run-how">In RStudio{% if file %}, in <code>r_studio_run/{{ file }}</code>,{% endif %} put the cursor on the first line of Block {{ b.number }} and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> until the next <code># Block</code> line, or select the whole block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> once. You can also click <b>Copy block</b> and paste it into the Console.</p>{% endif %}
 <p class="see"><span class="lbl">You should see</span> {{ b.see }}</p>
 {% if b.console %}<details class="console" open><summary>Output in the Console on the reference laptop</summary>
 <pre><code>{{ b.console | plain | safe }}</code></pre></details>{% endif %}</li>

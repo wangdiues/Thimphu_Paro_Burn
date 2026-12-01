@@ -14,6 +14,9 @@ eleventyComputed:
 {%- set c = p.concept -%}
 {%- set nC = c.blocks.length -%}
 {%- set nP = p.blocks.length -%}
+{% if p.outline %}
+{% include "pg/severity.njk" %}
+{% else %}
 <header class="intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · {{ p.short }} <span>{{ p.time }}</span></p>
 <h1>{{ p.title }}</h1>
@@ -215,4 +218,6 @@ eleventyComputed:
 <p class="fb-actions"><button class="btn" type="button" data-fb-copy>Copy my answers</button> <button class="btn btn-ghost" type="button" data-fb-clear>Clear</button> <span class="copy-status" aria-live="polite"></span></p>
 </form>
 </section>
+{% endif %}
+
 {% endif %}

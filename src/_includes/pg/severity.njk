@@ -1,0 +1,215 @@
+{#- Practical 01, Burn severity mapping: the six stages in the order of the page outline (participant-stages.mjs, p1.outline). -#}
+{% import "pg/macros.njk" as m %}
+{%- set o = p.outline -%}
+{%- set st = p.stage -%}
+{%- set c = p.concept -%}
+{%- set nC = c.blocks.length -%}
+{%- set nP = p.blocks.length -%}
+{% macro stageHead(number, title, subtitle, goal) %}
+<div class="stage-head"><p class="stage-no" aria-hidden="true">{{ number }}</p><div><h2><span class="sr">{{ number }}. </span>{{ title }} — {{ subtitle }}</h2><p>{{ goal }}</p></div></div>
+{% endmacro %}
+{% macro contents(items) %}
+<nav class="stage-toc" aria-label="In this stage"><ol>{% for it in items %}<li><a href="#{{ it[0] }}">{{ it[1] }}</a></li>{% endfor %}</ol></nav>
+{% endmacro %}
+{#- An extra exercise that is not part of the script: pasted into the Console after Block 08. -#}
+{% macro extra(x, pid) %}
+<article class="blk is-extra" id="{{ pid }}-x{{ x.number }}" data-step="{{ pid }}-x{{ x.number }}">
+<header class="blk-head">
+<span class="blk-num" aria-hidden="true">{{ x.number }}</span>
+<h4><span class="sr">Extra {{ x.number }}: </span>{{ x.title }} <em class="tag tag-c">extra, paste into the Console</em></h4>
+<label class="done"><input type="checkbox" data-done="{{ pid }}-x{{ x.number }}"> I ran this block</label>
+</header>
+<p class="routine-note">Not in the script: copy it and paste it into the Console after Block 08. It uses the <code>pairs</code> table from Block 06.</p>
+{{ m.blockBody(x, pid) }}
+{% if x.figure %}{{ m.figure(x.figure.img, x.figure.caption, x.figure.source) }}{% endif %}
+</article>
+{% endmacro %}
+
+<header class="intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including a 15-minute analysis run</span></p>
+<h1>Burn Severity Mapping</h1>
+<p class="lead">{{ p.title }}. {{ p.purpose }}</p>
+<div class="p-hero">
+<figure class="fig p-hero-fig"><a href="assets/participant/{{ p.own[0] }}" class="zoom"><img src="assets/participant/{{ p.own[0] }}" alt="{{ p.own[1] }}" width="1100" height="734"></a><figcaption><b>You will make this.</b> {{ p.own[1] }}</figcaption></figure>
+<div class="p-outcomes"><p class="lbl">By the end of this page you can</p>
+<ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
+</div>
+<ol class="stage-map" aria-label="The six stages of this page">
+{% for s in [["understand", "Understand", "Understand the science"], ["learn", "Learn", "Understand the analysis"], ["execute", "Execute", "Run the R code"], ["generate", "Generate", "Produce actual results"], ["verify", "Verify", "Confirm reproducibility"], ["interpret", "Interpret", "Apply the findings"]] %}
+<li><a href="#{{ p.anchor }}-{{ s[0] }}"><b>0{{ loop.index }}</b><span>{{ s[1] }}<small>{{ s[2] }}</small></span></a></li>
+{% endfor %}
+</ol>
+</header>
+
+{#- 01 UNDERSTAND -#}
+<section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
+{{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand the science: why burned forest looks different from space, and how a change is told apart from noise.") }}
+<nav class="stage-toc" aria-label="In this stage"><ol>{% for g in o.understand %}<li><a href="#{{ g.id }}">{{ g.title }}</a></li>{% endfor %}</ol></nav>
+{% for g in o.understand %}
+<div class="outline-part" id="{{ g.id }}">
+<h3>{{ g.title }}</h3>
+{{ g.html | safe }}
+{% if loop.last %}
+<div class="assume"><h4>Assumptions</h4>
+<ul>{% for a in st.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></div>
+{% endif %}
+</div>
+{% endfor %}
+</section>
+
+{#- 02 LEARN -#}
+<section id="{{ p.anchor }}-learn" class="stage stage-2" data-section="{{ p.anchor }}-learn">
+{{ stageHead("02", "LEARN", "Data and analytical methods", "Understand the analysis: the data, how they are stored, and every step and setting of the method.") }}
+{{ contents([[p.anchor + "-l1", "Input datasets and their sources"], [p.anchor + "-l2", "Data formats and spatial resolution"], [p.anchor + "-l3", "Coordinate reference systems"], [p.anchor + "-l4", "Analytical workflow"], [p.anchor + "-l5", "Detection algorithm"], [p.anchor + "-l6", "Parameters and thresholds"], [p.anchor + "-l7", "R packages and functions"], [p.anchor + "-l8", "Expected intermediate results"]]) }}
+
+<h3 id="{{ p.anchor }}-l1">Input datasets and their sources</h3>
+<p>The project contains the <b>raw inputs</b> only. You make every result yourself: Block 03 of the practical runs the full analysis on these inputs.</p>
+{{ o.sources | safe }}
+<h4>Files the practical reads after Block 03</h4>
+<dl class="files">{% for f in p.files %}<dt><code>{{ f[0] }}</code></dt><dd>{{ f[1] }}</dd>{% endfor %}</dl>
+
+<h3 id="{{ p.anchor }}-l2">Data formats and spatial resolution</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Data</th><th scope="col">Format</th><th scope="col">Resolution</th><th scope="col">Contents</th></tr></thead>
+<tbody>{% for r in o.formats %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td><td>{{ r[3] }}</td></tr>{% endfor %}</tbody></table></div>
+<p>A 20 m pixel covers 0.04 ha and a 30 m pixel 0.09 ha, so the 1 ha minimum patch is 25 Sentinel-2 pixels or about 11 Landsat pixels.</p>
+
+<h3 id="{{ p.anchor }}-l3">Coordinate reference systems</h3>
+{% for t in o.crs %}<p>{{ t | safe }}</p>{% endfor %}
+
+<h3 id="{{ p.anchor }}-l4">Analytical workflow</h3>
+<ol class="flow" aria-label="Analytical workflow">{% for s in o.workflow %}<li>{{ s }}</li>{% endfor %}</ol>
+<p>Part A of Execute follows these steps for one fire, block by block. Part B reads the same steps' results for all fires, after Block 03 has run them.</p>
+
+<h3 id="{{ p.anchor }}-l5">Detection algorithm</h3>
+<ol class="method">{% for s in p.method %}<li>{{ s }}</li>{% endfor %}</ol>
+
+<h3 id="{{ p.anchor }}-l6">Parameters and thresholds</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Role</th></tr></thead>
+<tbody>{% for r in st.parameters %}<tr><td>{{ r[0] }}</td><td><b>{{ r[1] }}</b></td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+{{ o.settings | safe }}
+
+<h3 id="{{ p.anchor }}-l7">R packages and functions</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Function</th><th scope="col">Package</th><th scope="col">What it does here</th></tr></thead>
+<tbody>{% for r in st.functions %}<tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+
+<h3 id="{{ p.anchor }}-l8">Expected intermediate results</h3>
+<p class="howto">What each block should show when you run it. Use this list to check your progress in Execute.</p>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Block</th><th scope="col">Step</th><th scope="col">You should see</th></tr></thead>
+<tbody>
+{% for s in o.partA %}{% for b in s.blocks %}<tr><td>A {{ b.number }}</td><td>{{ b.title }}</td><td>{{ b.see }}</td></tr>{% endfor %}{% endfor %}
+{% for s in o.partB %}{% for b in s.blocks %}<tr><td>B {{ b.number }}</td><td>{{ b.title }}</td><td>{{ b.see }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></div>
+</section>
+
+{#- 03 EXECUTE -#}
+<section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
+{{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: first one real fire step by step, then the full analysis for all reported fires.") }}
+<nav class="stage-toc stage-toc-parts" aria-label="In this stage">
+<p><a href="#{{ c.anchor }}"><b>Part A</b> Follow one real fire</a></p><ol>{% for s in o.partA %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>
+<p><a href="#{{ p.anchor }}-step2"><b>Part B</b> Analyse all reported fires</a></p><ol>{% for s in o.partB %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>
+</nav>
+<p>Open <code>forest_fire_thimphu_paro.Rproj</code>. Open each script from the <b>Files</b> pane (<code>r_studio_run/</code>), or copy it here and paste it into <b>File → New File → R Script</b>. Run one block at a time: put the cursor in the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> line by line, or select the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> once. Tick each block when your Console matches.</p>
+
+<div class="part-head" id="{{ c.anchor }}"><p class="part-no">Part A</p><h3>Follow one real fire</h3></div>
+<p>{{ c.intro }}</p>
+{{ m.scriptBar(c.file, c.path, "full-" + c.anchor, c.code) }}
+{% for s in o.partA %}
+<h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>
+{% for b in s.blocks %}{{ m.block(b, c.anchor, "concept", b.number | int, nC, c.file) }}{% endfor %}
+{% endfor %}
+
+<div class="part-head" id="{{ p.anchor }}-step2"><p class="part-no">Part B</p><h3>Analyse all reported fires</h3></div>
+<p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
+{% for s in o.partB %}
+<h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>
+{% for b in s.blocks %}{% if b.extra %}{{ extra(b, p.anchor) }}{% else %}{{ m.block(b, p.anchor, "practical", b.number | int, nP, p.file) }}{% endif %}{% endfor %}
+{% endfor %}
+</section>
+
+{#- 04 GENERATE -#}
+<section id="{{ p.anchor }}-generate" class="stage stage-4" data-section="{{ p.anchor }}-generate">
+{{ stageHead("04", "GENERATE", "Produce your outputs", "Produce actual results: your own areas, tables, map and figure, saved as files.") }}
+<p>Block 10 of <code>practical-01-severity.R</code> does all of these in one run:</p>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Step</th><th scope="col">Code in Block 10</th><th scope="col">Result</th></tr></thead>
+<tbody>{% for r in o.generate %}<tr><td>{{ r[0] }}</td><td><code>{{ r[1] }}</code></td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+{% for b in p.blocks %}{% if b.number == "10" %}{{ m.block(b, p.anchor, "practical", 10, nP, p.file) }}{% endif %}{% endfor %}
+<h3>Files you have made</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
+<tbody>{% for f in st.files %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>. Group 1 works from that folder.</p>
+</section>
+
+{#- 05 VERIFY -#}
+<section id="{{ p.anchor }}-verify" class="stage stage-5" data-section="{{ p.anchor }}-verify">
+{{ stageHead("05", "VERIFY", "Check your results", "Confirm reproducibility: your numbers against the published results, and the map against independent evidence.") }}
+{{ contents([[p.anchor + "-v1", "Compare against reference results"], [p.anchor + "-v2", "Check mapped area, classes and detection rates"], [p.anchor + "-v3", "Check independent thermal evidence"], [p.anchor + "-v4", "Identify discrepancies"]]) }}
+<h3 id="{{ p.anchor }}-v1">Compare against reference results</h3>
+<p>Block 11 puts each of your numbers next to the published value and writes MATCH or DIFFERS.</p>
+{% for b in p.blocks %}{% if b.number == "11" %}{{ m.block(b, p.anchor, "practical", 11, nP, p.file) }}{% endif %}{% endfor %}
+<h3 id="{{ p.anchor }}-v2">Check mapped area, classes and detection rates</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Check</th><th scope="col">Row in the Block 11 table</th></tr></thead>
+<tbody>{% for r in o.verify %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table></div>
+<h3 id="{{ p.anchor }}-v3">Check independent thermal evidence</h3>
+<p>The last block of Part A compares the one-fire calculation with the result of your full run, and asks whether thermal satellites also saw the fire.</p>
+{% for b in c.blocks %}{% if b.number == st.verifyConcept %}{{ m.block(b, c.anchor, "concept", b.number | int, nC, c.file) }}{% endif %}{% endfor %}
+<h3 id="{{ p.anchor }}-v4">Identify discrepancies</h3>
+<div class="compare-pair">
+<figure class="fig fig-own"><a href="assets/participant/{{ p.own[0] }}" class="zoom"><img src="assets/participant/{{ p.own[0] }}" alt="{{ p.own[1] }}" loading="lazy"></a><figcaption><b>Yours.</b> {{ p.own[1] }} <code>teaching_outputs/{{ p.folder }}.png</code></figcaption></figure>
+{{ m.figure(p.reference09.img, p.reference09.caption, p.reference09.source) }}
+</div>
+<p class="howto">If a check says DIFFERS: confirm that Block 03 finished without an error, that <code>config/settings.json</code> is unchanged, then run Blocks 04–11 again in order without editing them and compare the Console with the reference output block by block. A difference only in the last decimal comes from package versions.</p>
+</section>
+
+{#- 06 INTERPRET -#}
+<section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
+{{ stageHead("06", "INTERPRET", "Understand the findings", "Apply the findings: what the maps and rates mean for fire management, and how far they can be trusted.") }}
+{{ contents([[p.anchor + "-recap", "Key findings"], [p.anchor + "-i2", "Spatial patterns"], [p.anchor + "-i3", "Detection performance"], [p.anchor + "-i4", "Management implications"], [p.anchor + "-i5", "Limitations and uncertainties"], [p.anchor + "-think", "Interpretation questions"], [p.anchor + "-check", "Knowledge assessment"], [p.anchor + "-group", "Group assignment"]]) }}
+<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
+<ul>{% for r in p.recap %}<li>{{ r }}</li>{% endfor %}</ul></div>
+<h3 id="{{ p.anchor }}-i2">Spatial patterns</h3>
+<p>Your map of the training fire shows a scar that is mostly High spectral change, with a Moderate band on its southern edge. Across the study area, the map below shows where the reported fires were, and which of them the satellites detected. Look for where the mapped fires cluster, and where the undetected ones are.</p>
+{{ m.figure("p01_fig_01_incident_overview.png", "01-severity/01" | caption, "outputs/01-severity/figures") }}
+<h3 id="{{ p.anchor }}-i3">Detection performance</h3>
+<p>Detection depends mostly on fire size, as you found in Extra B, and hardly on the sensor.</p>
+{% for f in p.figures %}{{ m.figure(f.img, f.caption, f.source) }}{% endfor %}
+<h3 id="{{ p.anchor }}-i4">Management implications</h3>
+<ul class="limits">{% for r in st.implications %}<li>{{ r }}</li>{% endfor %}</ul>
+<h3 id="{{ p.anchor }}-i5">Limitations and uncertainties</h3>
+<ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
+<div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
+<ol>{% for q in p.questions %}<li>{{ q }}</li>{% endfor %}</ol>
+<p>Write your answers in your own words, using the numbers you printed. Group {{ p.group.n }} will need them for its assignment below.</p></div>
+<div class="quiz" id="{{ p.anchor }}-check">
+<h3>Knowledge assessment</h3>
+<p class="howto">{{ p.quiz.length }} questions on the ideas of this page. Pick an answer to see whether it is right and why. Your answers are kept in this browser only.</p>
+{% for item in p.quiz %}
+<fieldset class="qz" data-quiz="{{ item.id }}" id="{{ item.id }}">
+<legend><span class="qz-n">{{ loop.index }}</span>{{ item.q }}</legend>
+<div class="qz-opts">{% for x in item.options %}<label class="qz-opt"><input type="radio" name="{{ item.id }}" value="{{ loop.index0 }}"{% if x.ok %} data-ok{% endif %}><span>{{ x.t }}</span></label>{% endfor %}</div>
+<p class="qz-fb" aria-live="polite"></p>
+<details class="qz-why"><summary>Show the answer</summary><p><b>{% for x in item.options %}{% if x.ok %}{{ x.t }}.{% endif %}{% endfor %}</b> {{ item.why }}</p></details>
+</fieldset>
+{% endfor %}
+<p class="qz-score" data-quiz-score aria-live="polite"></p>
+</div>
+{%- set g = p.group %}
+<div id="{{ p.anchor }}-group">
+<h3>Group {{ g.n }} assignment: {{ g.theme }}</h3>
+<p>After all four practicals, group {{ g.n }} works on <code>outputs/{{ g.folder }}</code>, which your Block 03 run created, and follows the steps in <code>group_work/GROUP_WORK.pdf</code>.</p>
+<div class="tbl"><table class="example-row"><tbody>
+<tr><th scope="row">Result folder</th><td><code>outputs/{{ g.folder }}</code></td></tr>
+<tr><th scope="row">Manuscript Methods to refine</th><td>{{ g.methods }}</td></tr>
+<tr><th scope="row">Manuscript Results to refine</th><td>{{ g.results }}</td></tr>
+</tbody></table></div>
+<h4>A worked number check</h4>
+<div class="tbl"><table class="example-row"><tbody>
+<tr><th scope="row">Manuscript text</th><td>Abstract: "The selected rule detected 42% of pairs, with 7.0% background detection in held-out zones (95% CI 5.9%–8.2%)…"</td></tr>
+<tr><th scope="row">Value in the manuscript</th><td>42%</td></tr>
+<tr><th scope="row">Value in the output</th><td>38 of 91 incident–sensor pairs detected (18 of 46 Landsat, 20 of 45 Sentinel-2) = 41.8%. You printed these counts in Part B, Block 07, and verified the rate in Block 11.</td></tr>
+<tr><th scope="row">Output file</th><td><code>data/derived/incident_sensor_metrics.csv</code> (column <code>detected</code>), with the pair count in <code>data/derived/results_severity.json</code></td></tr>
+<tr><th scope="row">Status</th><td>Confirmed (rounded)</td></tr>
+<tr><th scope="row">Possible refinement</th><td>"The selected rule detected 38 of 91 incident–sensor pairs (41.8%)": the count shows the reader how small the sample is.</td></tr>
+</tbody></table></div>
+</div>
+</section>
