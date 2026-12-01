@@ -147,72 +147,11 @@ export const practicals = [
     },
   },
   {
-    id: "p2", file: "practical-02-recovery.R", folder: "02-recovery",
-    title: "Read the spectral signal in the years after fire",
-    time: "Step 1 about 45 min, Step 2 about 30 min",
-    purpose: "Follow each mapped fire patch through the annual Landsat composites and measure how long it stays spectrally different from the unburned ring around it.",
-    method: [
-      "For each mapped fire, take the mean NBR of the burned patch and of its unburned ring in every year from two years before to six years after the fire.",
-      "Express the patch relative to the ring and to the year before the fire, so regional differences in rainfall or season cancel out.",
-      "Fit a mixed-effects model with year-since-fire as a fixed effect and the fire as a random effect, so each fire counts once however many years it has.",
-      "Report the model's adjusted mean for each year with a 95% confidence interval (emmeans).",
-    ],
-    files: [
-      ["outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx", "One row per fire and year: patch NBR, ring NBR, their difference and the relative value used in the model."],
-      ["data/derived/results_recovery.json", "Model estimates by year, confidence intervals, follow-up counts and tests."],
-    ],
-    figures: [["p02_fig_02_trajectory_by_class.png", "02-recovery/02"]], reference09: ["p02_fig_01_spectral_trajectory.png", "02-recovery/01"],
-    own: ["own_02_recovery.png", "Your Block 09 plot: adjusted relative NBR by years since fire, with 95% confidence intervals."],
-    questions: [
-      "In which year is the difference between burned patch and ring largest, and is it still clearly below zero in year 4?",
-      "Only 6 fires have four years of follow-up. How should that change the way you write about year 4?",
-      "Name two things a returning NBR cannot tell you about the forest.",
-    ],
-    blocks: {
-      "01": b01("Block 03 needs all of these; Blocks 04–10 only need jsonlite and openxlsx."),
-      "02": b02,
-      "03": b03("scripts/03_post_fire_recovery.R", "under a minute but needs the maps from practical 1"),
-      "04": {
-        concept: "This practical reads two results of the trajectory analysis: the year-by-year table behind the figures (an Excel file in process_data) and the model summary (JSON).",
-        lines: [
-          ["file.path(project_folder, \"outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx\")", "The process_data folder holds the exact table behind each figure, so every number in a figure can be checked."],
-          ["model_file <- file.path(project_folder, \"data/derived/results_recovery.json\")", "The fitted model's estimates, confidence intervals and counts."],
-        ],
-      },
-      "05": b05,
-      "06": {
-        concept: "The table is in long format: one row per fire and per year, rather than one column per year. Long format is what statistical models and plotting functions expect.",
-        lines: [
-          ["trajectory <- openxlsx::read.xlsx(table_file)", "Reads the first sheet of the Excel file into a data frame. openxlsx needs no Excel installation."],
-          ["review <- jsonlite::read_json(model_file, simplifyVector = TRUE)", "Reads the model summary; tables inside it become data frames."],
-        ],
-      },
-      "07": {
-        concept: "t is the year relative to the fire: t = −1 is the last year before the fire (the reference, set to zero), t = 0 the first post-fire composite. The further from the fire, the fewer fires have data, because recent fires have not yet been followed for long.",
-        lines: [
-          ["print(table(trajectory$t))", "Counts how many rows (fires) there are for each value of t."],
-          ["print(review$followup, row.names = FALSE)", "Prints the follow-up table from the model summary: number of incidents per year since fire."],
-        ],
-      },
-      "08": {
-        concept: "A mixed-effects model estimates one average trajectory while allowing each fire its own starting level (a random intercept). Its estimated marginal means (emmeans) are the model-adjusted mean for each year, each with a 95% confidence interval: the range that would contain the true mean in 95% of repeated samples.",
-        lines: [
-          ["results <- review$emm[, c(\"t\", \"emmean\", \"lower.CL\", \"upper.CL\")]", "From the emm table, keeps four columns: the year, the estimated mean and the lower and upper confidence limits. [rows, columns] with an empty rows part keeps all rows."],
-          ["results <- results[order(results$t), ]", "order() gives the row order that sorts t from smallest to largest."],
-          ["results[, -1] <- round(results[, -1], 3)", "Rounds every column except the first (t) to three decimals, so tiny values print as 0 instead of 4.2e-17."],
-          ["cat(\"Incidents in the model:\", review$n_incidents, \"\\n\")", "cat() prints text and numbers side by side; \"\\n\" ends the line."],
-        ],
-      },
-      "09": {
-        concept: "A trajectory plot shows the mean for each year with its uncertainty. The dashed line at zero is 'no difference from the year before the fire'. A confidence interval that stays below zero means the patch is still darker than its ring in the infrared.",
-        lines: [
-          ["plot(results$t, results$emmean, type = \"b\", ...)", "Draws points joined by lines (type = \"b\" for both). xlab and ylab set the axis labels; ylim makes room for the whole interval."],
-          ["segments(results$t, results$lower.CL, results$t, results$upper.CL)", "Draws a vertical line from the lower to the upper confidence limit at each year."],
-          ["abline(h = 0, lty = 2)", "A horizontal line at zero; lty = 2 makes it dashed."],
-        ],
-      },
-      "10": b10("teaching_outputs/02-recovery.csv"),
-    },
+    id: "p2", file: "practical-02-recovery.R",
+    title: "Practical 02 — Post-fire Recovery",
+    purpose: "Follow each mapped fire patch through annual Landsat imagery and measure how long its spectral signal differs from the surrounding reference ring.",
+    figures: [["p02_fig_02_trajectory_by_class.png", "02-recovery/02"]],
+    reference09: ["p02_fig_01_spectral_trajectory.png", "02-recovery/01"],
   },
   {
     id: "p3", file: "practical-03-cbi-plan.R", folder: "03-cbi-plan",

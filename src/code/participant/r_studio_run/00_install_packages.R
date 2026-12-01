@@ -2,14 +2,14 @@
 # Open forest_fire_thimphu_paro.Rproj, open this file and click Source. Needs internet; 5-15 minutes the first time.
 
 # Block 01: List the packages ----
-# What this does: lists the 17 packages and the versions used to make the reference results.
+# What this does: lists the required packages and the versions used to make the reference results.
 # Why: the same versions give the same numbers; the list is compared with your laptop in Block 03.
 # What you should see: nothing printed; "reference" appears in the Environment pane.
 # Reference laptop: R 4.4.0 on Windows 11, GDAL 3.10.1, PROJ 9.5.1, GEOS 3.13.0 (2026-11-30).
 reference <- c(
   jsonlite = "2.0.0", terra = "1.8.93", sf = "1.0.24", ggplot2 = "4.0.3",
   openxlsx = "4.2.8.1", patchwork = "1.3.1", ggspatial = "1.1.10", ggrepel = "0.9.6",
-  scales = "1.4.0", lme4 = "1.1.37", emmeans = "1.11.2", spdep = "1.3.13",
+  scales = "1.4.0", lme4 = "1.1.37", emmeans = "1.11.2", pbkrtest = "0.5.5", spdep = "1.3.13",
   exactextractr = "0.10.0", ragg = "1.4.0", png = "0.1.8", systemfonts = "1.3.2",
   rstudioapi = "0.17.1")
 

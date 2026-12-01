@@ -61,23 +61,22 @@ if (.Platform$OS.type == "windows") {
       shQuote(sprintf("(Get-PSDrive %s).Free", substr(drive, 1, 1)))), stdout = TRUE)
     as.numeric(out[length(out)]) / 1024^3
   }, error = function(e) NA_real_, warning = function(w) NA_real_)
-  if (is.finite(free)) message(sprintf("Free space on %s %.1f GB%s", drive, free, if (free < 3) "  <- less than 3 GB: free some space before a rebuild" else ""))
+  if (length(free) == 1L && is.finite(free)) message(sprintf("Free space on %s %.1f GB%s", drive, free, if (free < 3) "  <- less than 3 GB: free some space before a rebuild" else ""))
 }
 
 # Block 04: The key files ----
-# What this does: checks the files the four practicals read.
+# What this does: checks supplied inputs and scripts before the workshop.
 # Why: a missing file means the ZIP was not fully extracted.
 # What you should see: a table where every row says TRUE, then "Ready for practical 01".
 key_files <- c(
   "config/settings.json", "config/training_examples.json", "R/tp_common.R", "R/sci_figure.R",
+  "R/recovery.R", "R/recovery_verify.R",
   "scripts/02_severity_mapping.R", "scripts/03_post_fire_recovery.R", "scripts/04_cbi_field_plan.R",
   "scripts/15_top6_active_fire.R", "scripts/16_active_fire_results.R",
-  "data/derived/incident_sensor_metrics.csv", "data/derived/results_severity.json",
-  "data/derived/results_recovery.json", "data/derived/results_field_plan.json",
-  "data/derived/results_active_fire.json", "data/derived/field_plan/A_calibration_plots.csv",
-  "data/derived/field_plan/B_accuracy_sample.csv", "data/derived/afire/fire_events.csv",
-  "outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx",
-  "outputs/04-active-fire/afire_largest_catalogue.csv")
+  "data/inputs/dofps_incidents_paro_thimphu.csv", "data/inputs/event_imagery_inventory.csv",
+  "data/inputs/study_area.gpkg", "data/inputs/dem_30m.tif", "data/inputs/forest_type_50m.tif",
+  "data/inputs/validation/firms_points.csv", "data/inputs/validation/mcd64a1_burned_pixels.csv",
+  sprintf("data/raw/landsat_annual_nbr/landsat_nbr_%d.tif", 2012:2025))
 check <- data.frame(file = key_files, present = file.exists(file.path(project_folder, key_files)))
 print(check, row.names = FALSE)
 n_files <- length(list.files(project_folder, recursive = TRUE))

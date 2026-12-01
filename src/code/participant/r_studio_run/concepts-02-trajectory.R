@@ -1,146 +1,112 @@
-# Concepts 02 | Build one fire's spectral trajectory by hand, then compare simple averages with the model
-# Run before practical 02. Open forest_fire_thimphu_paro.Rproj first, then run one block at a time (Ctrl+Enter).
-# The fire is the project's trajectory example (config/training_examples.json); all data are the project's own
-# annual Landsat NBR composites and the saved results of scripts/03_post_fire_recovery.R. Nothing is downloaded.
+# Practical 02 | Part A. Open the supplied .Rproj and run each block with Ctrl+Enter.
+# Continue in the same R session with r_studio_run/practical-02-recovery.R.
 
 # Block 01: Check the packages ----
-# What this does: checks that R can load the packages this walk-through uses.
-# Why: terra reads the annual images, sf the fire patch, openxlsx and jsonlite the saved results.
-# What you should see: "Packages are ready."
-packages <- c("jsonlite", "terra", "sf", "openxlsx")
+# What this does: checks the R packages for Parts A to C.
+# Why: spatial extraction, modelling, plots and Excel export use different packages.
+# What you should see: Packages are ready.
+# Check your work: If a package is missing, run 00_install_packages.R, then repeat this block.
+packages <- c("jsonlite", "terra", "sf", "exactextractr", "ggplot2", "openxlsx",
+  "lme4", "emmeans", "pbkrtest", "patchwork", "systemfonts", "ragg", "png")
 ready <- vapply(packages, requireNamespace, logical(1), quietly = TRUE)
 if (!all(ready)) {
-  stop("Install the missing packages first: install.packages(c(\"",
-    paste(packages[!ready], collapse = "\", \""), "\"))", call. = FALSE)
+  stop("Run r_studio_run/00_install_packages.R. Missing: ",
+    paste(packages[!ready], collapse = ", "), call. = FALSE)
 }
 message("Packages are ready.")
 
-# Block 02: Find the project and load the analysis helpers ----
-# What this does: finds the project folder, loads the shared helpers and names the trajectory example fire.
-# Why: every path is built from the project folder, so this runs on any laptop.
-# What you should see: "Project folder: ..." and "Trajectory fire: DOFPS_2021_R00034".
-is_project <- function(folder) {
-  settings <- file.path(folder, "config", "settings.json")
-  length(folder) == 1L && !is.na(folder) && nzchar(folder) && file.exists(settings) &&
-    identical(jsonlite::read_json(settings)$package, "thimphu_paro_burn_severity")
+# Block 02: Open the project and load the helpers ----
+# What this does: loads the recovery functions and reads the configured fire ID.
+# Why: the single-fire exercise and the full analysis need the same extraction rules.
+# What you should see: The project folder and the configured fire ID.
+# Check your work: The project folder contains the .Rproj, config/, R/ and data/.
+if (!file.exists("config/settings.json") || !file.exists("R/recovery.R")) {
+  stop("Open the supplied .Rproj in RStudio and run from the project root.", call. = FALSE)
 }
-candidates <- c(getwd(), dirname(getwd()))
-if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
-  candidates <- c(rstudioapi::getActiveProject(), candidates)
+source("R/recovery.R", local = TRUE)
+training <- jsonlite::read_json("config/training_examples.json")
+fire_id <- training$trajectory_event
+message("Project folder: ", getwd(), "\nTrajectory fire: ", fire_id)
+
+# Block 03: Examine the reported fire ----
+# What this does: finds the training fire in the original DoFPS incident records.
+# Why: the report supplies the location and date used to align the annual observations.
+# What you should see: One row for DOFPS_2021_R00034, reported on 20 December 2021.
+# Check your work: Year 0 is 2022 under the July–December rule.
+records_file <- "data/inputs/dofps_incidents_paro_thimphu.csv"
+if (!file.exists(records_file)) stop("Re-extract the supplied incident records: ", records_file, call. = FALSE)
+records <- read.csv(records_file)
+fire <- records[records$event_id == fire_id, ]
+if (nrow(fire) != 1L) stop("Expected one DoFPS incident record for ", fire_id, call. = FALSE)
+fire_date <- as.Date(fire$start_date_local)
+year0 <- recovery_year_zero(fire_date)
+print(fire[c("event_id", "dzongkhag", "start_date_local", "reported_area_ha")])
+message("Year 0: ", year0)
+
+# Block 04: Extract the mapped burned patch ----
+# What this does: reads the Practical 01 GeoPackage and combines all patch polygons for this fire.
+# Why: the mapped footprint defines where to calculate patch NBR.
+# What you should see: A patch area in hectares.
+# Check your work: The patch area is positive and the GeoPackage has both required layers.
+inputs <- recovery_inputs()
+geometry <- recovery_geometry(inputs$gpkg)
+patches <- geometry$patches[geometry$patches$event_id == fire_id, ]
+point <- geometry$points[geometry$points$event_id == fire_id, ]
+if (!nrow(patches) || nrow(point) != 1L) {
+  stop("Training fire missing from Practical 01 maps. Run full scripts/02_severity_mapping.R.", call. = FALSE)
 }
-script_path <- c(unlist(lapply(sys.frames(), function(frame) frame$ofile)),
-  sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
-if (length(script_path)) {
-  candidates <- c(dirname(dirname(normalizePath(script_path[1], mustWork = FALSE))), candidates)
+stopifnot(all(as.Date(patches$fire_date) == fire_date))
+patch <- sf::st_union(patches)
+message("Mapped area (ha): ", round(sum(patches$area_ha), 1))
+
+# Block 05: Construct the unburned reference ring ----
+# What this does: draws the 2–5 km ring and removes all mapped patches plus 100 m.
+# Why: the nearby ring provides a context for annual changes in the imagery.
+# What you should see: Positive ring area and a plot showing the patch, point and ring.
+# Check your work: The ring surrounds the reported point and lies outside the exclusion.
+exclusion <- recovery_exclusion(geometry$patches)
+ring <- recovery_ring(point, exclusion)
+stopifnot(!all(sf::st_is_empty(ring)))
+message("Ring area (ha): ", round(sum(as.numeric(sf::st_area(ring))) / 1e4))
+if (interactive()) {
+  plot(ring, col = "grey85", main = "Reference ring and mapped fire")
+  plot(patch, add = TRUE, col = "firebrick")
+  plot(sf::st_geometry(point), add = TRUE, pch = 16)
 }
-found <- Filter(is_project, unique(candidates))
-if (!length(found)) {
-  stop("Project folder not found. In RStudio choose File > Open Project, open ",
-    "forest_fire_thimphu_paro.Rproj, then run this block again.", call. = FALSE)
-}
-project_folder <- normalizePath(found[[1]], winslash = "/")
-message("Project folder: ", project_folder)
-source(file.path(project_folder, "r_studio_run", "00_setup.R"))
-picture_folder <- file.path(project_folder, "teaching_outputs", "concepts")
-dir.create(picture_folder, recursive = TRUE, showWarnings = FALSE)
-save_picture <- function(name, draw, width = 1600, height = 800) {
-  file <- file.path(picture_folder, paste0(name, ".png"))
-  grDevices::png(file, width = width, height = height, res = 150)
-  tryCatch(draw(), finally = grDevices::dev.off())
-  if (interactive()) draw()
-  message("Picture saved: teaching_outputs/concepts/", basename(file))
-}
-traj_fire <- training_example("trajectory_event")
-message("Trajectory fire: ", traj_fire)
 
-# Block 03: The burned patch and year 0 ----
-# What this does: reads the mapped patch of the fire and its reported point, and decides which annual composite is year 0.
-# Why: a fire in January-June shows in that year's composite; a later fire first shows in the next year's.
-# What you should see: the fire date, the mapped area in ha and the calendar year used as year 0.
-gpkg <- tp("data/derived/burn_severity_paro_thimphu.gpkg")
-patches_all <- st_read(gpkg, "burned_patches_selected", quiet = TRUE)
-points_all <- st_read(gpkg, "incident_points", quiet = TRUE)
-patch <- patches_all[patches_all$event_id == traj_fire, ]
-point <- points_all[points_all$event_id == traj_fire, ]
-fire_date <- as.Date(patch$fire_date[1])
-year0 <- as.integer(format(fire_date, "%Y")) + as.integer(as.integer(format(fire_date, "%m")) > 6)
-cat(sprintf("Fire %s on %s, mapped %.1f ha; year 0 = %d\n", traj_fire, fire_date, sum(patch$area_ha), year0))
+# Block 06: Extract annual Landsat NBR ----
+# What this does: reads and rescales the annual rasters and extracts the patch mean and ring median.
+# Why: the same calendar-year imagery measures both parts of the landscape.
+# What you should see: A table with one row per annual composite from 2012 through 2025.
+# Check your work: Finite NBR values are between −1 and 1. Missing observations can appear as NA or NaN.
+nbr <- recovery_read_nbr(inputs$annual)
+annual <- recovery_extract(nbr, patch, ring, fire_id)
+print(annual, row.names = FALSE)
 
-# Block 04: The unburned reference ring ----
-# What this does: draws a ring 2-5 km around the reported point and removes every mapped burned patch (plus 100 m).
-# Why: the ring shows how unburned forest nearby changed from year to year (rainfall, season, sensor),
-#      so that change can be removed from the burned patch.
-# What you should see: the area of the patch and of the ring in hectares.
-ring <- suppressWarnings(st_difference(st_difference(st_buffer(point, 5000), st_buffer(point, 2000)),
-  st_union(st_buffer(patches_all, 100))))
-cat(sprintf("Patch: %.1f ha   Ring: %.0f ha\n", as.numeric(sum(st_area(patch))) / 1e4, as.numeric(st_area(ring)) / 1e4))
+# Block 07: Calculate relative NBR ----
+# What this does: subtracts the ring each year, then subtracts the baseline-year difference.
+# Why: this expresses each year's patch-to-ring contrast relative to its starting value.
+# What you should see: The columns t, diff and rel. The row at t = −1 has rel = 0.
+# Check your work: Work out patch minus ring minus baseline difference for one year before proceeding.
+individual <- recovery_relative(annual, year0)
+if (is.null(individual)) stop("Training fire has no valid baseline extraction.", call. = FALSE)
+print(individual[c("year", "t", "diff", "rel")], row.names = FALSE)
 
-# Block 05: NBR of the patch and the ring in every year ----
-# What this does: opens the annual Landsat NBR composites 2016-2025 and takes the mean NBR inside the patch and
-#                 the median NBR in the ring for each year.
-# Why: one number per year for each area is the raw material of a trajectory.
-# What you should see: a table with year, t (years since fire), patch_nbr and ring_nbr.
-years <- 2016:2025
-nbr <- rast(lapply(years, function(y) {
-  r <- rast(tp("data/raw/landsat_annual_nbr", sprintf("landsat_nbr_%d.tif", y)))
-  v <- r[["nbr_x10000"]] / 1e4; v[r[["valid_observations"]] < 1] <- NA; v
-}))
-patch_nbr <- vapply(seq_along(years), function(i)
-  global(mask(crop(nbr[[i]], vect(patch)), vect(st_union(patch))), "mean", na.rm = TRUE)[1, 1], 0)
-ring_nbr <- vapply(seq_along(years), function(i)
-  global(mask(crop(nbr[[i]], vect(ring)), vect(ring)), fun = function(x) median(x, na.rm = TRUE))[1, 1], 0)
-trajectory_by_hand <- data.frame(year = years, t = years - year0, patch_nbr = round(patch_nbr, 3), ring_nbr = round(ring_nbr, 3))
-print(trajectory_by_hand, row.names = FALSE)
-
-# Block 06: The relative value ----
-# What this does: computes diff = patch - ring, then rel = diff minus the same difference in the year before the fire.
-# Why: rel removes both the yearly change of the whole landscape (via the ring) and the patch's own starting
-#      difference (via the year before), leaving only the change caused by the fire.
-# What you should see: rel = 0 at t = -1, a clear drop at t = 0, then the path over the following years; two plots.
-trajectory_by_hand$diff <- trajectory_by_hand$patch_nbr - trajectory_by_hand$ring_nbr
-trajectory_by_hand$rel <- round(trajectory_by_hand$diff - trajectory_by_hand$diff[trajectory_by_hand$t == -1], 3)
-print(trajectory_by_hand[, c("year", "t", "diff", "rel")], row.names = FALSE)
-save_picture("c02_06_trajectory_by_hand", function() {
-  old <- par(mfrow = c(1, 2)); on.exit(par(old))
-  with(trajectory_by_hand, {
-    plot(t, patch_nbr, type = "b", pch = 16, ylim = range(c(patch_nbr, ring_nbr)), xlab = "Years since fire", ylab = "NBR",
-      main = "Burned patch and unburned ring")
-    lines(t, ring_nbr, type = "b", pch = 1, lty = 2)
-    abline(v = 0, col = "grey50", lty = 3)
-    legend("bottomleft", c("patch (mean)", "ring (median)"), pch = c(16, 1), lty = 1:2, bty = "n")
-    plot(t, rel, type = "b", pch = 16, xlab = "Years since fire", ylab = "Relative NBR (rel)", main = "Patch relative to ring and pre-fire year")
-    abline(h = 0, lty = 2); abline(v = 0, col = "grey50", lty = 3)
-  })
-})
-
-# Block 07: Compare with the saved trajectory ----
-# What this does: puts your values next to the ones script 03 saved for the same fire.
-# Why: it checks your understanding. Small differences are expected: script 03 weights each 30 m pixel by the
-#      exact share of it inside the patch, while this walk-through uses whole pixels.
-# What you should see: the two rel columns close to each other in every year.
-saved <- openxlsx::read.xlsx(tp("outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx"))
-saved <- saved[saved$event_id == traj_fire, c("year", "t", "rel")]
-comparison <- merge(trajectory_by_hand[, c("year", "t", "rel")], saved, by = c("year", "t"), suffixes = c("_by_hand", "_script_03"))
-comparison$rel_script_03 <- round(comparison$rel_script_03, 3)
-print(comparison, row.names = FALSE)
-
-# Block 08: Simple averages versus the model ----
-# What this does: averages rel over all mapped fires for each year, and sets it beside the model estimate saved
-#                 by script 03 (a mixed-effects model with each fire as its own group).
-# Why: later years contain fewer and different fires, so a simple average mixes "time since fire" with "which
-#      fires happen to be in that year". The model compares every fire with itself.
-# What you should see: the number of fires per year falling with t, and the two means side by side.
-all_fires <- openxlsx::read.xlsx(tp("outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx"))
-model <- jsonlite::read_json(tp("data/derived/results_recovery.json"), simplifyVector = TRUE)$emm
-simple <- aggregate(rel ~ t, data = all_fires[all_fires$t %in% model$t, ], FUN = mean)
-fires_per_year <- aggregate(rel ~ t, data = all_fires[all_fires$t %in% model$t, ], FUN = length)
-means <- data.frame(t = simple$t, fires = fires_per_year$rel, simple_mean = round(simple$rel, 3),
-  model_mean = round(model$emmean[match(simple$t, model$t)], 3))
-print(means, row.names = FALSE)
-save_picture("c02_08_simple_vs_model", function() {
-  plot(means$t, means$simple_mean, type = "b", pch = 1, ylim = range(means[, c("simple_mean", "model_mean")]),
-    xlab = "Years since fire", ylab = "Relative NBR", main = "Simple average and model estimate")
-  lines(means$t, means$model_mean, type = "b", pch = 16, lty = 2)
-  abline(h = 0, lty = 3)
-  legend("bottomleft", c("simple average", "mixed-model estimate"), pch = c(1, 16), lty = 1:2, bty = "n")
-}, width = 1300, height = 900)
+# Block 08: Plot the individual fire trajectory ----
+# What this does: draws annual patch and ring NBR alongside relative NBR.
+# Why: the two panels show where the relative trajectory comes from.
+# What you should see: Two panels in the Plots pane, with year 0 marked.
+# Check your work: Find the zero baseline and trace the first post-fire observations.
+patch_plot <- ggplot2::ggplot(individual, ggplot2::aes(t)) +
+  ggplot2::geom_vline(xintercept = 0, linetype = "dotted") +
+  ggplot2::geom_line(ggplot2::aes(y = patch_nbr, linetype = "Patch mean")) +
+  ggplot2::geom_line(ggplot2::aes(y = ring_nbr, linetype = "Ring median")) +
+  ggplot2::labs(x = "Years since fire", y = "NBR", linetype = NULL) +
+  ggplot2::theme_bw() + ggplot2::theme(legend.position = "bottom")
+relative_plot <- ggplot2::ggplot(individual, ggplot2::aes(t, rel)) +
+  ggplot2::geom_hline(yintercept = 0, linetype = "dashed") +
+  ggplot2::geom_vline(xintercept = 0, linetype = "dotted") +
+  ggplot2::geom_line() + ggplot2::geom_point() +
+  ggplot2::labs(x = "Years since fire", y = "Relative NBR") + ggplot2::theme_bw()
+individual_plot <- patchwork::wrap_plots(patch_plot, relative_plot)
+if (interactive()) print(individual_plot)
