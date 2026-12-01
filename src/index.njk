@@ -3,7 +3,7 @@ layout: participant-layout.njk
 title: "1. Setup"
 description: "Burn severity mapping workshop, Paro and Thimphu: download the project, install R and RStudio, background, the data and the rules for the group work."
 permalink: index.html
-toc: [["get", "Getting started"], ["routine", "The routine blocks"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
+toc: [["get", "Getting started"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
 ---
 {%- import "pg/macros.njk" as m -%}
 {%- set rel = participant.release -%}
@@ -53,18 +53,6 @@ toc: [["get", "Getting started"], ["routine", "The routine blocks"], ["run", "Ru
 </ul>
 <p class="ready">Ready for the practical sessions</p>
 </div>
-</section>
-
-<section id="routine" data-section="routine">
-<h2>The routine blocks</h2>
-<p>Every script starts the same way. These blocks are explained here once more in one place; in the practicals they appear in full as well, marked "routine". They are taken from <code>practical-01-severity.R</code>; the other scripts differ only in the package list and the analysis script that Block 03 would run.</p>
-{% set p1 = participant.practicals[0] %}
-{% for b in p1.blocks %}{% if b.routine %}
-<article class="blk" id="routine-b{{ b.number }}">
-<header class="blk-head"><span class="blk-num" aria-hidden="true">{{ b.number }}</span><h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}</h4></header>
-{{ m.blockBody(b, "routine", "practical-01-severity.R") }}
-</article>
-{% endif %}{% endfor %}
 </section>
 
 <section id="run" data-section="run">
