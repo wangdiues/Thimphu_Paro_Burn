@@ -43,17 +43,106 @@
 
 {#- 01 UNDERSTAND -#}
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
-{{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand the science: why burned forest looks different from space, and how a change is told apart from noise.") }}
-{% for g in o.understand %}
-<div class="outline-part" id="{{ g.id }}">
-<h3>{{ g.title }}</h3>
-{{ g.html | safe }}
-{% if loop.last %}
-<div class="assume"><h4>Assumptions</h4>
-<ul>{% for a in st.assumptions %}<li>{{ a }}</li>{% endfor %}</ul></div>
-{% endif %}
-</div>
-{% endfor %}
+{{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Learn how satellites identify burned forests and measure changes in vegetation after a fire.") }}
+
+<h3 id="{{ p.anchor }}-u1">1. Background and objectives</h3>
+<p>Forest fires in Paro and Thimphu mainly occur during the dry season (November–May). They affect blue pine, chir pine, broadleaf and mixed conifer forests, as well as grassland and scrub.</p>
+<p>The Department of Forests and Park Services (DoFPS) records fire locations, dates and estimated burned areas. Satellite images can help verify these records and identify vegetation changes caused by fire.</p>
+<p><b>This practical addresses two questions:</b></p>
+<ol>
+<li>Can Landsat and Sentinel-2 satellites detect reported forest fires?</li>
+<li>How much did vegetation change after the fires?</li>
+</ol>
+
+<h3 id="{{ p.anchor }}-u2">2. How satellites detect burned areas</h3>
+<p>Satellites measure sunlight reflected from the Earth's surface. Different surfaces reflect light differently.</p>
+<div class="tbl"><table><thead><tr><th scope="col">Satellite band</th><th scope="col">Healthy vegetation</th><th scope="col">Burned surface</th></tr></thead>
+<tbody>
+<tr><td>Red</td><td>Low</td><td>Higher</td></tr>
+<tr><td>Near-infrared (NIR)</td><td>High</td><td>Low</td></tr>
+<tr><td>Shortwave infrared (SWIR2)</td><td>Low</td><td>High</td></tr>
+</tbody></table></div>
+<p class="note"><b>Key concept:</b> Fire generally reduces NIR reflectance and increases SWIR2 reflectance. Satellites use these changes to identify possible burned areas.</p>
+<p>Satellites measure spectral change, not fire intensity directly. Without field validation, the results should be described as <b>spectral-change classes</b> rather than confirmed burn-severity classes.</p>
+
+<h3 id="{{ p.anchor }}-u3">3. Understanding vegetation and burn indices</h3>
+<p>Spectral indices combine satellite bands to measure vegetation conditions and changes.</p>
+<h4>NDVI — Measures vegetation greenness</h4>
+<p class="formula">NDVI = (NIR − Red) / (NIR + Red)</p>
+<h4>NBR — Helps identify burned areas</h4>
+<p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
+<h4>dNBR — Measures change after fire</h4>
+<p class="formula">dNBR = NBR<sub>before</sub> − NBR<sub>after</sub></p>
+<p>A positive dNBR generally indicates a reduction in vegetation.</p>
+<h4>RBR — Adjusts change according to pre-fire vegetation</h4>
+<p class="formula">RBR = 1000 × dNBR<sub>c</sub> / (NBR<sub>before</sub> + 1.001)</p>
+<p>RBR is the main index used in this practical. The RBR results are grouped into three classes:</p>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Class</th><th scope="col" class="num">RBR</th></tr></thead>
+<tbody>
+<tr><td>Low</td><td class="num">below 116</td></tr>
+<tr><td>Moderate</td><td class="num">116 to below 283</td></tr>
+<tr><td>High</td><td class="num">283 and above</td></tr>
+</tbody></table></div>
+<p>These thresholds are based on published studies and have not yet been validated using Bhutanese field measurements.</p>
+
+<h3 id="{{ p.anchor }}-u4">4. Removing background changes</h3>
+<p>Vegetation can change naturally due to seasons, rainfall, soil moisture, snow and shadows. Therefore, not every satellite-observed change is caused by fire.</p>
+<p>To account for these changes, the analysis uses an unburned <b>reference ring</b> located 2–5 km from the reported fire. The background change is the median dNBR of the ring.</p>
+<p class="formula">dNBR<sub>c</sub> = dNBR − background change</p>
+<p>The analysis also excludes:</p>
+<ul>
+<li>Non-vegetated areas (NDVI below 0.2).</li>
+<li>Deep terrain shadows (cos(i) below 0.15).</li>
+<li>Pixels without sufficient clear satellite observations.</li>
+</ul>
+
+<h3 id="{{ p.anchor }}-u5">5. Satellite images and time periods</h3>
+<p>This practical uses two satellite systems:</p>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Satellite</th><th scope="col" class="num">Spatial resolution</th></tr></thead>
+<tbody>
+<tr><td>Landsat</td><td class="num">30 m</td></tr>
+<tr><td>Sentinel-2</td><td class="num">20 m</td></tr>
+</tbody></table></div>
+<p>Clouds can make satellite images difficult to use, particularly during the rainy season. Therefore, the analysis combines multiple cloud-free images into a <b>composite</b> using their median values.</p>
+<p>Two main periods are compared:</p>
+<div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Period</th><th scope="col">Purpose</th></tr></thead>
+<tbody>
+<tr><td>Before fire</td><td>Establish vegetation conditions before burning</td></tr>
+<tr><td>After fire</td><td>Identify changes following burning</td></tr>
+</tbody></table></div>
+<p>The analysis uses the same seasonal period from the previous year for the pre-fire comparison to reduce natural seasonal differences.</p>
+
+<h3 id="{{ p.anchor }}-u6">6. How burned areas are identified</h3>
+<p>The analysis follows five main steps:</p>
+<ol>
+<li><b>Identify changed pixels:</b> Find pixels showing significant spectral change.</li>
+<li><b>Group pixels:</b> Connect neighbouring pixels to form burned patches.</li>
+<li><b>Remove small patches:</b> Retain patches of at least 1 ha.</li>
+<li><b>Check fire locations:</b> Determine whether a patch occurs within 500 m of the reported fire location.</li>
+<li><b>Expand patches:</b> Include connected areas showing weaker spectral change around the detected fire core.</li>
+</ol>
+<p>The detection thresholds are selected using unburned reference areas to reduce the identification of natural changes as fires.</p>
+
+<h3 id="{{ p.anchor }}-u7">7. Checking detection and understanding limitations</h3>
+<p>The analysis uses additional methods to check whether detected fires are likely to represent real events.</p>
+<ul>
+<li><b>Placebo zones:</b> Random nearby areas without reported fires are used to assess background detection.</li>
+<li><b>FIRMS:</b> NASA thermal satellite observations help identify active fires.</li>
+<li><b>MODIS burned-area data:</b> Provides additional evidence of burned locations.</li>
+<li><b>Wilson confidence interval:</b> Measures uncertainty in detection rates.</li>
+<li><b>Logistic regression:</b> Examines how fire size influences detection.</li>
+<li><b>Jaccard index:</b> Measures agreement between Landsat and Sentinel-2 maps.</li>
+</ul>
+<p class="formula">Jaccard = area of overlap / total combined area</p>
+<p>A value closer to 1 indicates greater agreement between the maps.</p>
+<div class="assume"><h4>Important limitations</h4>
+<ul>
+<li>Small fires may not be detected by satellites.</li>
+<li>Clouds and terrain shadows can affect results.</li>
+<li>Some reported fire locations may be inaccurate.</li>
+<li>Published spectral-change thresholds need local field validation.</li>
+<li>Satellite observations alone cannot confirm ecological burn severity.</li>
+</ul></div>
 </section>
 
 {#- 02 LEARN -#}
