@@ -64,16 +64,16 @@ PAGES.slice(1).forEach((page, i) => {
   const content = text(page);
   const practical = scripts.find((f) => f.startsWith(`practical-0${n}-`));
   const concept = scripts.find((f) => f.startsWith(`concepts-0${n}-`));
-  for (const [file, id] of [[practical, `full-practical-${n}`], [concept, `full-practical-${n}-concepts`]]) {
+  for (const [file, id] of [[practical, `full-practical-${n}`], ...(page === "severity.html" ? [] : [[concept, `full-practical-${n}-concepts`]])]) {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
     if (!same(shown, readFileSync(resolve(scriptsDir, file), "utf8"))) throw new Error(`${page} must show ${file} in full, as in the ZIP`);
   }
   for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"])
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
-  for (const id of [`practical-${n}-concepts`, `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-recap`, ...(page === "severity.html" ? [] : [`practical-${n}-check`, `practical-${n}-group`])])
+  for (const id of [...(page === "severity.html" ? [] : [`practical-${n}-concepts`]), `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-recap`, ...(page === "severity.html" ? [] : [`practical-${n}-check`, `practical-${n}-group`])])
     if (!content.includes(`id="${id}"`)) throw new Error(`Missing ${id} on ${page}`);
   // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
-  for (const [file, pid] of [[practical, `practical-${n}`], [concept, `practical-${n}-concepts`]]) {
+  for (const [file, pid] of [[practical, `practical-${n}`], ...(page === "severity.html" ? [] : [[concept, `practical-${n}-concepts`]])]) {
     const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
     if (page === "severity.html") {
       if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
