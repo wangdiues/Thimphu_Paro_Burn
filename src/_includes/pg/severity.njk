@@ -136,7 +136,7 @@
 <h3>Files you have made</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
 <tbody>{% for f in st.files %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endfor %}</tbody></table></div>
-<p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>. Group 1 works from that folder.</p>
+<p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>.</p>
 </section>
 
 {#- 05 VERIFY -#}
@@ -163,7 +163,7 @@
 {#- 06 INTERPRET -#}
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
 {{ stageHead("06", "INTERPRET", "Understand the findings", "Apply the findings: what the maps and rates mean for fire management, and how far they can be trusted.") }}
-{{ contents([[p.anchor + "-recap", "Key findings"], [p.anchor + "-i2", "Spatial patterns"], [p.anchor + "-i3", "Detection performance"], [p.anchor + "-i4", "Management implications"], [p.anchor + "-i5", "Limitations and uncertainties"], [p.anchor + "-think", "Interpretation questions"], [p.anchor + "-check", "Knowledge assessment"], [p.anchor + "-group", "Group assignment"]]) }}
+{{ contents([[p.anchor + "-recap", "Key findings"], [p.anchor + "-i2", "Spatial patterns"], [p.anchor + "-i3", "Detection performance"], [p.anchor + "-i4", "Management implications"], [p.anchor + "-i5", "Limitations and uncertainties"], [p.anchor + "-think", "Interpretation questions"]]) }}
 <div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
 <ul>{% for r in p.recap %}<li>{{ r }}</li>{% endfor %}</ul></div>
 <h3 id="{{ p.anchor }}-i2">Spatial patterns</h3>
@@ -178,37 +178,5 @@
 <ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
 <div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
 <ol>{% for q in p.questions %}<li>{{ q }}</li>{% endfor %}</ol>
-<p>Write your answers in your own words, using the numbers you printed. Group {{ p.group.n }} will need them for its assignment below.</p></div>
-<div class="quiz" id="{{ p.anchor }}-check">
-<h3>Knowledge assessment</h3>
-<p class="howto">{{ p.quiz.length }} questions on the ideas of this page. Pick an answer to see whether it is right and why. Your answers are kept in this browser only.</p>
-{% for item in p.quiz %}
-<fieldset class="qz" data-quiz="{{ item.id }}" id="{{ item.id }}">
-<legend><span class="qz-n">{{ loop.index }}</span>{{ item.q }}</legend>
-<div class="qz-opts">{% for x in item.options %}<label class="qz-opt"><input type="radio" name="{{ item.id }}" value="{{ loop.index0 }}"{% if x.ok %} data-ok{% endif %}><span>{{ x.t }}</span></label>{% endfor %}</div>
-<p class="qz-fb" aria-live="polite"></p>
-<details class="qz-why"><summary>Show the answer</summary><p><b>{% for x in item.options %}{% if x.ok %}{{ x.t }}.{% endif %}{% endfor %}</b> {{ item.why }}</p></details>
-</fieldset>
-{% endfor %}
-<p class="qz-score" data-quiz-score aria-live="polite"></p>
-</div>
-{%- set g = p.group %}
-<div id="{{ p.anchor }}-group">
-<h3>Group {{ g.n }} assignment: {{ g.theme }}</h3>
-<p>After all four practicals, group {{ g.n }} works on <code>outputs/{{ g.folder }}</code>, which your Block 03 run created, and follows the steps in <code>group_work/GROUP_WORK.pdf</code>.</p>
-<div class="tbl"><table class="example-row"><tbody>
-<tr><th scope="row">Result folder</th><td><code>outputs/{{ g.folder }}</code></td></tr>
-<tr><th scope="row">Manuscript Methods to refine</th><td>{{ g.methods }}</td></tr>
-<tr><th scope="row">Manuscript Results to refine</th><td>{{ g.results }}</td></tr>
-</tbody></table></div>
-<h4>A worked number check</h4>
-<div class="tbl"><table class="example-row"><tbody>
-<tr><th scope="row">Manuscript text</th><td>Abstract: "The selected rule detected 42% of pairs, with 7.0% background detection in held-out zones (95% CI 5.9%–8.2%)…"</td></tr>
-<tr><th scope="row">Value in the manuscript</th><td>42%</td></tr>
-<tr><th scope="row">Value in the output</th><td>38 of 91 incident–sensor pairs detected (18 of 46 Landsat, 20 of 45 Sentinel-2) = 41.8%. You printed these counts in Part B, Block 07, and verified the rate in Block 11.</td></tr>
-<tr><th scope="row">Output file</th><td><code>data/derived/incident_sensor_metrics.csv</code> (column <code>detected</code>), with the pair count in <code>data/derived/results_severity.json</code></td></tr>
-<tr><th scope="row">Status</th><td>Confirmed (rounded)</td></tr>
-<tr><th scope="row">Possible refinement</th><td>"The selected rule detected 38 of 91 incident–sensor pairs (41.8%)": the count shows the reader how small the sample is.</td></tr>
-</tbody></table></div>
-</div>
+<p>Write your answers in your own words, using the numbers you printed.</p></div>
 </section>
