@@ -30,7 +30,7 @@
 <h1>Burn Severity Mapping</h1>
 <p class="lead">{{ p.title }}. {{ p.purpose }}</p>
 <div class="p-hero">
-<figure class="fig p-hero-fig"><a href="assets/participant/{{ p.own[0] }}" class="zoom"><img src="assets/participant/{{ p.own[0] }}" alt="{{ p.own[1] }}" width="1100" height="734"></a><figcaption><b>You will make this.</b> {{ p.own[1] }}</figcaption></figure>
+<figure class="fig p-hero-fig p-hero-photo"><img src="assets/participant/hero_severity.jpg" alt="Flames and smoke from a fire spreading through a pine forest on a hillside" width="1000" height="562"><figcaption>A fire burning through pine forest. This practical measures how strongly such fires change the land surface, as seen from space.</figcaption></figure>
 <div class="p-outcomes"><p class="lbl">By the end of this page you can</p>
 <ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
 </div>
