@@ -233,11 +233,6 @@
 {#- 03 EXECUTE -#}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: first one real fire step by step, then the full analysis for all reported fires.") }}
-<nav class="stage-toc stage-toc-parts" aria-label="In this stage">
-<p><a href="#{{ c.anchor }}"><b>Part A</b> Follow one real fire</a></p><ol>{% for s in o.partA %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>
-<p><a href="#{{ p.anchor }}-step2"><b>Part B</b> Analyse all reported fires</a></p><ol>{% for s in o.partB %}<li><a href="#{{ s.id }}">{{ s.title }}</a></li>{% endfor %}</ol>
-</nav>
-<p>Open <code>forest_fire_thimphu_paro.Rproj</code>. Open each script from the <b>Files</b> pane (<code>r_studio_run/</code>), or copy it here and paste it into <b>File → New File → R Script</b>. Run one block at a time: put the cursor in the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> line by line, or select the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> once. Tick each block when your Console matches.</p>
 
 <div class="part-head" id="{{ c.anchor }}"><p class="part-no">Part A</p><h3>Follow one real fire</h3></div>
 <p>{{ c.intro }}</p>
