@@ -28,7 +28,7 @@ export const stages = {
         ["Image compositing and time windows", ["2-3", "2-10"]],
         ["Burned-patch detection principles", ["3-1"]],
         ["Detection thresholds and placebo testing", ["3-2", "3-3"]],
-        ["Statistical concepts and assumptions", ["3-4", "3-5", "3-6", "3-9"]],
+        ["Statistical concepts and assumptions", ["3-4", "3-5", "3-6"]],
       ],
       sources: ["4-1", "4-2", "4-4", "4-5"],
       settings: ["4-7"],

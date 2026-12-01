@@ -24,14 +24,10 @@ Satellites measure **spectral change**: how much the light reflected from the la
 
 1. **Detection.** Can 20–30 m satellite images (Sentinel-2 and Landsat) detect the fires DoFPS recorded? And how do we know a detection is real and not noise?
 2. **Spectral change.** For detected fires, how strongly did the vegetation signal change, and how sensitive are the maps to the analysis choices?
-3. **Trajectories.** How does the satellite signal of burned areas develop in the years after the fire?
-4. **Inventory completeness.** How much of the fire activity seen by thermal satellites appears in the DoFPS record, and what do images of the largest fires while burning show?
-
-A further task prepares the next phase: **design the fieldwork** that will turn spectral change into measured severity and test the map's accuracy.
 
 | Question | Analysis script | Result folder | Practical |
 |---|---|---|---|
-| Detection and spectral change | `02_severity_mapping.R` | `outputs/01-severity` | [Practical 1](pg-practical-1.html) |
+| Detection and spectral change | `02_severity_mapping.R` | `outputs/01-severity` | Practical 1 |
 
 ## 1.4 The main answers (you will see every number in the practicals)
 
@@ -78,7 +74,7 @@ Each fire is analysed separately with both satellites, so most fires have two **
 
 In Bhutan, many images are cloudy, especially from June to September. Instead of choosing one image, the analysis uses a **composite**: for each pixel, the **median** of all cloud-free values in a time window. For example, a 90-day window with 18 images gives each pixel the middle value of its clear observations. The median ignores the occasional missed cloud or shadow better than the mean.
 
-Every composite comes with the number of valid observations per pixel and, in its `.json` file, the date of every image used. For the training fire, the before composite combines 18 Sentinel-2 images and the after composite 20 ([Practical 1, Step 1, Block 04](pg-practical-1.html#practical-1-concepts-b04)).
+Every composite comes with the number of valid observations per pixel and, in its `.json` file, the date of every image used. For the training fire, the before composite combines 18 Sentinel-2 images and the after composite 20 ([Execute, Part A, Block 04](severity.html#practical-1-concepts-b04)).
 
 ## 2.4 NBR and NDVI
 
@@ -98,7 +94,7 @@ Both run from −1 to +1. To see how the formula behaves, here it is with round 
 | Grass slope | 0.22 | 0.15 | **0.189** |
 | Freshly burned | 0.12 | 0.20 | **−0.250** |
 
-Dense green forest has NBR of about 0.4–0.7, and burned ground is near 0 or negative. The composites store NBR and NDVI multiplied by 10,000 as whole numbers to save space, so 5,790 means 0.579. In the real data, the median NBR within 500 m of the training fire's reported point fell from 0.467 before the fire to 0.335 after it ([Practical 1, Step 1, Block 05](pg-practical-1.html#practical-1-concepts-b05)).
+Dense green forest has NBR of about 0.4–0.7, and burned ground is near 0 or negative. The composites store NBR and NDVI multiplied by 10,000 as whole numbers to save space, so 5,790 means 0.579. In the real data, the median NBR within 500 m of the training fire's reported point fell from 0.467 before the fire to 0.335 after it ([Execute, Part A, Block 05](severity.html#practical-1-concepts-b05)).
 
 ## 2.5 dNBR: the change
 
@@ -116,7 +112,7 @@ The solution is a **reference ring**. Around each reported fire, take a ring 2�
 
 **dNBR_c = dNBR − median dNBR of the ring**
 
-For the training fire, the ring's median dNBR is +0.052, so 0.052 is subtracted from every pixel's dNBR ([Practical 1, Step 1, Block 07](pg-practical-1.html#practical-1-concepts-b07)).
+For the training fire, the ring's median dNBR is +0.052, so 0.052 is subtracted from every pixel's dNBR ([Execute, Part A, Block 07](severity.html#practical-1-concepts-b07)).
 
 ## 2.7 RBR and RdNBR: scaling the change by the vegetation present
 
@@ -152,8 +148,6 @@ Inside detected burned patches, RBR is grouped with published thresholds (Parks 
 
 These thresholds were fitted to field CBI plots in North American conifer forests. Whether they suit Bhutan is unknown until local CBI plots are measured ([Practical 3](pg-practical-3.html) shows the plots designed for this).
 
-[[fig 01-severity/02 p01_fig_02_change_maps_top6.png]]
-
 ## 2.9 Masks: pixels that cannot be trusted
 
 Three kinds of pixel are excluded:
@@ -161,7 +155,7 @@ Three kinds of pixel are excluded:
 1. **Not vegetated before the fire:** NDVI before below 0.2. This removes rock, buildings, roads, water and snow; you cannot burn what is not vegetation.
 2. **Deep terrain shadow:** in steep mountains, slopes facing away from the sun get little direct light, and their reflectance is unreliable. The analysis calculates the sun's position for the middle of the after window at 10:30 local time (the satellites' overpass). With the slope and aspect from the elevation model, it gets **cos(i)**, the cosine of the angle between the sun and the slope's face: 1 = facing the sun directly, 0 = grazing light, negative = in shadow. Pixels with cos(i) below 0.15 are masked.
 
-   With the real sun position of the training fire (elevation 44°, from the south-east), flat ground has cos(i) = 0.70, a 35° north-facing slope 0.24 and a 35° south-facing slope 0.90. See the real illumination map in [Practical 1, Step 1, Block 06](pg-practical-1.html#practical-1-concepts-b06).
+   With the real sun position of the training fire (elevation 44°, from the south-east), flat ground has cos(i) = 0.70, a 35° north-facing slope 0.24 and a 35° south-facing slope 0.90. See the real illumination map in [Execute, Part A, Block 06](severity.html#practical-1-concepts-b06).
 3. **Missing data:** pixels with no clear image in a window.
 
 ## 2.10 Windows: which "before" and "after"?
@@ -186,7 +180,7 @@ Only one pair, DOFPS_2019_R00015 with Sentinel-2, has no usable season-matched c
 
 ## 3.1 From pixels to a detected burned patch
 
-The detection rule has five parts ([Practical 1, Step 1, Blocks 08–09](pg-practical-1.html#practical-1-concepts-b08) shows each one on the training fire):
+The detection rule has five parts ([Execute, Part A, Blocks 08–09](severity.html#practical-1-concepts-b08) shows each one on the training fire):
 
 1. **Candidate pixels.** A pixel is a candidate if dNBR_c ≥ 0.100 *and* its RBR is above the **99.5th percentile** of RBR in the reference ring. Only 0.5% of the ring's unburned pixels reach that value, so it is "unusually high for this landscape and season".
 2. **Patches.** Candidate pixels that touch each other, including corners (**8-connectivity**), form numbered patches.
@@ -229,7 +223,7 @@ Does detection depend on fire size? **Logistic regression** models the chance of
 - **Odds** = chance of detection ÷ chance of no detection.
 - Fitted to the 91 pairs in `data/derived/incident_sensor_metrics.csv`, the odds ratio is **9.5 per tenfold area**: a 10 ha fire has 9.5 times the odds of detection of a 1 ha fire. The sensor makes little difference (p = 0.48).
 
-[[fig 01-severity/05 p01_fig_05_detection_by_area_sensor.png]]
+You see the rates by fire size in [Interpret, Detection performance](severity.html#practical-1-i3), and calculate them yourself in Extra B.
 
 ## 3.6 Comparing two maps: the Jaccard index
 
