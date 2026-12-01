@@ -67,9 +67,11 @@ PAGES.slice(1).forEach((page, i) => {
   const showsConcept = page !== "severity.html" && page !== "recovery.html";
   for (const [file, id] of [[practical, `full-practical-${n}`], ...(showsConcept ? [[concept, `full-practical-${n}-concepts`]] : [])]) {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
-    if (!same(shown, readFileSync(resolve(scriptsDir, file), "utf8"))) throw new Error(`${page} must show ${file} in full, as in the ZIP`);
+    const code = readFileSync(resolve(scriptsDir, file), "utf8");
+    const expectedCode = page === "recovery.html" ? code.split(/^# Block 11: /m)[0].trimEnd() + "\n" : code;
+    if (!same(shown, expectedCode)) throw new Error(`${page} must show the corresponding code from ${file} in the ZIP`);
   }
-  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => page !== "severity.html" || x !== "verify"))
+  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => showsConcept || x !== "verify"))
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
   const sections = ["step2", "think", "recap"];
   if (showsConcept) sections.push("concepts", "check", "group");
@@ -85,7 +87,7 @@ PAGES.slice(1).forEach((page, i) => {
       continue;
     }
     if (page === "recovery.html") {
-      for (const nn of numbers) {
+      for (const nn of numbers.filter((x) => x !== "11")) {
         const id = `${pid}-b${nn}-run`;
         if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
       }
@@ -108,12 +110,14 @@ PAGES.slice(1).forEach((page, i) => {
   } else if (page === "recovery.html") {
     const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
     const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
-      "GENERATE — Produce your outputs", "VERIFY — Check your results", "INTERPRET — Understand the findings"];
-    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the six ordered stage headings");
+      "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
+    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the five ordered stage headings");
     const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);
-    if (blocks.length !== 11 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
+    if (blocks.length !== 10 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
       "Run the code", "Expected output", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
       throw new Error("Recovery needs a single complete exercise for each block");
+    if (content.includes('id="practical-2-verify"') || content.includes('id="practical-2-b11-run"'))
+      throw new Error("Recovery should omit the Verify stage and its exercise");
     if (content.includes('id="full-practical-2-concepts"') || content.includes('id="practical-2-concepts"'))
       throw new Error("Recovery should omit the training-fire walkthrough and its script panel");
     if (content.includes("rebuild &lt;- FALSE") || content.includes("Rebuild skipped"))
