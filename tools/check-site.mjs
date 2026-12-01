@@ -27,7 +27,7 @@ for (const f of files) {
 
 // Links: the five pages, anchors on the same page, figure enlargements, the ZIP, and the R / RStudio installers.
 const ALLOWED_EXTERNAL = [/^https:\/\/github\.com\/wangdiues\/Thimphu_Paro_Burn\/releases\/download\/workshop-v[\d.]+\/forest_fire_thimphu_paro_v[\d.]+\.zip$/,
-  /^https:\/\/cran\.r-project\.org\/bin\/windows\/base\/$/, /^https:\/\/posit\.co\/download\/rstudio-desktop\/$/];
+  /^https:\/\/cran\.r-project\.org\/bin\/windows\/base\/old\/4\.4\.3\/R-4\.4\.3-win\.exe$/, /^https:\/\/docs\.posit\.co\/ide\/user\/download\.html$/];
 const decode = (t) => t?.replace(/<[^>]+>/g, "").replace(/&(amp|quot|lt|gt|#\d+);/g, (_, e) =>
   e.startsWith("#") ? String.fromCodePoint(Number(e.slice(1))) : ({ amp: "&", quot: '"', lt: "<", gt: ">" })[e]);
 for (const page of PAGES) {

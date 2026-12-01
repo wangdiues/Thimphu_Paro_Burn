@@ -23,34 +23,72 @@ toc: [["get", "Getting started"]]
 <div class="getting">
 <h3>Step 1. Install R and RStudio</h3>
 <ul>
-<li>Download and install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a>.</li>
-<li>Download and install <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>.</li>
+<li>Download and install <a href="https://cran.r-project.org/bin/windows/base/old/4.4.3/R-4.4.3-win.exe">R for Windows</a> (R 4.4.3, the version used for the workshop results).</li>
+<li>Download and install <a href="https://docs.posit.co/ide/user/download.html">RStudio Desktop</a>: click <b>Download installer</b>.</li>
 <li>Install R first, followed by RStudio.</li>
 </ul>
+<figure class="fig fig-setup"><a href="assets/participant/setup_rstudio_download.png" class="zoom"><img src="assets/participant/setup_rstudio_download.png" alt="RStudio download page with the Download installer button highlighted" width="900" height="831" loading="lazy"></a><figcaption>The RStudio download page. Click <b>Download installer</b>, then run the downloaded file and accept the default options.</figcaption></figure>
 <h3>Step 2. Download the workshop project</h3>
 <ul>
 <li>Download <a href="{{ rel.direct }}">{{ rel.file }}</a>.</li>
 <li>Create a folder named <code>forest_fire_thimphu_paro</code> in drive D: (or C:).</li>
 <li>Extract the entire ZIP file into this folder.</li>
 </ul>
+<div class="dialog" role="img" aria-label="Windows Extract All dialog with the destination set to D:\forest_fire_thimphu_paro">
+<p class="dialog-title">Extract Compressed (Zipped) Folders</p>
+<p>Files will be extracted to this folder:</p>
+<p class="dialog-field">D:\forest_fire_thimphu_paro</p>
+<p class="dialog-check">☑ Show extracted files when complete</p>
+</div>
+<p class="aside">Right-click the ZIP in <b>Downloads</b> and choose <b>Extract All…</b>, then type the folder above as the destination.</p>
 <h3>Step 3. Open the project</h3>
 <ul>
 <li>Open the extracted folder.</li>
 <li>Double-click <code>forest_fire_thimphu_paro.Rproj</code>.</li>
 <li>RStudio will open with the workshop project.</li>
 </ul>
+<pre class="tree" aria-label="Contents of the extracted project folder">D:\forest_fire_thimphu_paro\
+  <b>forest_fire_thimphu_paro.Rproj</b>   ← double-click this
+  START_HERE.txt
+  r_studio_run\      scripts you run
+  data\  outputs\    data and results
+  group_work\        group work files
+  config\ R\ scripts\ docs\</pre>
+<p class="aside">If you see only one folder named <code>forest_fire_thimphu_paro</code> inside, open it: the <code>.Rproj</code> is one level down.</p>
 <h3>Step 4. Install packages</h3>
 <ul>
 <li>Open <code>r_studio_run/00_install_packages.R</code>.</li>
 <li>Click <b>Source</b>.</li>
 <li>Wait until the installation finishes.</li>
 </ul>
+<div class="dialog toolbar" role="img" aria-label="RStudio editor toolbar: the Source button is at the top right of the script">
+<p class="dialog-title">00_install_packages.R</p>
+<p class="tb-row"><span>💾</span><span>🔍</span><span class="tb-gap"></span><span class="tb-btn">→ Run</span><span class="tb-btn tb-hot">Source ▾</span></p>
+</div>
+<p class="aside">The <b>Source</b> button is at the top right of the script, above the code. The Console (bottom left) ends like this (shortened example):</p>
+<pre class="tree">       package reference installed status
+      jsonlite     2.0.0     2.0.0   same
+         terra    1.8.93    1.8.93   same
+            sf    1.0.24    1.0.24   same
+  …
+    rstudioapi    0.17.1    0.17.1   same
+Ready. Open r_studio_run/00_check_project.R next.</pre>
+<p class="aside">"different version" in the status column is fine. Run it again only if a package says <code>MISSING</code>.</p>
 <h3>Step 5. Check the project</h3>
 <ul>
 <li>Open <code>r_studio_run/00_check_project.R</code>.</li>
 <li>Click <b>Source</b>.</li>
 <li>Confirm that the project is ready.</li>
 </ul>
+<pre class="tree">R version 4.4.x …
+Project folder: D:/forest_fire_thimphu_paro
+Path length OK (longest file path: … characters)
+                                     file present
+                     config/settings.json    TRUE
+                            R/tp_common.R    TRUE
+  …
+Ready for practical 01.</pre>
+<p class="aside">Shortened example. Every row should say <code>TRUE</code> and the last line <b>Ready for practical 01.</b> The path length line will differ on your laptop.</p>
 <p class="ready">Ready for the practical sessions</p>
 </div>
 </section>
