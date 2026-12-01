@@ -181,7 +181,7 @@ eleventyComputed:
 {% for q in participant.practicals %}
 <tr data-practical="{{ q.number }}">
 <td><span class="row-name">{{ q.pageNo }}. {{ q.short }}</span><small>{{ q.title }}</small></td>
-{% if q.outline %}<td class="num">–</td>{% else %}<td class="num" data-count-ids="{% for b in q.concept.blocks %}{{ q.concept.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.concept.blocks.length }}</td>{% endif %}
+{% if q.outline or q.recovery %}<td class="num">–</td>{% else %}<td class="num" data-count-ids="{% for b in q.concept.blocks %}{{ q.concept.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.concept.blocks.length }}</td>{% endif %}
 {% if q.outline %}<td class="num" data-count-ids="{% for b in q.blocks %}{% if b.number != "11" %}{{ q.anchor }}-b{{ b.number }} {% endif %}{% endfor %}">0 of {{ q.blocks.length - 1 }}</td>{% else %}<td class="num" data-count-ids="{% for b in q.blocks %}{{ q.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.blocks.length }}</td>{% endif %}
 {% if q.quiz.length %}
 <td class="num" data-quiz-ids="{% for x in q.quiz %}{{ x.id }} {% endfor %}">0 of {{ q.quiz.length }}</td>

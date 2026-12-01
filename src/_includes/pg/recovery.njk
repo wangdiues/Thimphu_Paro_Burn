@@ -15,7 +15,7 @@
 <li class="st st-3"><p class="st-h"><span class="st-n" aria-hidden="true">3</span> Expected output</p><p class="see">{{ b.see }}</p></li>
 <li class="st st-4"><p class="st-h"><span class="st-n" aria-hidden="true">4</span> Check your work</p><p>{{ b.check }}</p></li>
 </ol>
-<nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% elif pid == p.anchor %}<a href="#{{ p.concept.anchor }}-b08-run">← Last block in Part A</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% elif pid == p.concept.anchor %}<a href="#{{ p.anchor }}-step2">Continue to Part B →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
+<nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
 </article>
 {% endmacro %}
 <header class="intro sev-hero recovery-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
@@ -110,14 +110,9 @@
 </section>
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
-{{ stageHead("03", "EXECUTE", "Perform the analysis", "Follow one fire, then run the analysis for all eligible fires and compare the results.") }}
-<p class="note"><strong>Complete Practical 01 first.</strong> Open the supplied <code>forest_fire_thimphu_paro.Rproj</code>, run <code>r_studio_run/00_install_packages.R</code> if needed, then run <code>source("scripts/02_severity_mapping.R")</code> in the Console. Run the complete mapping analysis with <code>TP_MAX_PAIRS</code> unset. Allow about 15–30 minutes, depending on your laptop. Wait for it to finish and check for the GeoPackage under <code>data/derived/</code>. The two required layers come from this step.</p>
-<p>In the Files pane, open the scripts below. Select one block at a time and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Use the same RStudio session for Parts A, B and C.</p>
-<h3 class="step-h" id="{{ p.concept.anchor }}">Part A — Follow one real fire</h3>
-<p>Open <code>r_studio_run/{{ p.concept.file }}</code> in RStudio for Part A.</p>
-{% for b in p.concept.blocks %}{{ exercise(b, p.concept.anchor, p.concept.blocks.length) }}{% endfor %}
-{{ m.figure("own_concepts__c02_06_trajectory_by_hand.png", "Archived teaching illustration of the two panels. This earlier exercise used whole-pixel extraction, so its plotted values can differ slightly from the coverage-weighted results you generate.") }}
+{{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
 <h3 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h3>
+<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.concept.file }}</code> from the participant ZIP in the same RStudio session before starting the blocks below.</p>
 <p>The full run starts with the mapped incidents from Practical 01. Each fire needs usable baseline imagery to contribute. Fires without a mapped patch cannot enter the recovery model.</p>
 {{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code) }}
 {% for b in p.blocks %}{% if b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
@@ -138,7 +133,6 @@
 <tr><th scope="row"><code>tables/</code></th><td><code>model_estimates.csv</code>, <code>followup_by_year.csv</code>, <code>holm_tests.csv</code>, <code>ring_stability.csv</code>, <code>recovery_results.xlsx</code></td><td>Model estimates, sample sizes, contrasts, reference-ring checks and workbook. Verify adds <code>verification.csv</code>.</td></tr>
 </tbody></table></div>
 <p>Script 03 also generates the full research tables and figures in <code>outputs/02-recovery/</code>, and the incident summary CSV and model JSON in <code>data/derived/</code>.</p>
-{{ m.scriptBar(p.concept.file, p.concept.path, "full-" + p.concept.anchor, p.concept.code) }}
 </section>
 
 <section id="{{ p.anchor }}-verify" class="stage stage-5" data-section="{{ p.anchor }}-verify">

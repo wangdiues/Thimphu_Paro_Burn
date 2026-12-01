@@ -64,18 +64,19 @@ PAGES.slice(1).forEach((page, i) => {
   const content = text(page);
   const practical = scripts.find((f) => f.startsWith(`practical-0${n}-`));
   const concept = scripts.find((f) => f.startsWith(`concepts-0${n}-`));
-  for (const [file, id] of [[practical, `full-practical-${n}`], ...(page === "severity.html" ? [] : [[concept, `full-practical-${n}-concepts`]])]) {
+  const showsConcept = page !== "severity.html" && page !== "recovery.html";
+  for (const [file, id] of [[practical, `full-practical-${n}`], ...(showsConcept ? [[concept, `full-practical-${n}-concepts`]] : [])]) {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
     if (!same(shown, readFileSync(resolve(scriptsDir, file), "utf8"))) throw new Error(`${page} must show ${file} in full, as in the ZIP`);
   }
   for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => page !== "severity.html" || x !== "verify"))
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
-  const sections = [...(page === "severity.html" ? [] : ["concepts"]), "step2", "think", "recap"];
-  if (page !== "recovery.html" && page !== "severity.html") sections.push("check", "group");
+  const sections = ["step2", "think", "recap"];
+  if (showsConcept) sections.push("concepts", "check", "group");
   for (const section of sections)
     if (!content.includes(`id="practical-${n}-${section}"`)) throw new Error(`Missing practical-${n}-${section} on ${page}`);
   // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
-  for (const [file, pid] of [[practical, `practical-${n}`], ...(page === "severity.html" ? [] : [[concept, `practical-${n}-concepts`]])]) {
+  for (const [file, pid] of [[practical, `practical-${n}`], ...(showsConcept ? [[concept, `practical-${n}-concepts`]] : [])]) {
     const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
     if (page === "severity.html") {
       if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
@@ -110,9 +111,11 @@ PAGES.slice(1).forEach((page, i) => {
       "GENERATE — Produce your outputs", "VERIFY — Check your results", "INTERPRET — Understand the findings"];
     if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the six ordered stage headings");
     const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);
-    if (blocks.length !== 19 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
+    if (blocks.length !== 11 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
       "Run the code", "Expected output", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
       throw new Error("Recovery needs a single complete exercise for each block");
+    if (content.includes('id="full-practical-2-concepts"') || content.includes('id="practical-2-concepts"'))
+      throw new Error("Recovery should omit the training-fire walkthrough and its script panel");
     if (content.includes("rebuild &lt;- FALSE") || content.includes("Rebuild skipped"))
       throw new Error("Recovery must always rebuild the full analysis");
   } else {
