@@ -213,7 +213,7 @@
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
 <h3 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h3>
-<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.concept.file }}</code> from the participant ZIP in the same RStudio session before starting the blocks below.</p>
+<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.file }}</code> from the open RStudio project. Block 01 prepares the training-fire results if needed.</p>
 <p>The full run starts with the mapped incidents from Practical 01. Each fire needs usable baseline imagery to contribute. Fires without a mapped patch cannot enter the recovery model.</p>
 {{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "", "Blocks 01–10") }}
 {% for b in p.blocks %}{% if b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
@@ -224,16 +224,16 @@
 
 <section id="{{ p.anchor }}-generate" class="stage stage-4" data-section="{{ p.anchor }}-generate">
 {{ stageHead("04", "GENERATE", "Produce your outputs", "Save the trajectory data, model tables, figures and workbook from your run.") }}
-<p>Continue with Block 10 of <code>practical-02-recovery.R</code>. The script creates <code>teaching_outputs/practical_02_recovery/</code> and the folders below.</p>
+<p>Continue with Block 10 of <code>r_studio_run/{{ p.file }}</code>. It writes CSVs and the workbook to <code>outputs/02-recovery/process_data/</code> and plots to <code>outputs/02-recovery/figures/</code>.</p>
 {% for b in p.blocks %}{% if b.number == "10" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
 <h3>Files you have made</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Folder</th><th scope="col">Files</th><th scope="col">Contents</th></tr></thead>
 <tbody>
-<tr><th scope="row"><code>data/</code></th><td><code>individual_trajectory.csv</code>, <code>multi_fire_trajectory.csv</code></td><td>Annual NBR for the training fire and the eligible fires.</td></tr>
+<tr><th scope="row"><code>process_data/</code></th><td><code>individual_trajectory.csv</code>, <code>multi_fire_trajectory.csv</code></td><td>Annual NBR for the training fire and the eligible fires.</td></tr>
 <tr><th scope="row"><code>figures/</code></th><td><code>individual_trajectory.png</code>, <code>overall_trajectory.png</code></td><td>Training-fire trajectory and fitted multi-fire trajectory.</td></tr>
-<tr><th scope="row"><code>tables/</code></th><td><code>model_estimates.csv</code>, <code>followup_by_year.csv</code>, <code>holm_tests.csv</code>, <code>ring_stability.csv</code>, <code>recovery_results.xlsx</code></td><td>Model estimates, sample sizes, contrasts, reference-ring checks and workbook.</td></tr>
+<tr><th scope="row"><code>process_data/</code></th><td><code>model_estimates.csv</code>, <code>followup_by_year.csv</code>, <code>holm_tests.csv</code>, <code>ring_stability.csv</code>, <code>recovery_results.xlsx</code></td><td>Model estimates, sample sizes, contrasts, reference-ring checks and workbook.</td></tr>
 </tbody></table></div>
-<p>Script 03 also generates the full research tables and figures in <code>outputs/02-recovery/</code>, and the incident summary CSV and model JSON in <code>data/derived/</code>.</p>
+<p>The full analysis also writes the research tables, incident summary CSV and model JSON to <code>process_data/</code>, and the research plots to the format subfolders in <code>figures/</code>.</p>
 </section>
 
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">

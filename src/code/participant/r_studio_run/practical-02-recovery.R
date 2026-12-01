@@ -1,13 +1,12 @@
-# Practical 02 | Parts B and C, Generate and Verify.
-# Run concepts-02-trajectory.R (Part A) first in the same project session.
-# For a standalone full analysis, run scripts/03_post_fire_recovery.R from the project root.
+# Practical 02 | Run from the open RStudio project after completing Practical 01.
+# Block 01 runs the training-fire analysis when needed.
 
 # Block 01: Check the inputs for all fires ----
-# What this does: checks the annual imagery and the two Practical 01 layers.
+# What this does: prepares the training-fire results if needed and checks the annual imagery and Practical 01 layers.
 # Why: the full analysis needs the reported points and mapped patches for every eligible incident.
 # What you should see: The number of annual composites and the GeoPackage path.
 # Check your work: Complete full Practical 01 if the GeoPackage is missing or came from a demonstration run.
-if (!exists("individual_plot")) stop("Run all blocks of r_studio_run/concepts-02-trajectory.R first.", call. = FALSE)
+if (!exists("individual_plot")) source("r_studio_run/concepts-02-trajectory.R", local = TRUE)
 inputs <- recovery_inputs()
 message(length(inputs$annual), " annual rasters and ", inputs$gpkg)
 
@@ -91,26 +90,27 @@ print(head(incident_summary[order(incident_summary$post_years_observed),
 # Block 10: Generate your own outputs ----
 # What this does: saves the data, estimates, sample sizes, workbook and figures from this session.
 # Why: each plot and conclusion should be traceable to its own data and model output.
-# What you should see: The path to teaching_outputs/practical_02_recovery and its saved files.
+# What you should see: The paths to outputs/02-recovery/process_data and outputs/02-recovery/figures.
 # Check your work: Open both PNGs and check the names of the workbook sheets.
-output_dir <- "teaching_outputs/practical_02_recovery"
-for (folder in c("data", "figures", "tables")) {
-  dir.create(file.path(output_dir, folder), recursive = TRUE, showWarnings = FALSE)
-}
-write.csv(individual, file.path(output_dir, "data", "individual_trajectory.csv"), row.names = FALSE)
-write.csv(trajectory, file.path(output_dir, "data", "multi_fire_trajectory.csv"), row.names = FALSE)
+output_dir <- analysis$run$dir
+process_dir <- file.path(output_dir, "process_data")
+figure_dir <- file.path(output_dir, "figures")
+dir.create(process_dir, recursive = TRUE, showWarnings = FALSE)
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+write.csv(individual, file.path(process_dir, "individual_trajectory.csv"), row.names = FALSE)
+write.csv(trajectory, file.path(process_dir, "multi_fire_trajectory.csv"), row.names = FALSE)
 tables <- list(model_estimates = estimates, followup_by_year = followup,
   holm_tests = tests, ring_stability = analysis$RS)
 for (name in names(tables)) {
-  write.csv(tables[[name]], file.path(output_dir, "tables", paste0(name, ".csv")), row.names = FALSE)
+  write.csv(tables[[name]], file.path(process_dir, paste0(name, ".csv")), row.names = FALSE)
 }
-figure_files <- file.path(output_dir, "figures", c("individual_trajectory.png", "overall_trajectory.png"))
+figure_files <- file.path(figure_dir, c("individual_trajectory.png", "overall_trajectory.png"))
 ggplot2::ggsave(figure_files[1], individual_plot, width = 10, height = 4, dpi = 180, device = ragg::agg_png)
 ggplot2::ggsave(figure_files[2], overall_plot, width = 8, height = 5, dpi = 180, device = ragg::agg_png)
 openxlsx::write.xlsx(c(list(individual = individual, multi_fire = trajectory), tables,
   list(incident_summary = incident_summary, means_comparison = mean_comparison)),
-  file.path(output_dir, "tables", "recovery_results.xlsx"), overwrite = TRUE)
-print(list.files(output_dir, recursive = TRUE))
+  file.path(process_dir, "recovery_results.xlsx"), overwrite = TRUE)
+message("Tables and workbook: ", process_dir, "\nFigures: ", figure_dir)
 
 # Block 11: Verify your results ----
 # What this does: checks raw-data calculations, follow-up counts, intervals and any frozen benchmarks supplied.
@@ -121,5 +121,6 @@ source("R/recovery_verify.R", local = TRUE)
 verification <- verify_recovery(individual, patch, ring, nbr, exclusion, point,
   trajectory, followup, estimates, comparison, figure_files)
 print(verification, row.names = FALSE)
-write.csv(verification, file.path(output_dir, "tables", "verification.csv"), row.names = FALSE)
-if (any(verification$status == "DIFFERS")) warning("Some recovery checks differ. Inspect tables/verification.csv.", call. = FALSE)
+verification_file <- file.path(process_dir, "verification.csv")
+write.csv(verification, verification_file, row.names = FALSE)
+if (any(verification$status == "DIFFERS")) warning("Some recovery checks differ. Inspect ", verification_file, ".", call. = FALSE)
