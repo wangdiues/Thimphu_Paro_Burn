@@ -170,12 +170,17 @@
 <p>Your map of the training fire shows a scar that is mostly High spectral change, with a Moderate band on its southern edge. Across the study area, the map below shows where the reported fires were, and which of them the satellites detected. Look for where the mapped fires cluster, and where the undetected ones are.</p>
 {{ m.figure("p01_fig_01_incident_overview.png", "01-severity/01" | caption, "outputs/01-severity/figures") }}
 <h3 id="{{ p.anchor }}-i3">Detection performance</h3>
+<p>How the detection rule was chosen, how it performed on zones it had never seen, and how detection depends on fire size. These are outputs of your Block 03 run, saved in <code>outputs/01-severity/figures</code>.</p>
+{{ m.figure("p01_fig_03_rule_selection.png", "01-severity/03" | caption, "outputs/01-severity/figures") }}
+{{ m.figure("p01_fig_04_independent_evaluation.png", "01-severity/04" | caption, "outputs/01-severity/figures") }}
 <p>Detection depends mostly on fire size, as you found in Extra B, and hardly on the sensor.</p>
 {% for f in p.figures %}{{ m.figure(f.img, f.caption, f.source) }}{% endfor %}
 <h3 id="{{ p.anchor }}-i4">Management implications</h3>
 <ul class="limits">{% for r in st.implications %}<li>{{ r }}</li>{% endfor %}</ul>
 <h3 id="{{ p.anchor }}-i5">Limitations and uncertainties</h3>
 <ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
+<p>The mapped patches also depend on which before and after images are compared:</p>
+{{ m.figure("p01_fig_07_window_sensitivity.png", "01-severity/07" | caption, "outputs/01-severity/figures") }}
 <div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
 <ol>{% for q in p.questions %}<li>{{ q }}</li>{% endfor %}</ol>
 <p>Write your answers in your own words, using the numbers you printed.</p></div>
