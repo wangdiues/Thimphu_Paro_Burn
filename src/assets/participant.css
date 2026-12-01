@@ -49,6 +49,10 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
   background: linear-gradient(to top, rgb(12 18 16 / .88) 0%, rgb(12 18 16 / .55) 45%, rgb(12 18 16 / .15) 100%), url("participant/hero_fire.jpg") center 55% / cover no-repeat #2a2a26; }
 .hero h1 { color: #fff; margin: 0; text-shadow: 0 2px 14px rgb(0 0 0 / .45); }
 .hero .p-kicker { color: #ffb48a; }
+.getting h3 { font-size: 1.15rem; margin: 1.6rem 0 .4rem; }
+.getting ul { margin: 0; padding-left: 1.3rem; }
+.getting li { margin: .2rem 0; }
+.ready { margin: 2rem 0 0; padding: .8rem 1.1rem; border-left: 4px solid var(--teal); background: var(--panel); border-radius: 6px; font-weight: 700; }
 .getbox { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin: 1.8rem 0 1.2rem; padding: 1.1rem 1.2rem; background: var(--panel); border-radius: 8px; }
 .getbox p { margin: 0; color: var(--dim); font-size: .95rem; }
 .howto { color: var(--dim); }

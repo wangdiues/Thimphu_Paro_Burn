@@ -3,7 +3,7 @@ layout: participant-layout.njk
 title: "1. Setup"
 description: "Burn severity mapping workshop, Paro and Thimphu: download the project, install R and RStudio, background, the data and the rules for the group work."
 permalink: index.html
-toc: [["get", "Get the project"], ["setup", "Install the packages"], ["routine", "The routine blocks"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
+toc: [["get", "Getting started"], ["routine", "The routine blocks"], ["run", "Running code in RStudio"], ["timetable", "Timetable"], ["background", "Background"], ["data", "The data"], ["groupwork", "Group work"], ["reading", "Reading the outputs"], ["limits", "Limitations"], ["help", "Troubleshooting"], ["glossary", "Glossary"], ["references", "Key references"]]
 ---
 {%- import "pg/macros.njk" as m -%}
 {%- set rel = participant.release -%}
@@ -18,71 +18,41 @@ toc: [["get", "Get the project"], ["setup", "Install the packages"], ["routine",
 
 
 <section id="get" data-section="get">
-<h2>Get the project</h2>
-<p>Do this once, before the workshop, on the laptop you will bring. You need about 3 GB of free space on drive D and an internet connection for the downloads.</p>
-<h3>Set up R once</h3>
-<p>Install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a> (version 4.4; 4.3 to 4.5 also work) and then <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>, accepting the default options. R does the calculations; RStudio is the window you work in. Install R first: RStudio looks for it when it starts.</p>
-<ol class="steps">
-<li><h3>Download R</h3>
-<p>Open <a href="https://cran.r-project.org/bin/windows/base/">cran.r-project.org/bin/windows/base</a> and click <b>Download R-4.x.x for Windows</b>. The installer (<code>R-4.x.x-win.exe</code>, about 80 MB) is saved in your <b>Downloads</b> folder.</p>
-<p class="aside">If the page offers a version newer than 4.5, click <b>Previous releases</b> on the same page and choose <b>R 4.4.3</b>.</p></li>
-<li><h3>Install R</h3>
-<p>Double-click the installer in <b>Downloads</b> and click <b>Yes</b> when Windows asks whether to allow changes. Choose <b>English</b>, then click <b>Next</b> on every screen without changing anything, and <b>Finish</b> at the end.</p>
-<p class="aside">No administrator rights? The installer offers to install for your user only, in your Documents folder. Accept that; it works the same.</p></li>
-<li><h3>Download RStudio Desktop</h3>
-<p>Open <a href="https://posit.co/download/rstudio-desktop/">posit.co/download/rstudio-desktop</a>. Skip step 1 on that page (R is already installed) and click <b>Download RStudio Desktop for Windows</b> under step 2. The installer (<code>RStudio-….exe</code>, about 270 MB) is saved in <b>Downloads</b>.</p></li>
-<li><h3>Install RStudio</h3>
-<p>Double-click the installer, click <b>Yes</b> to allow changes, then <b>Next</b>, <b>Next</b>, <b>Install</b> and <b>Finish</b>, keeping the default options.</p></li>
-<li><h3>Check that RStudio finds R</h3>
-<p>Open <b>RStudio</b> from the Start menu (not the plain "R" icon). The <b>Console</b> pane (bottom left) starts with a line like:</p>
-<pre class="tree">R version 4.4.3 (2025-02-28 ucrt) -- "Trophy Case"</pre>
-<p>If RStudio says it cannot find R, close it, restart the laptop and open RStudio again. If it shows a version older than 4.3, install R again from step 1.</p></li>
-</ol>
-<h3>Download and open the project</h3>
-<ol class="steps">
-<li><h3>Create the folder</h3>
-<p>Open <b>File Explorer</b>, click <b>This PC</b>, open drive <b>D:</b>, then right-click an empty space and choose <b>New → Folder</b>. Name it exactly:</p>
-<p class="path">D:\forest_fire_thimphu_paro</p>
-<p class="aside">No D: drive? Use <code>C:\forest_fire_thimphu_paro</code> instead. The scripts do not depend on the drive letter or folder name, only on keeping the files together.</p></li>
-<li><h3>Download the ZIP</h3>
-<p>Click <a href="{{ rel.direct }}">{{ rel.file }}</a> to download the ZIP. The file is about 1 GB, so the download takes a few minutes. It is saved in your <b>Downloads</b> folder.</p></li>
-<li><h3>Extract the whole ZIP into the new folder</h3>
-<p>In <b>Downloads</b>, right-click the ZIP and choose <b>Extract All…</b>. Windows suggests a folder inside Downloads: replace it with the folder from step 1 and click <b>Extract</b>.</p>
-<div class="dialog" role="img" aria-label="Extract All dialog with the destination set to D:\forest_fire_thimphu_paro">
-<p class="dialog-title">Extract Compressed (Zipped) Folders</p>
-<p>Files will be extracted to this folder:</p>
-<p class="dialog-field">D:\forest_fire_thimphu_paro</p>
-<p class="dialog-check">☑ Show extracted files when complete</p>
+<h2>Getting started with the workshop</h2>
+<p>Complete these steps before attending the workshop.</p>
+<div class="getting">
+<h3>Step 1. Install R and RStudio</h3>
+<ul>
+<li>Download and install <a href="https://cran.r-project.org/bin/windows/base/">R for Windows</a>.</li>
+<li>Download and install <a href="https://posit.co/download/rstudio-desktop/">RStudio Desktop</a>.</li>
+<li>Install R first, followed by RStudio.</li>
+</ul>
+<h3>Step 2. Download the workshop project</h3>
+<ul>
+<li>Download <a href="{{ rel.direct }}">{{ rel.file }}</a>.</li>
+<li>Create a folder named <code>forest_fire_thimphu_paro</code> in drive D: (or C:).</li>
+<li>Extract the entire ZIP file into this folder.</li>
+</ul>
+<h3>Step 3. Open the project</h3>
+<ul>
+<li>Open the extracted folder.</li>
+<li>Double-click <code>forest_fire_thimphu_paro.Rproj</code>.</li>
+<li>RStudio will open with the workshop project.</li>
+</ul>
+<h3>Step 4. Install packages</h3>
+<ul>
+<li>Open <code>r_studio_run/00_install_packages.R</code>.</li>
+<li>Click <b>Source</b>.</li>
+<li>Wait until the installation finishes.</li>
+</ul>
+<h3>Step 5. Check the project</h3>
+<ul>
+<li>Open <code>r_studio_run/00_check_project.R</code>.</li>
+<li>Click <b>Source</b>.</li>
+<li>Confirm that the project is ready.</li>
+</ul>
+<p class="ready">Ready for the practical sessions</p>
 </div>
-<p>Do not open the files from inside the ZIP: R cannot read them there.</p></li>
-<li><h3>Open the project in RStudio</h3>
-<p>In <code>D:\forest_fire_thimphu_paro</code>, double-click <b>forest_fire_thimphu_paro.Rproj</b>. RStudio opens with the project's name in the top-right corner. Every script finds its files from here.</p>
-<div class="check">
-<p class="check-h">Check yourself</p>
-<p>The <b>Files</b> pane in RStudio (bottom right) should list these folders and files directly, not one more folder level down:</p>
-<pre class="tree">D:\forest_fire_thimphu_paro\
-  forest_fire_thimphu_paro.Rproj   open this
-  START_HERE.txt     the four steps
-  GUIDE.html         this guide, offline (opens guide)
-  r_studio_run\      scripts you run
-  data\  outputs\    data and results
-  group_work\        group work files
-  config\ R\ scripts\ docs\
-  powershell\        alternative only</pre>
-<p>If you see a single folder named <code>forest_fire_thimphu_paro</code> instead, the ZIP was extracted one level too deep. Open that folder and double-click the <code>.Rproj</code> inside it. That works too.</p>
-</div></li>
-</ol>
-</section>
-
-<section id="setup" data-section="setup">
-<h2>Install the packages</h2>
-<p>In RStudio, with the project open, use the <b>Files</b> pane to open <code>r_studio_run</code> and run these two scripts once. Open each one and click <b>Source</b> (top right of the editor).</p>
-<h3><code>00_install_packages.R</code>: install the packages</h3>
-<p>It installs the 17 R packages the scripts use, as ready-made Windows binaries (no Rtools needed), and compares your versions with those used to make the reference results. It needs internet and takes 5–15 minutes the first time. Different versions are normal; install again only if a package is listed as <code>MISSING</code>.</p>
-{% for b in participant.install.blocks %}{{ m.block(b, "install", "setup", loop.index, loop.length, "00_install_packages.R") }}{% endfor %}
-<h3><code>00_check_project.R</code>: check the project</h3>
-<p>It finds the project folder, checks path length and free space, and confirms that the key files are present. It should end with <code>Ready for practical 01.</code></p>
-{% for b in participant.check.blocks %}{{ m.block(b, "check", "setup", loop.index, loop.length, "00_check_project.R") }}{% endfor %}
 </section>
 
 <section id="routine" data-section="routine">
