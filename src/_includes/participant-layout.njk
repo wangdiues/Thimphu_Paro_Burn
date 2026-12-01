@@ -39,8 +39,8 @@
 <span class="ticks">{% for b in (p.concept.blocks if not p.outline else []) %}<a href="#{{ p.concept.anchor }}-b{{ b.number }}{% if not p.outline %}-run{% endif %}" class="tick c" data-tick="{{ p.concept.anchor }}-b{{ b.number }}" title="{% if p.recovery or p.outline %}Part A{% else %}Step 1{% endif %}, block {{ b.number }}: {{ b.title }}"><span class="sr">{% if p.recovery or p.outline %}Part A{% else %}Step 1{% endif %}, block {{ b.number }}: {{ b.title }}</span></a>{% endfor %}</span>
 <span class="ticks">{% for b in p.blocks %}{% if not (p.outline and b.number == "11") %}<a href="#{{ p.anchor }}-b{{ b.number }}{% if not p.outline %}-run{% endif %}" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="{% if p.recovery %}Recovery{% elif p.outline %}Part B{% else %}Step 2{% endif %}, block {{ b.number }}: {{ b.title }}"><span class="sr">{% if p.recovery %}Recovery{% elif p.outline %}Part B{% else %}Step 2{% endif %}, block {{ b.number }}: {{ b.title }}</span></a>{% endif %}{% endfor %}</span></li>
 <li><a href="#{{ p.anchor }}-generate" data-rail="{{ p.anchor }}-generate">{% if p.recovery %}04{% else %}4{% endif %} Generate</a></li>
-{% if not p.outline %}<li><a href="#{{ p.anchor }}-verify" data-rail="{{ p.anchor }}-verify">{% if p.recovery %}05{% else %}5{% endif %} Verify</a></li>{% endif %}
-<li><a href="#{{ p.anchor }}-interpret" data-rail="{{ p.anchor }}-interpret">{% if p.outline %}5{% else %}{% if p.recovery %}06{% else %}6{% endif %}{% endif %} Interpret</a></li>
+{% if not (p.outline or p.recovery) %}<li><a href="#{{ p.anchor }}-verify" data-rail="{{ p.anchor }}-verify">5 Verify</a></li>{% endif %}
+<li><a href="#{{ p.anchor }}-interpret" data-rail="{{ p.anchor }}-interpret">{% if p.recovery %}05{% elif p.outline %}5{% else %}6{% endif %} Interpret</a></li>
 {%- if loop.last %}
 <li><a href="#wrap-up" data-rail="wrap-up">Wrap-up</a></li>
 {%- endif %}
