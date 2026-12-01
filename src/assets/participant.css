@@ -521,3 +521,108 @@ table.params code { background: none; padding: 0; }
 .rtable caption { caption-side: top; text-align: left; font-weight: 700; font-size: .92rem; padding: 0 0 .4rem; }
 .rtable caption .src { display: block; font: 400 .78rem var(--mono); color: var(--dim); margin-top: .15rem; }
 .rtable td { font-variant-numeric: tabular-nums; }
+
+/* ---- Severity page: smoke-over-the-slope glass (pg/severity.njk). Scoped with :has(.sev-hero) so no other page changes. ---- */
+.doc:has(.sev-hero) {
+  --glass: color-mix(in srgb, var(--paper) 64%, transparent);
+  --glass-strong: color-mix(in srgb, var(--paper) 80%, transparent);
+  --glass-edge: rgb(255 255 255 / .6);
+  --glass-shade: 0 1px 0 rgb(255 255 255 / .5) inset, 0 18px 40px -28px rgb(40 30 20 / .55);
+  --glass-blur: blur(14px) saturate(150%);
+  --ember: #c4622d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .doc:has(.sev-hero) {
+    --glass: color-mix(in srgb, var(--panel) 58%, transparent);
+    --glass-strong: color-mix(in srgb, var(--panel) 78%, transparent);
+    --glass-edge: rgb(255 255 255 / .09);
+    --glass-shade: 0 1px 0 rgb(255 255 255 / .06) inset, 0 18px 40px -26px rgb(0 0 0 / .9);
+  }
+}
+:root[data-theme="dark"] .doc:has(.sev-hero) {
+  --glass: color-mix(in srgb, var(--panel) 58%, transparent);
+  --glass-strong: color-mix(in srgb, var(--panel) 78%, transparent);
+  --glass-edge: rgb(255 255 255 / .09);
+  --glass-shade: 0 1px 0 rgb(255 255 255 / .06) inset, 0 18px 40px -26px rgb(0 0 0 / .9);
+}
+/* The landscape behind the glass: ember drifting into smoke, settling into forest. Fixed, so it stays while the page scrolls. */
+.doc:has(.sev-hero)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 8% -10%, color-mix(in srgb, var(--ember) 22%, transparent), transparent 70%),
+    radial-gradient(50rem 36rem at 95% 35%, color-mix(in srgb, #8a8f8c 18%, transparent), transparent 70%),
+    radial-gradient(70rem 46rem at 30% 115%, color-mix(in srgb, var(--teal) 20%, transparent), transparent 70%);
+}
+/* One glass recipe, three weights: the hero plate (strongest), the structure (stage strip, stage heads), the content cards. */
+.sev-plate, .doc:has(.sev-hero) :is(.stage-map a, .stage-head, .blk, .rtable, .fig, .recap-box, .think, .assume, .note, .sev-outcomes, .script-bar, .full) {
+  background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shade);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+}
+
+/* Hero: the photo is the landscape; the title sits on frosted glass in front of the smoke. */
+.sev-hero { padding-top: 0; }
+.sev-cover {
+  position: relative; display: flex; align-items: flex-end; min-height: clamp(22rem, 52vw, 32rem); padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 22px; overflow: hidden; background: #2a2622 url("participant/hero_severity.jpg") center 40% / cover no-repeat;
+  box-shadow: 0 30px 60px -40px rgb(40 20 10 / .8);
+}
+.sev-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(14 18 16 / .55), transparent 55%); pointer-events: none; }
+.sev-plate { position: relative; z-index: 1; max-width: 38rem; padding: 1.3rem 1.5rem 1.2rem; border-radius: 16px; background: var(--glass-strong); }
+.sev-plate h1 { margin: .1rem 0 .55rem; max-width: none; }
+.sev-plate .lead { margin: 0; font-size: 1.08rem; color: var(--ink); }
+.sev-plate .p-kicker { color: var(--rust); }
+.sev-outcomes { position: relative; z-index: 2; margin: -2.2rem clamp(.8rem, 4vw, 2.4rem) 0 auto; max-width: 30rem; padding: 1rem 1.3rem .6rem; border-radius: 14px; border-top: 3px solid var(--ember); }
+.sev-outcomes .lbl { margin: 0 0 .3rem; font-weight: 700; color: var(--rust); }
+.sev-outcomes ol { margin: 0 0 .4rem; padding-left: 1.2rem; }
+.sev-outcomes li { margin-bottom: .35rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .sev-plate { animation: sev-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes sev-rise { from { opacity: 0; transform: translateY(14px); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+}
+@media (max-width: 40rem) {
+  .sev-cover { border-radius: 16px; min-height: 26rem; }
+  .sev-outcomes { margin: 1rem 0 0; max-width: none; }
+}
+
+/* Structure: the stage strip and stage heads read as layers over the landscape. */
+.doc:has(.sev-hero) .stage-map { margin-top: 1.4rem; }
+.doc:has(.sev-hero) .stage-map a { border-radius: 12px; }
+.doc:has(.sev-hero) .stage-map a:hover { border-color: var(--ember); }
+.doc:has(.sev-hero) .stage-head { padding: 1rem 1.2rem; border-radius: 18px; margin-bottom: 1.4rem; }
+.doc:has(.sev-hero) .stage-head p { margin-bottom: 0; }
+
+/* Content cards: blocks, tables and figures float on the glass, code and pictures stay solid for legibility. */
+.doc:has(.sev-hero) .blk { padding: 1.3rem 1.3rem 1.2rem 3.8rem; margin: 1rem 0; border-radius: 14px; }
+.doc:has(.sev-hero) .blk-num { left: 1.1rem; top: 1.3rem; }
+.doc:has(.sev-hero) .blk.is-extra { border-left: 4px solid var(--ember); }
+.doc:has(.sev-hero) .rtable { padding: .9rem 1rem .4rem; border-radius: 10px; }
+.doc:has(.sev-hero) .rtable table { background: transparent; }
+.doc:has(.sev-hero) .fig { padding: .8rem; border-radius: 12px; }
+.doc:has(.sev-hero) .fig img { border-radius: 6px; }
+.doc:has(.sev-hero) :is(.recap-box, .think, .assume, .note, .script-bar, .full) { border-radius: 12px; }
+.doc:has(.sev-hero) .recap-box, .doc:has(.sev-hero) .think { padding: 1.1rem 1.4rem; }
+.doc:has(.sev-hero) .script-bar { padding: 1rem 1.2rem; border-top: 1px solid var(--glass-edge); }
+.doc:has(.sev-hero) .step-h { border-top: 0; color: var(--ember); }
+:root[data-theme="dark"] .doc:has(.sev-hero) .step-h { color: var(--rust); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .doc:has(.sev-hero) .step-h { color: var(--rust); } }
+
+/* No blur available, or the reader asked for less transparency: solid panels instead. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .doc:has(.sev-hero) { --glass: var(--panel); --glass-strong: var(--paper); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .doc:has(.sev-hero) { --glass: var(--panel); --glass-strong: var(--paper); }
+  .doc:has(.sev-hero)::before { display: none; }
+}
+@media print {
+  .doc:has(.sev-hero)::before { display: none; }
+  .sev-plate, .doc:has(.sev-hero) :is(.stage-map a, .stage-head, .blk, .rtable, .fig, .recap-box, .think, .assume, .note, .sev-outcomes, .script-bar, .full) { background: none; box-shadow: none; backdrop-filter: none; }
+  .sev-cover { min-height: 0; background: none; }
+}
+@media (max-width: 40rem) {
+  .doc:has(.sev-hero) .blk { padding: 1.1rem .8rem 1rem 2.5rem; }
+  .doc:has(.sev-hero) .blk-num { left: .6rem; }
+}
+.doc:has(.sev-hero) .explain code { overflow-wrap: anywhere; }
+/* A figure inside a block already sits on glass: no second pane. */
+.doc:has(.sev-hero) .blk .fig { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
