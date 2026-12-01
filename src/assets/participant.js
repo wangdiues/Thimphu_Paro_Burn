@@ -179,9 +179,11 @@
         if (n < list.length) full = false;
       }
       const qcell = row.querySelector("[data-quiz-ids]");
-      const qs = ids(qcell, "data-quiz-ids");
-      const answered = qs.filter((id) => id in answers);
-      qcell.textContent = answered.length ? `${answered.filter((id) => answers[id]).length} right of ${answered.length} answered` : `0 of ${qs.length} answered`;
+      if (qcell) {
+        const qs = ids(qcell, "data-quiz-ids");
+        const answered = qs.filter((id) => id in answers);
+        qcell.textContent = answered.length ? `${answered.filter((id) => answers[id]).length} right of ${answered.length} answered` : `0 of ${qs.length} answered`;
+      }
       if (full) completed.push(row.querySelector(".row-name").textContent + ": " + row.querySelector("small").textContent);
     }
     const summary = document.querySelector("[data-progress-summary]");

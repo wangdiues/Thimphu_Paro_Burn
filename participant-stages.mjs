@@ -169,51 +169,6 @@ export const stages = {
       "The detection rate of 42% is conditional on fires that entered the DoFPS record with usable coordinates, which may favour accessible fires.",
     ],
   },
-  p2: {
-    verifyConcept: "07",
-    assumptions: [
-      "Patch and ring share each year's weather and imaging, so the patch-minus-ring difference isolates what is special about the burned patch.",
-      "The year before the fire (t = −1) is a fair baseline for each fire; values are expressed relative to it.",
-      "One annual Landsat composite represents each year's surface condition.",
-      "Fires differ in their baseline but share one average trajectory: a random intercept for each fire.",
-    ],
-    parameters: [
-      ["Years before the fire", "2", "t = −2 and −1, the baseline"],
-      ["Years after the fire", "up to 8 searched; data reach t = 6", "annual full-year Landsat composites"],
-      ["Minimum fires per year", "5", "the model stops at t = 4 (6 fires); t = 5 and 6 have 2 and 1"],
-      ["Reference ring", "2,000–5,000 m", "unburned comparison around each patch"],
-      ["Model", "relative NBR ~ year + (1 | fire)", "mixed-effects model: year fixed, fire random"],
-      ["Confidence level", "95%", "intervals of the adjusted means"],
-      ["Multiple tests", "Holm correction", "each post-fire year tested against the pre-fire baseline"],
-    ],
-    functions: [
-      ["openxlsx::read.xlsx(), jsonlite::read_json()", "openxlsx, jsonlite", "read the trajectory table and the model summary"],
-      ["sf::st_buffer(), sf::st_difference(), sf::st_union()", "sf", "build the unburned ring around the burned patch (Step 1)"],
-      ["terra::rast(), terra::mask(), terra::global()", "terra", "the mean NBR of patch and ring in each year (Step 1)"],
-      ["aggregate(), table(), match()", "base R", "averages by year, fires per year, and year-by-year comparison"],
-      ["lme4::lmer(), emmeans::emmeans()", "lme4, emmeans (scripts/03)", "fit the mixed model and give the adjusted mean for each year"],
-      ["plot(), segments(), abline()", "base R", "the trajectory with its intervals and the zero line"],
-      ["openxlsx::write.xlsx(), write.csv(), grDevices::png()", "openxlsx, base R", "save the workbook, table and figure"],
-    ],
-    files: [
-      ["teaching_outputs/concepts/*.png", "PNG", "the Step 1 pictures: one fire's trajectory by hand, and simple averages versus the model"],
-      ["teaching_outputs/02-recovery.csv", "CSV", "adjusted relative NBR by year with 95% intervals"],
-      ["teaching_outputs/02-recovery.xlsx", "Excel", "sheets model_estimates and followup_by_year"],
-      ["teaching_outputs/02-recovery.png", "PNG", "your trajectory plot"],
-      ["teaching_outputs/02-recovery_verify.csv", "CSV", "your checks against the reference results (Block 11)"],
-    ],
-    implications: [
-      "Burned patches stay spectrally darker than their surroundings for at least four years, so post-fire checks should continue for several years, not one season.",
-      "A returning NBR is not proof of recovery: confirm regeneration, understorey and soil condition in the field before an area is declared recovered.",
-      "Late years rest on few fires; keep following recent fires so that the trend beyond year 2 rests on more than a handful of cases.",
-    ],
-    limitations: [
-      "Late-year baseline contamination and unresolved temporal covariance limit what the saved trajectory model can show.",
-      "NBR alone cannot separate canopy mortality, understorey change, exposed soil or moisture; ecological recovery is not inferred.",
-      "Only 6 fires have four years of follow-up; later estimates are less certain.",
-      "Annual composites smooth out seasonal change and the exact timing of regrowth.",
-    ],
-  },
   p3: {
     verifyConcept: null,
     assumptions: [
@@ -324,19 +279,6 @@ export const newBlocks = {
         ["reference <- list(mapped_area_ha = 153.24, ...)", "The published values: the training fire's mapped area and its three classes in hectares, and the detection rate of all 91 pairs in per cent."],
         rbindNote(5), allMatch] },
   },
-  p2: {
-    "10": { concept: "The follow-up count is processed data you make yourself from the trajectory table: for each year since fire, how many fires still have an observation. Fewer fires mean a less certain estimate for that year, which shows as a wider interval.",
-      lines: [
-        ["followup <- as.data.frame(table(t = trajectory$t), responseName = \"incidents\")", "table() counts the rows of each year since fire; as.data.frame() turns the counts into a table with columns t and incidents."],
-        ["followup$t <- as.integer(as.character(followup$t))", "table() stores the years as text labels; this turns them back into whole numbers."],
-        xlsxNote("model_estimates and followup_by_year"), figNote,
-      ] },
-    "11": { concept: "Your estimates were read from the model summary (results_recovery.json); the reference is a separate workbook the analysis wrote (03_emm_trajectory.xlsx). Your follow-up counts come from the trajectory table and are checked against 07_followup_by_year.xlsx. Estimates agree when they match to the third decimal.",
-      lines: [checkFn,
-        ["reference_emm <- openxlsx::read.xlsx(...)", "Reads the reference model estimates written by the full analysis."],
-        ["match(results$t, reference_emm$t)", "For each of your years, finds the row of the same year in the reference table, so values are compared year by year."],
-        rbindNote(16), allMatch] },
-  },
   p3: {
     "10": { concept: "A field plan is useful only if it can go to the field. Besides the tables, you save all 300 planned points as a GeoPackage, a single-file map layer that QGIS and most field apps open, with each point's id, sample, class and walking time.",
       lines: [
@@ -375,10 +317,6 @@ export const newOutputs = {
   p1: {
     "10": "The training fire has 3,831 changed pixels: 36 low (1.44 ha), 861 moderate (34.44 ha) and 2,934 high (117.36 ha), 153.24 ha in all; 19,248 pixels show no detected change. Four files are written to teaching_outputs/: the CSV, the Excel workbook with two sheets, the GeoTIFF map and the PNG figure.",
     "11": "All five checks match: your pixel-count areas equal the published areas of DOFPS_2025_ID317 (Sentinel-2), and 38 of 91 pairs detected gives 41.8%, the published detection rate. The check table is saved as 01-severity_verify.csv.",
-  },
-  p2: {
-    "10": "21 fires have data in the two years before the fire, 20 at t = 0, then 14, 10, 8 and 6 at t = 1–4, and 2 and 1 at t = 5 and 6. Three files are written: the CSV of estimates, the Excel workbook with both tables and the PNG plot.",
-    "11": "All 16 checks match: the seven adjusted values (0.018 at t = −2, −0.145 at t = 0, −0.085 at t = 4) and the nine follow-up counts agree with the reference workbooks. The check table is saved as 02-recovery_verify.csv.",
   },
   p3: {
     "10": "Each of the four classes has 25 calibration plots (sample A) and 50 accuracy points (sample B). Four files are written: the CSV of design weights, the Excel workbook, the GeoPackage with all 300 points and the PNG chart.",

@@ -70,8 +70,10 @@ PAGES.slice(1).forEach((page, i) => {
   }
   for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => page !== "severity.html" || x !== "verify"))
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
-  for (const id of [...(page === "severity.html" ? [] : [`practical-${n}-concepts`]), `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-recap`, ...(page === "severity.html" ? [] : [`practical-${n}-check`, `practical-${n}-group`])])
-    if (!content.includes(`id="${id}"`)) throw new Error(`Missing ${id} on ${page}`);
+  const sections = [...(page === "severity.html" ? [] : ["concepts"]), "step2", "think", "recap"];
+  if (page !== "recovery.html" && page !== "severity.html") sections.push("check", "group");
+  for (const section of sections)
+    if (!content.includes(`id="practical-${n}-${section}"`)) throw new Error(`Missing practical-${n}-${section} on ${page}`);
   // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
   for (const [file, pid] of [[practical, `practical-${n}`], ...(page === "severity.html" ? [] : [[concept, `practical-${n}-concepts`]])]) {
     const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
@@ -79,6 +81,13 @@ PAGES.slice(1).forEach((page, i) => {
       if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
       for (const nn of numbers.filter((x) => file !== practical || x !== "11"))   // Block 11 (Verify) is not shown
         if (content.split(`id="${pid}-b${nn}"`).length !== 2) throw new Error(`Block ${pid}-b${nn} must appear exactly once on ${page}`);
+      continue;
+    }
+    if (page === "recovery.html") {
+      for (const nn of numbers) {
+        const id = `${pid}-b${nn}-run`;
+        if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
+      }
       continue;
     }
     if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
@@ -95,15 +104,28 @@ PAGES.slice(1).forEach((page, i) => {
     if (blocks !== (content.split("data-copy-text=").length - 1)) throw new Error("Every block on severity.html needs its copy button");
     if (content.includes("Rebuild skipped") || content.includes("rebuild &lt;- FALSE"))
       throw new Error("Severity must run the full analysis from the raw inputs");
+  } else if (page === "recovery.html") {
+    const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
+    const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
+      "GENERATE — Produce your outputs", "VERIFY — Check your results", "INTERPRET — Understand the findings"];
+    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the six ordered stage headings");
+    const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);
+    if (blocks.length !== 19 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
+      "Run the code", "Expected output", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
+      throw new Error("Recovery needs a single complete exercise for each block");
+    if (content.includes("rebuild &lt;- FALSE") || content.includes("Rebuild skipped"))
+      throw new Error("Recovery must always rebuild the full analysis");
   } else {
-  const learn = (content.match(/<article class="blk learn/g) || []).length;
-  const run = (content.match(/<article class="blk run"/g) || []).length;
-  if (learn !== run || (content.split("data-copy-text=").length - 1) !== learn) throw new Error(`Every block on ${page} needs its explanation, copy button and run`);
-  for (const stageText of ["Block 10: Generate your own outputs", "Block 11: Verify against the reference results"])
-    if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
+    const learn = (content.match(/<article class="blk learn/g) || []).length;
+    const run = (content.match(/<article class="blk run"/g) || []).length;
+    if (learn !== run || (content.split("data-copy-text=").length - 1) !== learn) throw new Error(`Every block on ${page} needs its explanation, copy button and run`);
+    for (const stageText of ["Block 10: Generate your own outputs", "Block 11: Verify against the reference results"])
+      if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
   }
   const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
-  if (page !== "severity.html" && items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"')))
+  if (page === "recovery.html" && (items.length || content.includes('id="practical-2-group"')))
+    throw new Error("Recovery should end with interpretation questions");
+  if (page !== "severity.html" && page !== "recovery.html" && (items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"'))))
     throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);
   if (!content.includes('class="p-hero"') && !content.includes('class="sev-cover"')) throw new Error(`Missing opening figure on ${page}`);
 });

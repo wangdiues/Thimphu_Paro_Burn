@@ -8,9 +8,9 @@ import { conceptSections, onlyHere } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
 import { stages, newBlocks, newOutputs } from "./participant-stages.mjs";
 
-const HEADER = /^# (What this does|Why|What you should see): (.*)$/;
+const HEADER = /^# (What this does|Why|What you should see|Check your work): (.*)$/;
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const KEYS = { "What this does": "what", "Why": "why", "What you should see": "see" };
+const KEYS = { "What this does": "what", "Why": "why", "What you should see": "see", "Check your work": "check" };
 
 export function participantConfig(config, read) {
   const outputs = JSON.parse(read("./participant-data/block_outputs.json"));
@@ -24,7 +24,7 @@ export function participantConfig(config, read) {
     const blocks = starts.map((start, k) => {
       const body = lines.slice(start, k + 1 < starts.length ? starts[k + 1] : lines.length);
       const [, number, rawTitle] = /^# Block (\d{2}): (.+) ----$/.exec(body[0]);
-      const notes = { what: [], why: [], see: [] };
+      const notes = { what: [], why: [], see: [], check: [] };
       let key = null;
       let i = 1;
       for (; i < body.length; i++) {
@@ -42,7 +42,7 @@ export function participantConfig(config, read) {
         title: rawTitle.replace(/^\(Optional\) /, ""),
         optional: rawTitle.startsWith("(Optional)"),
         group: /^Group \d/.test(rawTitle),
-        what: cap(notes.what.join(" ")), why: cap(notes.why.join(" ")), see: cap(notes.see.join(" ")),
+        what: cap(notes.what.join(" ")), why: cap(notes.why.join(" ")), see: cap(notes.see.join(" ")), check: cap(notes.check.join(" ")),
         code: body.slice(i).join("\n").replace(/\s+$/, ""),
         console: output.trim() ? output.replace(/\s+$/, "") : null,
       };
@@ -152,17 +152,21 @@ export function participantConfig(config, read) {
       const script = parseScript(p.file);
       if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
-      const blocks = finish(withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
+      const recovery = p.id === "p2";
+      const blocks = finish(recovery ? script.blocks : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
-      const conceptBlocks = finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
+      const conceptBlocks = finish(recovery ? cscript.blocks : withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
+      if (recovery && [...conceptBlocks, ...blocks].some((block) => !block.check)) {
+        throw new Error("Every Recovery block needs a Check your work note");
+      }
       const fig = ([img, key]) => ({ img, caption: caption(key), source: `outputs/${key.split("/")[0]}/figures` });
       const learn = learning[p.id];
-      if (!learn?.outcomes?.length || !learn?.recap?.length || !learn?.quiz?.length) throw new Error(`No outcomes, quiz or recap for ${p.id}`);
-      learn.quiz.forEach((item, k) => {
+      if (!learn?.outcomes?.length || !learn?.recap?.length || (!recovery && !learn?.quiz?.length)) throw new Error(`No outcomes, quiz or recap for ${p.id}`);
+      const quiz = (learn.quiz ?? []).map((item, k) => {
         if (item.options.filter((o) => o.ok).length !== 1 || !item.why) throw new Error(`Quiz ${p.id} item ${k + 1} needs exactly one correct option and a reason`);
+        return { ...item, id: `${anchor}-q${k + 1}` };
       });
-      const quiz = learn.quiz.map((item, k) => ({ ...item, id: `${anchor}-q${k + 1}` }));
       const site = PAGES[p.id];
       const conceptHtml = site.sections.map((k) => {
         if (!sections[k]) throw new Error(`No concept section ${k} for ${p.id}`);
@@ -170,8 +174,13 @@ export function participantConfig(config, read) {
       }).join("\n");
       const outline = stages[p.id]?.outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
-        ...p, ...script, blocks, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
-        concepts: conceptHtml, group: groups.find((g) => g.practical === p.id),
+        ...p, ...script, blocks, recovery, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        concepts: conceptHtml,
+        ...(recovery ? {
+          recoveryHolm: sections["3-8"].html.replace(/<h3[^>]*>.*?<\/h3>/, ""),
+          recoveryAnnual: sections["4-3"].html.replace(/<h3[^>]*>.*?<\/h3>/, ""),
+        } : {}),
+        group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz: stages[p.id]?.outline ? [] : quiz,   // Severity has no quiz
         stage: stages[p.id],
         concept: { ...c, ...cscript, blocks: conceptBlocks, anchor: `${anchor}-concepts` },

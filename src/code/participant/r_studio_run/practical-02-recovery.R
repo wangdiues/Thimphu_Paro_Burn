@@ -1,172 +1,125 @@
-# Practical 02 | Read the spectral signal in the years after fire | results in outputs/02-recovery
-# Open forest_fire_thimphu_paro.Rproj first. Then run this script one block at a time:
-# put the cursor in a block and press Ctrl+Enter line by line, or select the block and press Ctrl+Enter.
-# Read the "What you should see" line of each block and check your Console before moving on.
+# Practical 02 | Parts B and C, Generate and Verify.
+# Run concepts-02-trajectory.R (Part A) first in the same project session.
+# For a standalone full analysis, run scripts/03_post_fire_recovery.R from the project root.
 
-# Block 01: Check the packages ----
-# What this does: checks that R can load every package this practical uses.
-# Why: a missing package stops the script half-way; it is better to find out now.
-# What you should see: "Packages are ready." If not, run r_studio_run/00_install_packages.R once.
-packages <- c("jsonlite", "openxlsx", "terra", "sf", "ggplot2", "patchwork", "lme4", "emmeans",
-  "exactextractr", "ragg", "png", "systemfonts")
-ready <- vapply(packages, requireNamespace, logical(1), quietly = TRUE)
-if (!all(ready)) {
-  stop("Install the missing packages first: install.packages(c(\"",
-    paste(packages[!ready], collapse = "\", \""), "\"))", call. = FALSE)
-}
-message("Packages are ready.")
+# Block 01: Check the inputs for all fires ----
+# What this does: checks the annual imagery and the two Practical 01 layers.
+# Why: the full analysis needs the reported points and mapped patches for every eligible incident.
+# What you should see: The number of annual composites and the GeoPackage path.
+# Check your work: Complete full Practical 01 if the GeoPackage is missing or came from a demonstration run.
+if (!exists("individual_plot")) stop("Run all blocks of r_studio_run/concepts-02-trajectory.R first.", call. = FALSE)
+inputs <- recovery_inputs()
+message(length(inputs$annual), " annual rasters and ", inputs$gpkg)
 
-# Block 02: Find the project folder ----
-# What this does: finds the extracted project folder (the folder that holds forest_fire_thimphu_paro.Rproj).
-# Why: every file path below starts from this folder, so the script works on any laptop and any drive.
-# What you should see: "Project folder: D:/forest_fire_thimphu_paro" (or wherever you extracted the ZIP).
-is_project <- function(folder) {
-  settings <- file.path(folder, "config", "settings.json")
-  length(folder) == 1L && !is.na(folder) && nzchar(folder) && file.exists(settings) &&
-    identical(jsonlite::read_json(settings)$package, "thimphu_paro_burn_severity")
-}
-candidates <- c(getwd(), dirname(getwd()))
-if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
-  candidates <- c(rstudioapi::getActiveProject(), candidates)
-}
-script_path <- c(unlist(lapply(sys.frames(), function(frame) frame$ofile)),
-  sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)))
-if (length(script_path)) {
-  candidates <- c(dirname(dirname(normalizePath(script_path[1], mustWork = FALSE))), candidates)
-}
-found <- Filter(is_project, unique(candidates))
-if (!length(found)) {
-  stop("Project folder not found. In RStudio choose File > Open Project, open ",
-    "forest_fire_thimphu_paro.Rproj, then run this block again.", call. = FALSE)
-}
-project_folder <- normalizePath(found[[1]], winslash = "/")
-message("Project folder: ", project_folder)
+# Block 02: Run the complete recovery analysis ----
+# What this does: runs script 03 from imagery and Practical 01 geometry in a separate R environment.
+# Why: the trajectories, model fits and statistical outputs must come from this run.
+# What you should see: Progress, followed by the model estimates and Holm-adjusted tests.
+# Check your work: Wait for "Full recovery analysis complete." Record any model warnings.
+analysis <- new.env()
+source("scripts/03_post_fire_recovery.R", local = analysis)
+message("Full recovery analysis complete.")
 
-# Block 03: (Optional) Repeat the full trajectory analysis ----
-# What this does: re-runs scripts/03_post_fire_recovery.R, which rebuilds outputs/02-recovery.
-# Why: it proves the reference results can be reproduced. Under a minute; it reads the maps from practical 01.
-# What you should see: with rebuild <- FALSE, "Rebuild skipped". With TRUE, "Finished ... in x min".
-rebuild <- FALSE   # change to TRUE to repeat the full analysis
-if (identical(Sys.getenv("FIRE_REBUILD"), "1")) rebuild <- TRUE   # set by the PowerShell runner
-run_stage <- function(script) {
-  old_dir <- setwd(project_folder)
-  old_tz <- Sys.getenv("TZ", unset = NA_character_)
-  old_terra <- terra::terraOptions(print = FALSE)[c("memfrac", "tempdir", "progress")]
-  on.exit({
-    do.call(terra::terraOptions, old_terra)
-    if (is.na(old_tz)) Sys.unsetenv("TZ") else Sys.setenv(TZ = old_tz)
-    setwd(old_dir)
-  }, add = TRUE)
-  started <- Sys.time()
-  message("Running ", script, " ...")
-  source(script, local = new.env(parent = globalenv()))
-  message(sprintf("Finished %s in %.1f min", script,
-    as.numeric(difftime(Sys.time(), started, units = "mins"))))
-  invisible(TRUE)
-}
-if (rebuild) run_stage("scripts/03_post_fire_recovery.R") else
-  message("Rebuild skipped: using the reference results already in the project.")
+# Block 03: Examine the multi-fire trajectories ----
+# What this does: inspects incident-year observations and counts the distinct fires contributing each year.
+# Why: available observations vary with incident date and imagery coverage.
+# What you should see: A sample of the incident-year table and an annual count table.
+# Check your work: Each incident-year pair is unique. Compare the counts at t = 0 and the latest years.
+trajectory <- analysis$D
+followup <- analysis$FU
+print(head(trajectory[c("event_id", "year", "t", "patch_nbr", "ring_nbr", "rel")]))
+print(followup, row.names = FALSE)
 
-# Block 04: Name the data files ----
-# What this does: builds the full path of every file this practical reads, starting from the project folder.
-# Why: relative paths keep the script independent of your computer.
-# What you should see: nothing printed; table_file and model_file appear in the Environment pane.
-# Year-by-year NBR of each mapped fire patch and of its unburned reference ring.
-table_file <- file.path(project_folder, "outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx")
-# Mixed-model estimates, confidence intervals and coverage counts.
-model_file <- file.path(project_folder, "data/derived/results_recovery.json")
-required_files <- c(table_file, model_file)
+# Block 04: Examine the mixed-effects model ----
+# What this does: shows the overall fit with year as a factor and a random intercept per incident.
+# Why: repeated observations from the same fire are statistically related.
+# What you should see: The fixed effects, variance components and model sample size.
+# Check your work: Find event_id under random effects and check whether the fit reports convergence or singularity warnings.
+model <- analysis$m1
+print(summary(model))
 
-# Block 05: Check the files ----
-# What this does: confirms that every file named in Block 04 exists.
-# Why: a clear "Missing" list is easier to fix than a read error later.
-# What you should see: "All required data files are available."
-missing_files <- required_files[!file.exists(required_files)]
-if (length(missing_files) > 0) {
-  stop("Missing data files:\n", paste(missing_files, collapse = "\n"), call. = FALSE)
-}
-message("All required data files are available.")
+# Block 05: Examine estimated marginal means and tests ----
+# What this does: retrieves the estimates and Holm contrasts produced with emmeans in script 03.
+# Why: the model gives an estimated mean and uncertainty for each supported year.
+# What you should see: Model estimates with confidence bounds and a separate table of tests against t = −1.
+# Check your work: Check that the reported year levels are supported by the counts from Block 03.
+estimates <- analysis$em1
+tests <- analysis$ct1
+print(estimates, row.names = FALSE)
+print(tests, row.names = FALSE)
 
-# Block 06: Import the data ----
-# What this does: reads the year-by-year table (Excel) and the model summary (JSON).
-# Why: the table holds one row per fire and year; the summary holds the fitted model.
-# What you should see: trajectory (103 obs. of 12 variables) and review in the Environment pane.
-trajectory <- openxlsx::read.xlsx(table_file)
-review <- jsonlite::read_json(model_file, simplifyVector = TRUE)
+# Block 06: Display the overall recovery trajectories ----
+# What this does: displays the full analysis figure.
+# Why: individual paths and the model interval show different aspects of the variation.
+# What you should see: Grey fire trajectories, a fitted mean with a 95% band, and open circles if the balanced fit is available.
+# Check your work: Find the zero line and the last year with a fitted mean. Some grey lines may extend farther.
+overall_plot <- analysis$p1
+if (interactive()) print(overall_plot)
 
-# Block 07: Examine the data ----
-# What this does: counts the rows for each year relative to the fire (t = 0 is the fire year)
-#                 and prints how many fires have each length of follow-up.
-# Why: later years rest on fewer fires, so their estimates are less certain.
-# What you should see: counts falling as t increases, and the follow-up table.
-print(table(trajectory$t))
-print(review$followup, row.names = FALSE)
+# Block 07: Compare the training fire with the full analysis ----
+# What this does: lines up the training fire's values for the years included in the multi-fire table.
+# Why: this checks consistency between the two runs and shows the effect of the reporting window.
+# What you should see: One row per shared calendar year and a difference close to zero.
+# Check your work: Account for extra years in Part A using the time window and valid-data rules from Learn.
+training_rows <- trajectory[trajectory$event_id == fire_id, c("year", "rel")]
+comparison <- merge(individual[c("year", "t", "rel")], training_rows, by = "year",
+  suffixes = c("_individual", "_full"))
+comparison$delta <- comparison$rel_individual - comparison$rel_full
+print(comparison, row.names = FALSE)
 
-# Block 08: Work through the result ----
-# What this does: extracts the model's adjusted relative NBR for each year since fire, with 95% CI.
-# Why: a negative value means the burned patch is still spectrally darker than its unburned ring.
-# What you should see: emmean about -0.145 at t = 0 (first post-fire composite), still about -0.085 at t = 4,
-#                      and confidence intervals that do not include zero after the fire.
-results <- review$emm[, c("t", "emmean", "lower.CL", "upper.CL")]
-results <- results[order(results$t), ]
-results[, -1] <- round(results[, -1], 3)
-print(results, row.names = FALSE)
-cat("Incidents in the model:", review$n_incidents, "\n")
+# Block 08: Compare simple averages with model estimates ----
+# What this does: places the arithmetic annual average beside the model estimate.
+# Why: an arithmetic mean simply averages the fires available in that year, and the mix can change.
+# What you should see: Year, number of fires, simple mean and model mean. Unsupported model years show NA.
+# Check your work: Compare a well-sampled year with a later one. Explain the role of the random intercept.
+simple <- aggregate(rel ~ t, trajectory, mean)
+names(simple)[2] <- "simple_mean"
+mean_comparison <- merge(followup, simple, by = "t")
+mean_comparison$model_mean <- estimates$emmean[match(mean_comparison$t, estimates$t)]
+print(mean_comparison, row.names = FALSE)
 
-# Block 09: Visualise the result ----
-# What this does: plots the estimate for each year with its confidence interval.
-# Why: the shape of the curve, not one number, tells the story of the years after fire.
-# What you should see: points joined by a line, vertical CI bars and a dashed zero line.
-draw_result <- function() {
-  plot(results$t, results$emmean, type = "b", xlab = "Years since fire",
-    ylab = "Adjusted relative NBR", ylim = range(results$lower.CL, results$upper.CL))
-  segments(results$t, results$lower.CL, results$t, results$upper.CL)
-  abline(h = 0, lty = 2)
-}
-if (interactive()) draw_result()
+# Block 09: Examine differences among fires ----
+# What this does: summarises the first post-fire change and length of follow-up for individual fires.
+# Why: the average trajectory can hide fires with different responses or incomplete records.
+# What you should see: Counts of initial response types and a table of incidents with different follow-up.
+# Check your work: Find a fire with a different initial response from the training example and compare its grey line.
+incident_summary <- analysis$INC
+print(table(incident_summary$initial_change_type))
+print(head(incident_summary[order(incident_summary$post_years_observed),
+  c("event_id", "change_year0", "change_latest", "post_years_observed")]))
 
 # Block 10: Generate your own outputs ----
-# What this does: counts how many fires were followed in each year since fire, then saves your tables
-#                 (CSV and an Excel workbook) and your figure (PNG) in teaching_outputs/.
-# Why: the follow-up count is your own processed data; it shows how many fires each year's estimate rests on.
-# What you should see: fires per year (21 two years before the fire, 6 in year 4, 1 in year 6), then three "Saved:" lines.
-answer_folder <- file.path(project_folder, "teaching_outputs")
-dir.create(answer_folder, showWarnings = FALSE)
-followup <- as.data.frame(table(t = trajectory$t), responseName = "incidents")
-followup$t <- as.integer(as.character(followup$t))
-print(followup, row.names = FALSE)
-answer_file <- file.path(answer_folder, "02-recovery.csv")
-write.csv(results, answer_file, row.names = FALSE)
-message("Saved: ", answer_file)
-workbook_file <- file.path(answer_folder, "02-recovery.xlsx")
-openxlsx::write.xlsx(list(model_estimates = results, followup_by_year = followup), workbook_file, overwrite = TRUE)
-message("Saved: ", workbook_file)
-figure_file <- file.path(answer_folder, "02-recovery.png")
-grDevices::png(figure_file, width = 1500, height = 1000, res = 150)
-tryCatch(draw_result(), finally = grDevices::dev.off())
-message("Saved: ", figure_file)
+# What this does: saves the data, estimates, sample sizes, workbook and figures from this session.
+# Why: each plot and conclusion should be traceable to its own data and model output.
+# What you should see: The path to teaching_outputs/practical_02_recovery and its saved files.
+# Check your work: Open both PNGs and check the names of the workbook sheets.
+output_dir <- "teaching_outputs/practical_02_recovery"
+for (folder in c("data", "figures", "tables")) {
+  dir.create(file.path(output_dir, folder), recursive = TRUE, showWarnings = FALSE)
+}
+write.csv(individual, file.path(output_dir, "data", "individual_trajectory.csv"), row.names = FALSE)
+write.csv(trajectory, file.path(output_dir, "data", "multi_fire_trajectory.csv"), row.names = FALSE)
+tables <- list(model_estimates = estimates, followup_by_year = followup,
+  holm_tests = tests, ring_stability = analysis$RS)
+for (name in names(tables)) {
+  write.csv(tables[[name]], file.path(output_dir, "tables", paste0(name, ".csv")), row.names = FALSE)
+}
+figure_files <- file.path(output_dir, "figures", c("individual_trajectory.png", "overall_trajectory.png"))
+ggplot2::ggsave(figure_files[1], individual_plot, width = 10, height = 4, dpi = 180, device = ragg::agg_png)
+ggplot2::ggsave(figure_files[2], overall_plot, width = 8, height = 5, dpi = 180, device = ragg::agg_png)
+openxlsx::write.xlsx(c(list(individual = individual, multi_fire = trajectory), tables,
+  list(incident_summary = incident_summary, means_comparison = mean_comparison)),
+  file.path(output_dir, "tables", "recovery_results.xlsx"), overwrite = TRUE)
+print(list.files(output_dir, recursive = TRUE))
 
-# Block 11: Verify against the reference results ----
-# What this does: compares your model estimates and your follow-up counts with the workbooks the full analysis saved.
-# Why: a result you can reproduce is a result you can trust; a DIFFERS row shows exactly where to look again.
-# What you should see: a table in which every row says MATCH, then "All 16 checks match the reference results."
-check <- function(what, yours, reference, tolerance = 1e-6) {
-  data.frame(check = what, yours = as.character(round(yours, 6)), reference = as.character(round(reference, 6)),
-    status = ifelse(!is.na(yours) & !is.na(reference) & abs(yours - reference) <= tolerance, "MATCH", "DIFFERS"))
-}
-reference_emm <- openxlsx::read.xlsx(file.path(project_folder, "outputs/02-recovery/process_data/03_emm_trajectory.xlsx"))
-reference_followup <- openxlsx::read.xlsx(file.path(project_folder, "outputs/02-recovery/process_data/07_followup_by_year.xlsx"))
-verification <- rbind(
-  check(paste("Adjusted relative NBR, year", results$t), results$emmean,
-    round(reference_emm$emmean[match(results$t, reference_emm$t)], 3), 0.0005),
-  check(paste("Fires followed, year", followup$t), followup$incidents,
-    reference_followup$incidents[match(followup$t, reference_followup$t)]))
+# Block 11: Verify your results ----
+# What this does: checks raw-data calculations, follow-up counts, intervals and any frozen benchmarks supplied.
+# Why: internal consistency and comparison with a separately archived run answer different questions.
+# What you should see: A report marking each check PASS, DIFFERS or UNAVAILABLE.
+# Check your work: Investigate flagged rows. Read the two PNGs and match year 0 and the final fitted year to the tables.
+source("R/recovery_verify.R", local = TRUE)
+verification <- verify_recovery(individual, patch, ring, nbr, exclusion, point,
+  trajectory, followup, estimates, comparison, figure_files)
 print(verification, row.names = FALSE)
-verify_file <- file.path(answer_folder, "02-recovery_verify.csv")
-write.csv(verification, verify_file, row.names = FALSE)
-if (all(verification$status == "MATCH")) {
-  message("All ", nrow(verification), " checks match the reference results.")
-} else {
-  message(sum(verification$status != "MATCH"), " check(s) differ: repeat the blocks above and compare again.")
-}
-message("Saved: ", verify_file)
+write.csv(verification, file.path(output_dir, "tables", "verification.csv"), row.names = FALSE)
+if (any(verification$status == "DIFFERS")) warning("Some recovery checks differ. Inspect tables/verification.csv.", call. = FALSE)

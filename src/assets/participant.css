@@ -494,7 +494,7 @@ table.params code { background: none; padding: 0; }
 .blk.learn { padding-top: 1.2rem; }
 .learn-concept { background: var(--panel); border-radius: 6px; padding: .75rem 1rem; margin: .7rem 0; }
 .blk.run { padding-top: 1.1rem; padding-bottom: 1rem; }
-.blk.run .see { margin-top: .5rem; }
+.blk.run .see { margin-top: .5rem; overflow-wrap: anywhere; }
 .compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem; align-items: start; }
 .compare-pair .fig, .compare-pair .fig-own { margin: 0; max-width: none; }
 .stage .part-head h4 { margin: 0; font-family: var(--serif); font-size: 1.2rem; }
@@ -522,7 +522,7 @@ table.params code { background: none; padding: 0; }
 .rtable caption .src { display: block; font: 400 .78rem var(--mono); color: var(--dim); margin-top: .15rem; }
 .rtable td { font-variant-numeric: tabular-nums; }
 
-/* ---- Severity page: smoke-over-the-slope glass (pg/severity.njk). Scoped with :has(.sev-hero) so no other page changes. ---- */
+/* Frosted panels for the Severity and Recovery guides. */
 .doc:has(.sev-hero) {
   --glass: color-mix(in srgb, var(--paper) 64%, transparent);
   --glass-strong: color-mix(in srgb, var(--paper) 80%, transparent);
@@ -576,7 +576,7 @@ table.params code { background: none; padding: 0; }
 .sev-outcomes ol { margin: 0 0 .4rem; padding-left: 1.2rem; }
 .sev-outcomes li { margin-bottom: .35rem; }
 @media (prefers-reduced-motion: no-preference) {
-  .sev-plate { animation: sev-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+  .sev-hero:not(.recovery-hero) .sev-plate { animation: sev-rise .9s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes sev-rise { from { opacity: 0; transform: translateY(14px); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
 }
 @media (max-width: 40rem) {
@@ -626,3 +626,13 @@ table.params code { background: none; padding: 0; }
 .doc:has(.sev-hero) .explain code { overflow-wrap: anywhere; }
 /* A figure inside a block already sits on glass: no second pane. */
 .doc:has(.sev-hero) .blk .fig { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
+/* Hero arrangement: title plate and outcomes side by side on the photo, bottoms aligned; stacked on narrow screens. */
+.sev-cover:has(> .sev-outcomes) { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1rem; align-items: end; }
+.sev-cover:has(> .sev-outcomes) > .sev-plate { max-width: none; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 7rem; }
+.sev-cover > .sev-outcomes { position: relative; z-index: 1; margin: 0; max-width: none; align-self: stretch; background: var(--glass-strong); display: flex; flex-direction: column; justify-content: flex-end; margin-top: 7rem; }
+.sev-cover > .sev-outcomes ol { font-size: .95rem; }
+@media (max-width: 56rem) {
+  .sev-cover:has(> .sev-outcomes) { grid-template-columns: 1fr; }
+  .sev-cover:has(> .sev-outcomes) > .sev-plate { margin-top: 9rem; }
+  .sev-cover > .sev-outcomes { margin-top: 0; }
+}

@@ -43,32 +43,9 @@ export const learning = {
   },
   p2: {
     outcomes: [
-      "Build one fire's spectral trajectory by hand, relative to its ring and to the year before the fire.",
+      "Build one fire's spectral trajectory by hand, relative to its ring and to the configured baseline.",
       "Explain why a mixed-effects model with each fire as a random effect is used for all fires together.",
       "Read model-adjusted means (emmeans) and their confidence intervals year by year.",
-    ],
-    quiz: [
-      { q: "Why is the burned patch compared with its own unburned ring in every year?",
-        options: [
-          { t: "Because the ring usually burns a year later" },
-          { t: "So that year-to-year differences in rainfall, season or imagery affect both and cancel out", ok: true },
-          { t: "To count how many pixels burned" },
-        ],
-        why: "Patch and ring share the same weather and the same images. Their difference isolates what is special about the burned patch." },
-      { q: "Why is each fire a random effect in the model?",
-        options: [
-          { t: "So each fire has its own baseline and a fire with many years of data does not dominate the result", ok: true },
-          { t: "Because the fires were chosen at random" },
-          { t: "To make the p-values smaller" },
-        ],
-        why: "Years of the same fire are not independent. The random effect lets every fire count once, however many years it was followed." },
-      { q: "What does the emmeans value for year 2 represent?",
-        options: [
-          { t: "The value for the largest fire in year 2" },
-          { t: "The raw average of all pixels two years after fire" },
-          { t: "The model-adjusted mean relative NBR two years after fire, across fires, with a 95% confidence interval", ok: true },
-        ],
-        why: "Estimated marginal means are averages predicted by the model, adjusted for the fire effect, one per year since fire." },
     ],
     recap: [
       "Relative NBR falls by 0.145 in the first post-fire year (Holm p < 0.001) and is still 0.085 lower in year 4.",
