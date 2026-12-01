@@ -42,15 +42,15 @@
 <nav class="blk-index" aria-label="{{ label }}"><p class="lbl">{{ label }}</p><ol>{% for b in blocks %}<li><a href="#{{ pid }}-b{{ b.number }}"{% if b.routine %} class="is-routine"{% endif %}><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
 {%- endmacro -%}
 
-{%- macro scriptBar(file, path, codeId, code, heading, blockRange) -%}
+{%- macro scriptBar(file, path, codeId, code, heading) -%}
 <div class="script-bar">
 <div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>Open <code>r_studio_run/{{ file }}</code> from the Files pane in RStudio, or copy it here and paste it into <b>File → New File → R Script</b> inside the open project. Then run it block by block.</p></div>
 <div class="script-actions">
-<button class="btn btn-ghost" type="button" data-copy="{{ codeId }}">Copy {{ blockRange or "complete script" }}</button>
+<button class="btn btn-ghost" type="button" data-copy="{{ codeId }}">Copy complete script</button>
 <span class="copy-status" aria-live="polite"></span>
 </div>
 </div>
-<details class="full"><summary>Show {{ blockRange or "the complete script" }} ({{ code.split("\n").length }} lines)</summary>
+<details class="full"><summary>Show the complete script ({{ code.split("\n").length }} lines)</summary>
 <pre class="code"><code id="{{ codeId }}">{{ code | rcode | safe }}</code></pre></details>
 {%- endmacro -%}
 

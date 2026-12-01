@@ -12,7 +12,9 @@
 <li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n" aria-hidden="true">2</span> Run the code</p>
 <button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
 <pre class="code"><code>{{ b.code | rcode | safe }}</code></pre></li>
-<li class="st st-3"><p class="st-h"><span class="st-n" aria-hidden="true">3</span> Expected output</p><p class="see">{{ b.see }}</p></li>
+<li class="st st-3"><p class="st-h"><span class="st-n" aria-hidden="true">3</span> Expected output</p><p class="see">{{ b.see }}</p>
+{% if b.console %}<details class="console"><summary>Console excerpt from a completed run</summary><pre><code>{{ b.console | plain | safe }}</code></pre></details>{% endif %}
+{% if b.number == "06" %}<p>In RStudio, look in the Plots pane. See the <a href="#recovery-all-fires">overall trajectory</a> for the finished plot.</p>{% endif %}</li>
 <li class="st st-4"><p class="st-h"><span class="st-n" aria-hidden="true">4</span> Check your work</p><p>{{ b.check }}</p></li>
 </ol>
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
@@ -212,7 +214,7 @@
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
-<p>Work through the blocks below in order. The <a href="#{{ p.anchor }}-step2">Part B script panel</a> is at the end of this guide.</p>
+<p>After generating the Practical 01 maps, open <code>r_studio_run/{{ p.file }}</code> in the RStudio project. Select and run each block in order with <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Keep the same R session through Block 10 so each block can use the results from earlier blocks. The <a href="#{{ p.anchor }}-step2">complete script</a> is at the end of this guide.</p>
 {% for b in p.blocks %}{% if b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
 <h3 class="step-h" id="{{ p.anchor }}-compare">Part C — Compare individual and multi-fire results</h3>
 {% for b in p.blocks %}{% if b.number > "06" and b.number < "10" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
@@ -246,7 +248,7 @@
 
 <section aria-labelledby="{{ p.anchor }}-step2">
 <h2 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h2>
-<p>After generating the Practical 01 maps, run <code>r_studio_run/{{ p.file }}</code> from the open RStudio project. Block 01 prepares the training-fire results if needed. You can also run <code>r_studio_run/{{ p.concept.file }}</code> from the participant ZIP in the same RStudio session before starting Block 01.</p>
-<p>The full run starts with the mapped incidents from Practical 01. Each fire needs usable baseline imagery to contribute. Fires without a mapped patch cannot enter the recovery model.</p>
-{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "", "Blocks 01–10") }}
+<p>Blocks 01–10 cover the analysis and export. Block 01 calls <code>r_studio_run/{{ p.concept.file }}</code> if the training-fire results need preparing, and Block 02 calls <code>scripts/03_post_fire_recovery.R</code>. Both files are in the participant ZIP.</p>
+<p>Run Block 11 if you want to check your results against the archived benchmarks. Using <b>Source</b> in RStudio runs the entire script, including Block 11.</p>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code) }}
 </section>
