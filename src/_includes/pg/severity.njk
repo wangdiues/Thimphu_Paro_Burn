@@ -237,7 +237,6 @@
 
 <div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires</h3></div>
 <p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
-{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
 </section>
 
 {#- 04 GENERATE -#}
@@ -251,6 +250,7 @@
 <div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
 <tbody>{% for f in st.files %}{% if "concepts/" not in f[0] and "_verify" not in f[0] %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
 <p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>.</p>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
 </section>
 
 {#- 05 INTERPRET: every result figure with the table it was drawn from (src/_data/severityResults.json, exported from outputs/01-severity/process_data by tools/export-severity-tables.R). -#}
