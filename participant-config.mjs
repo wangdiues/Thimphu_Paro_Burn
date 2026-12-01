@@ -110,6 +110,8 @@ export function participantConfig(config, read) {
       formats: o.formats, crs: o.crs, workflow: o.workflow, generate: o.generate, verify: o.verify,
       partA: steps(o.partA, conceptBlocks, `${anchor}-concepts`),
       partB: steps(o.partB, blocks, anchor),
+      // Block 10 without its 'next' link: Block 11 (Verify) is not shown on the page.
+      generate10: (() => { const b = blocks.find((x) => x.number === "10"); return b ? { ...b, next: null } : null; })(),
       keys: [...o.understand.flatMap(([, k]) => k), ...o.sources, ...o.settings],
     };
   };

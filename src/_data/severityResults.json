@@ -1,0 +1,194 @@
+{
+  "fig01": {
+    "file": "fig_01_data.xlsx",
+    "cols": ["Outcome", "Paro", "Thimphu", "Total"],
+    "rows": [
+      ["Mapped", "8", "13", "21"],
+      ["Not detected", "8", "17", "25"],
+      ["No imagery", "3", "4", "7"]
+    ]
+  },
+  "fig02": {
+    "file": "fig_02_data.xlsx",
+    "cols": ["Incident", "Sensor", "Reported (ha)", "Mapped (ha)", "Low (ha)", "Moderate (ha)", "High (ha)", "High share"],
+    "rows": [
+      ["DOFPS_2019_R00015", "landsat", "323.20", "307.53", "26.91", "138.24", "142.38", "46%"],
+      ["DOFPS_2021_R00034", "sentinel", "89.28", "217.04", "12.04", "66.40", "138.60", "64%"],
+      ["DOFPS_2025_ID317", "sentinel", "240.62", "153.24", "1.44", "34.44", "117.36", "77%"],
+      ["DOFPS_2023_ID87", "sentinel", "234.72", "121.84", "11.32", "84.92", "25.60", "21%"],
+      ["DOFPS_2025_ID359", "sentinel", "165.80", "95.00", "30.88", "42.80", "21.32", "22%"],
+      ["DOFPS_2025_ID351", "sentinel", "322.02", "92.20", "14.28", "48.60", "29.32", "32%"]
+    ]
+  },
+  "atlas": {
+    "file": "08_sensor_specific_atlas_totals.xlsx",
+    "cols": ["Map", "Incidents mapped", "Area (ha)", "Low (ha)", "Moderate (ha)", "High (ha)"],
+    "rows": [
+      ["Landsat only (46 incidents imaged)", "18", "1,045.80", "92.44", "520.80", "432.56"],
+      ["Sentinel-2 only (45 incidents imaged)", "20", "1,111.12", "124.00", "513.40", "473.72"]
+    ]
+  },
+  "dzongkhag": {
+    "file": "09_atlas_by_dzongkhag.xlsx",
+    "cols": ["Dzongkhag", "Area (ha)", "Low (ha)", "Moderate (ha)", "High (ha)", "High share"],
+    "rows": [
+      ["Paro", "195.08", "28.24", "111.32", "55.52", "28%"],
+      ["Thimphu", "940.16", "88.60", "390.68", "460.88", "49%"]
+    ]
+  },
+  "fig03": {
+    "file": "fig_03_data.xlsx",
+    "cols": ["Ring percentile", "Min patch (ha)", "Detection", "Background, selection zones", "Background, held-out zones", ""],
+    "rows": [
+      ["99.5", "1.00", "41.8%", "6.3%", "7.0%", "selected"],
+      ["99.0", "2.00", "36.3%", "4.9%", "7.8%", ""],
+      ["99.5", "2.00", "33.0%", "2.3%", "4.2%", ""]
+    ]
+  },
+  "fig04": {
+    "file": "fig_04_data.xlsx",
+    "cols": ["Panel", "Group", "n", "Detected", "Rate", "95% CI (Wilson)"],
+    "rows": [
+      ["Held-out placebo zones", "1.5-2.5 km", "703", "49", "7.0%", "5.3–9.1%"],
+      ["Held-out placebo zones", "2.5-3.5 km", "711", "46", "6.5%", "4.9–8.5%"],
+      ["Held-out placebo zones", "3.5-4.5 km", "352", "28", "8.0%", "5.6–11.3%"],
+      ["Incident-sensor pairs", "Thermal evidence within 1 km", "26", "23", "88.5%", "71.0–96.0%"],
+      ["Incident-sensor pairs", "No thermal evidence", "65", "15", "23.1%", "14.5–34.6%"]
+    ]
+  },
+  "fig05": {
+    "file": "fig_05_data.xlsx",
+    "cols": ["Reported area", "Sensor", "Pairs", "Detected", "Rate", "95% CI (Wilson)"],
+    "rows": [
+      ["< 1 ha", "landsat", "24", "3", "12.5%", "4.3–31.0%"],
+      ["< 1 ha", "sentinel", "24", "4", "16.7%", "6.7–35.9%"],
+      ["1-10 ha", "landsat", "9", "3", "33.3%", "12.1–64.6%"],
+      ["1-10 ha", "sentinel", "8", "4", "50.0%", "21.5–78.5%"],
+      [">= 10 ha", "landsat", "13", "12", "92.3%", "66.7–98.6%"],
+      [">= 10 ha", "sentinel", "13", "12", "92.3%", "66.7–98.6%"]
+    ]
+  },
+  "fig06": {
+    "file": "fig_06_data.xlsx",
+    "cols": ["Search radius", "Detection", "Mapped area (ha)"],
+    "rows": [
+      ["100 m", "33.0%", "851.17"],
+      ["250 m", "35.2%", "896.15"],
+      ["500 m", "41.8%", "1,175.75"],
+      ["1000 m", "47.3%", "1,485.20"]
+    ]
+  },
+  "fig07": {
+    "file": "fig_07_data.xlsx",
+    "cols": ["Windows", "Pairs", "Detection", "Area (ha)", "High share", "Jaccard vs main", "Same class"],
+    "rows": [
+      ["extended (+1 yr, same season)", "88", "29.5%", "2,160.43", "16%", "0.44", "59%"],
+      ["season-matched, 30 d", "89", "36.0%", "1,730.29", "26%", "0.72", "81%"],
+      ["season-matched, 60 d", "90", "42.2%", "1,975.10", "23%", "0.73", "84%"],
+      ["season-matched, 90 d (main)", "90", "41.1%", "1,934.81", "24%", "1.00", "100%"],
+      ["v1.0 (adjacent 90 d)", "91", "46.2%", "2,333.54", "21%", "0.73", "91%"]
+    ]
+  },
+  "sensors": {
+    "file": "07_sensor_comparison.xlsx",
+    "cols": ["Incident", "Landsat (ha)", "Sentinel-2 (ha)", "Jaccard"],
+    "rows": [
+      ["DOFPS_2021_R00034", "217.08", "217.04", "0.89"],
+      ["DOFPS_2019_R00015", "307.53", "297.24", "0.88"],
+      ["DOFPS_2025_ID317", "144.36", "153.24", "0.86"],
+      ["DOFPS_2025_ID295", "32.76", "31.64", "0.85"],
+      ["DOFPS_2024_ID258", "35.55", "36.04", "0.85"],
+      ["DOFPS_2024_ID184", "12.60", "13.48", "0.81"],
+      ["DOFPS_2023_ID87", "111.06", "121.84", "0.79"],
+      ["DOFPS_2025_ID372", "6.57", "7.44", "0.78"],
+      ["DOFPS_2025_ID341", "12.51", "14.16", "0.77"],
+      ["DOFPS_2025_ID289", "1.71", "1.48", "0.77"],
+      ["DOFPS_2021_R00022", "9.63", "10.04", "0.76"],
+      ["DOFPS_2023_ID209", "9.45", "9.72", "0.74"],
+      ["DOFPS_2025_ID359", "77.04", "95.00", "0.69"],
+      ["DOFPS_2022_R00035", "1.53", "1.48", "0.59"],
+      ["DOFPS_2024_ID260", "20.07", "33.36", "0.54"],
+      ["DOFPS_2025_ID351", "31.59", "92.20", "0.33"],
+      ["DOFPS_2021_R00032", "35.55", "8.12", "0.08"]
+    ],
+    "summary": {
+      "both": 17,
+      "agree": 41,
+      "imaged": 45,
+      "median_jaccard": "0.77",
+      "min_jaccard": "0.08"
+    }
+  },
+  "area_range": {
+    "file": "10_provisional_area_range.xlsx",
+    "cols": ["Analysis choice", "Mapped area (ha)"],
+    "rows": [
+      ["Main analysis (sum of selected incident maps)", "1,175.75"],
+      ["Landsat only (46 incidents imaged)", "1,045.80"],
+      ["Sentinel-2 only (45 incidents imaged)", "1,111.12"],
+      ["Rule q = 0.995, min 1.00 ha", "1,175.75"],
+      ["Rule q = 0.990, min 2.00 ha", "1,212.67"],
+      ["Rule q = 0.995, min 2.00 ha", "1,148.85"],
+      ["Search radius 100 m", "851.17"],
+      ["Search radius 250 m", "896.15"],
+      ["Search radius 500 m", "1,175.75"],
+      ["Search radius 1000 m", "1,485.20"],
+      ["Windows: v1.0 (adjacent 90 d)", "1,078.80"],
+      ["Windows: season-matched, 30 d", "1,087.42"],
+      ["Windows: season-matched, 60 d", "1,262.02"],
+      ["Windows: season-matched, 90 d (main)", "1,175.75"],
+      ["Windows: extended (+1 yr, same season)", "1,218.94"]
+    ]
+  },
+  "fig09": {
+    "file": "fig_09_data.xlsx",
+    "cols": ["Source", "Class", "Share of pixels"],
+    "rows": [
+      ["Dynamic World, year before the fire", "Shrub and scrub", "67.4%"],
+      ["Dynamic World, year before the fire", "Trees", "28.0%"],
+      ["Dynamic World, year before the fire", "Bare", "1.9%"],
+      ["Dynamic World, year before the fire", "Crops", "1.4%"],
+      ["Dynamic World, year before the fire", "Built", "1.1%"],
+      ["Dynamic World, year before the fire", "Water", "0.1%"],
+      ["ESA WorldCover 2021", "Grassland", "73.6%"],
+      ["ESA WorldCover 2021", "Tree cover", "25.8%"],
+      ["ESA WorldCover 2021", "Cropland", "0.6%"],
+      ["ESA WorldCover 2021", "Built-up", "0.0%"],
+      ["ESA WorldCover 2021", "Bare / sparse", "0.0%"]
+    ]
+  },
+  "fig10": {
+    "file": "fig_10_data.xlsx",
+    "cols": ["Pre-fire NBR", "RBR / 283 (median)", "RdNBR / 512 (median)"],
+    "rows": [
+      ["< 0.1", "0.94", "2.64"],
+      ["0.1-0.2", "0.95", "1.59"],
+      ["0.2-0.3", "0.90", "1.25"],
+      ["0.3-0.4", "0.87", "1.10"],
+      ["0.4-0.5", "0.84", "1.01"],
+      [">= 0.5", "0.83", "0.96"]
+    ]
+  },
+  "fig11": {
+    "file": "fig_11_data.xlsx",
+    "cols": ["Fuel descriptor", "Standardised coefficient", "95% CI", "p", "p (Benjamini–Hochberg)"],
+    "rows": [
+      ["fuelbed depth cm", "0.31", "-0.17 to 0.78", "0.206", "0.39"],
+      ["litter depth cm", "0.04", "-0.43 to 0.52", "0.861", "0.86"],
+      ["litter cover pct", "-0.21", "-0.60 to 0.17", "0.281", "0.39"],
+      ["understorey cover pct", "-0.38", "-0.77 to 0.01", "0.054", "0.38"],
+      ["shrub cover pct", "0.25", "-0.12 to 0.62", "0.184", "0.39"],
+      ["canopy cover pct", "-0.11", "-0.58 to 0.37", "0.655", "0.76"],
+      ["cwd biomass mg ha", "0.24", "-0.17 to 0.65", "0.249", "0.39"]
+    ]
+  },
+  "terrain": {
+    "file": "14_terrain_mixed_model.xlsx",
+    "cols": ["Term", "Estimate", "Std. error", "t"],
+    "rows": [
+      ["(Intercept)", "0.092", "0.223", "0.41"],
+      ["northness", "0.302", "0.456", "0.66"],
+      ["scale(mean_slope_deg)", "0.569", "0.188", "3.03"]
+    ]
+  }
+}

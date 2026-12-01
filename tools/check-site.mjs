@@ -68,7 +68,7 @@ PAGES.slice(1).forEach((page, i) => {
     const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
     if (!same(shown, readFileSync(resolve(scriptsDir, file), "utf8"))) throw new Error(`${page} must show ${file} in full, as in the ZIP`);
   }
-  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"])
+  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => page !== "severity.html" || x !== "verify"))
     if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
   for (const id of [...(page === "severity.html" ? [] : [`practical-${n}-concepts`]), `practical-${n}-step2`, `practical-${n}-think`, `practical-${n}-recap`, ...(page === "severity.html" ? [] : [`practical-${n}-check`, `practical-${n}-group`])])
     if (!content.includes(`id="${id}"`)) throw new Error(`Missing ${id} on ${page}`);
@@ -77,7 +77,7 @@ PAGES.slice(1).forEach((page, i) => {
     const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
     if (page === "severity.html") {
       if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
-      for (const nn of numbers)
+      for (const nn of numbers.filter((x) => file !== practical || x !== "11"))   // Block 11 (Verify) is not shown
         if (content.split(`id="${pid}-b${nn}"`).length !== 2) throw new Error(`Block ${pid}-b${nn} must appear exactly once on ${page}`);
       continue;
     }
@@ -89,7 +89,7 @@ PAGES.slice(1).forEach((page, i) => {
   if (page === "severity.html") {
     const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
     const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
-      "GENERATE — Produce your outputs", "VERIFY — Check your results", "INTERPRET — Understand the findings"];
+      "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
     if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Severity needs the six ordered stage headings");
     const blocks = (content.match(/<article class="blk/g) || []).length;
     if (blocks !== (content.split("data-copy-text=").length - 1)) throw new Error("Every block on severity.html needs its copy button");

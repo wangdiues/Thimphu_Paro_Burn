@@ -19,7 +19,7 @@
 <h4><span class="sr">Extra {{ x.number }}: </span>{{ x.title }} <em class="tag tag-c">extra, paste into the Console</em></h4>
 <label class="done"><input type="checkbox" data-done="{{ pid }}-x{{ x.number }}"> I ran this block</label>
 </header>
-<p class="routine-note">Not in the script: copy it and paste it into the Console after Block 08. It uses the <code>pairs</code> table from Block 06.</p>
+<p class="routine-note">{% if x.note %}{{ x.note | safe }}{% else %}Not in the script: copy it and paste it into the Console after Block 08. It uses the <code>pairs</code> table from Block 06.{% endif %}</p>
 {{ m.blockBody(x, pid) }}
 {% if x.figure %}{{ m.figure(x.figure.img, x.figure.caption, x.figure.source) }}{% endif %}
 </article>
@@ -34,8 +34,8 @@
 <div class="p-outcomes"><p class="lbl">By the end of this page you can</p>
 <ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
 </div>
-<ol class="stage-map" aria-label="The six stages of this page">
-{% for s in [["understand", "Understand", "Understand the science"], ["learn", "Learn", "Understand the analysis"], ["execute", "Execute", "Run the R code"], ["generate", "Generate", "Produce actual results"], ["verify", "Verify", "Confirm reproducibility"], ["interpret", "Interpret", "Apply the findings"]] %}
+<ol class="stage-map" aria-label="The five stages of this page">
+{% for s in [["understand", "Understand", "Understand the science"], ["learn", "Learn", "Understand the analysis"], ["execute", "Execute", "Run the R code"], ["generate", "Generate", "Produce actual results"], ["interpret", "Interpret", "Apply the findings"]] %}
 <li><a href="#{{ p.anchor }}-{{ s[0] }}"><b>0{{ loop.index }}</b><span>{{ s[1] }}<small>{{ s[2] }}</small></span></a></li>
 {% endfor %}
 </ol>
@@ -246,53 +246,121 @@
 <p>Block 10 of <code>practical-01-severity.R</code> does all of these in one run:</p>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Step</th><th scope="col">Code in Block 10</th><th scope="col">Result</th></tr></thead>
 <tbody>{% for r in o.generate %}<tr><td>{{ r[0] }}</td><td><code>{{ r[1] }}</code></td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
-{% for b in p.blocks %}{% if b.number == "10" %}{{ m.block(b, p.anchor, "practical", 10, nP, p.file) }}{% endif %}{% endfor %}
+{{ m.block(o.generate10, p.anchor, "practical", 10, nP - 1, p.file) }}
 <h3>Files you have made</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
-<tbody>{% for f in st.files %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endfor %}</tbody></table></div>
+<tbody>{% for f in st.files %}{% if "concepts/" not in f[0] and "_verify" not in f[0] %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
 <p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>.</p>
 </section>
 
-{#- 05 VERIFY -#}
-<section id="{{ p.anchor }}-verify" class="stage stage-5" data-section="{{ p.anchor }}-verify">
-{{ stageHead("05", "VERIFY", "Check your results", "Confirm reproducibility: your numbers against the published results, and the map against independent evidence.") }}
-{{ contents([[p.anchor + "-v1", "Compare against reference results"], [p.anchor + "-v2", "Check mapped area, classes and detection rates"], [p.anchor + "-v4", "Identify discrepancies"]]) }}
-<h3 id="{{ p.anchor }}-v1">Compare against reference results</h3>
-<p>Block 11 puts each of your numbers next to the published value and writes MATCH or DIFFERS.</p>
-{% for b in p.blocks %}{% if b.number == "11" %}{{ m.block(b, p.anchor, "practical", 11, nP, p.file) }}{% endif %}{% endfor %}
-<h3 id="{{ p.anchor }}-v2">Check mapped area, classes and detection rates</h3>
-<div class="tbl"><table class="params"><thead><tr><th scope="col">Check</th><th scope="col">Row in the Block 11 table</th></tr></thead>
-<tbody>{% for r in o.verify %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td></tr>{% endfor %}</tbody></table></div>
-<h3 id="{{ p.anchor }}-v4">Identify discrepancies</h3>
-<div class="compare-pair">
-<figure class="fig fig-own"><a href="assets/participant/{{ p.own[0] }}" class="zoom"><img src="assets/participant/{{ p.own[0] }}" alt="{{ p.own[1] }}" loading="lazy"></a><figcaption><b>Yours.</b> {{ p.own[1] }} <code>teaching_outputs/{{ p.folder }}.png</code></figcaption></figure>
-{{ m.figure(p.reference09.img, p.reference09.caption, p.reference09.source) }}
-</div>
-<p class="howto">If a check says DIFFERS: confirm that Block 03 finished without an error, that <code>config/settings.json</code> is unchanged, then run Blocks 04–11 again in order without editing them and compare the Console with the reference output block by block. A difference only in the last decimal comes from package versions.</p>
+{#- 05 INTERPRET: every result figure with the table it was drawn from (src/_data/severityResults.json, exported from outputs/01-severity/process_data by tools/export-severity-tables.R). -#}
+{%- set R = severityResults -%}
+{% macro rtable(t, title) %}
+<div class="tbl rtable"><table><caption>{{ title }} <span class="src">outputs/01-severity/process_data/{{ t.file }}</span></caption>
+<thead><tr>{% for c in t.cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for r in t.rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% macro fig(n, img) %}{{ m.figure(img, ("01-severity/" + n) | caption, "outputs/01-severity/figures") }}{% endmacro %}
+<section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
+{{ stageHead("05", "INTERPRET", "Understand the findings", "Apply the findings: what the maps, tables and rates mean for fire management, and how far they can be trusted.") }}
+<p>Block 03 wrote 11 figures and 26 tables to <code>outputs/01-severity</code>. Your run reproduces them exactly, so the figures and tables below are your results. Each figure is followed by the table it was drawn from and an explanation of what it shows.</p>
+{{ extra(severityLoad, p.anchor) }}
+
+<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
+<ul>
+<li><b>Coverage.</b> Of 53 DoFPS incidents with valid coordinates, 46 had usable satellite composites and 21 were mapped (46% of the imaged incidents): 8 in Paro and 13 in Thimphu.</li>
+<li><b>Detection.</b> The rule detected 38 of 91 incident–sensor pairs (41.8%). In held-out placebo zones, where no fire was reported, it flagged a patch 7.0% of the time (95% CI 5.9–8.2%).</li>
+<li><b>Fire size decides detection.</b> 92.3% of pairs for fires reported at 10 ha or more were detected, against 12.5% (Landsat) and 16.7% (Sentinel-2) for fires under 1 ha.</li>
+<li><b>Independent evidence.</b> 88.5% of pairs with thermal-satellite evidence were detected, against 23.1% without it.</li>
+<li><b>Area.</b> About 1,135 ha were mapped (940 ha in Thimphu, 195 ha in Paro), within a range of 851–1,485 ha across reasonable analysis choices. The Low, Moderate and High classes are spectral change, not field-measured burn severity.</li>
+</ul></div>
+
+<h3 id="{{ p.anchor }}-i2">1. Spatial patterns</h3>
+<h4>Which reported fires were mapped</h4>
+{{ fig("01", "p01_fig_01_incident_overview.png") }}
+{{ rtable(R.fig01, "Detection outcome of the 53 incidents by dzongkhag") }}
+<p><b>What it shows.</b> Each symbol is a DoFPS incident; its size is the area DoFPS reported. Filled circles are fires with a mapped burned patch, open circles fires whose imagery showed no patch that passed the rule, and crosses fires without usable composites.</p>
+<p><b>Interpretation.</b> 21 of the 46 imaged incidents were mapped. In Paro, 8 of 16 imaged incidents were mapped (50%); in Thimphu, 13 of 30 (43%). With so few fires, that difference is well within chance. On the map, the open circles are mostly small symbols: the median reported area of the incidents that were not detected is 0.35 ha (76% under 1 ha), against 11.3 ha for the mapped ones. That is the size effect quantified in figure 5. The 7 incidents without imagery were left out of the image download because of quality flags in their records, mostly a coordinate that disagrees with the reported dzongkhag or a possible duplicate record. Satellite detection therefore covers part of the reported fire activity, and does not replace field records or perimeters.</p>
+
+<h4>What the largest burned patches look like</h4>
+{{ fig("02", "p01_fig_02_change_maps_top6.png") }}
+{{ rtable(R.fig02, "The six largest mapped incidents") }}
+<p><b>What it shows.</b> The spectral-change classes inside the six largest mapped patches, each with its reported point (cross).</p>
+<p><b>Interpretation.</b> Across these six patches, 48% of the area is High spectral change, but the share varies from 21% (DOFPS_2023_ID87) to 77% (DOFPS_2025_ID317, your training fire). The mapped and reported areas often disagree in both directions. DOFPS_2021_R00034 maps 217 ha against 89 ha reported, while DOFPS_2025_ID351 maps 92 ha against 322 ha reported. A reported area is an estimate made on the ground, and a mapped patch is the area whose reflectance changed beyond the rule; neither is a surveyed perimeter. Note also that the classes come from North American RBR breaks: "High" means a large drop in NBR, which may or may not be high ecological severity in Bhutanese forest.</p>
+
+<h4>Mapped area by sensor and dzongkhag</h4>
+{{ rtable(R.atlas, "Mapped area of each sensor's map") }}
+{{ rtable(R.dzongkhag, "Mapped area by dzongkhag (both sensors combined, overlaps counted once)") }}
+<p><b>Interpretation.</b> Thimphu holds 940 of the 1,135 mapped hectares (83%), and a larger share of its area is High spectral change (49%, against 28% in Paro). This follows from where the large fires were: five of the six largest patches are in Thimphu. The two sensors map similar totals, 1,046 ha with Landsat (18 incidents) and 1,111 ha with Sentinel-2 (20 incidents), with almost the same class proportions. Each sensor's map is a valid estimate on its own; they are reported separately because they outline the same fires differently (figure 8).</p>
+
+<h3 id="{{ p.anchor }}-i3">2. Detection performance</h3>
+<h4>How the detection rule was chosen</h4>
+{{ fig("03", "p01_fig_03_rule_selection.png") }}
+{{ rtable(R.fig03, "The candidate rules that stayed within the 10% ceiling in the selection zones") }}
+<p><b>What it shows.</b> 20 candidate rules (4 ring percentiles × 5 minimum patch sizes). Each point is one rule: how many reported fires it detects (up) against how often it flags a placebo zone where no fire was reported (right).</p>
+<p><b>Interpretation.</b> There is a trade-off. The loosest rule (95th percentile, 0.1 ha) detects 90% of pairs, but it also flags 78% of the placebo zones, so most of its "detections" could be noise. Only 3 of the 20 rules keep background detection at or below 10% in the selection zones. Among them, the 99.5th percentile with a 1 ha minimum detects the most (41.8% of pairs, 6.3% background), and it is used throughout. The rule was chosen on the selection zones only; the held-out zones were kept aside to test it, in the next figure.</p>
+
+<h4>How the rule performs on zones it has never seen</h4>
+{{ fig("04", "p01_fig_04_independent_evaluation.png") }}
+{{ rtable(R.fig04, "Held-out background detection and detection with thermal evidence") }}
+<p><b>Interpretation, panel a.</b> In 1,766 held-out placebo zones the rule flagged a patch 6.5–8.0% of the time, about the same at 1.5–2.5 km, 2.5–3.5 km and 3.5–4.5 km from the reported points, and close to the 6.3% in the selection zones. The rule therefore did not just fit the zones it was chosen on. Some placebo zones may hold real, unreported burns, so 7% is a background-detection rate: an upper bound on false alarms, not a measured false-positive rate.</p>
+<p><b>Interpretation, panel b.</b> When thermal satellites (FIRMS active fire or MODIS burned area) also saw fire within 1 km, the rule detected 23 of 26 pairs (88.5%, 95% CI 71.0–96.0%). Without thermal evidence it detected 15 of 65 (23.1%). Thermal products miss most small surface fires, so this is a partial check, but a rule that finds nearly all thermally confirmed fires is responding to real burning.</p>
+
+<h4>Detection by fire size and sensor</h4>
+{{ fig("05", "p01_fig_05_detection_by_area_sensor.png") }}
+{{ rtable(R.fig05, "Detection by reported area and sensor (Wilson 95% intervals)") }}
+<p><b>Interpretation.</b> Detection rises steeply with reported fire size: 12.5–16.7% under 1 ha, 33–50% at 1–10 ha and 92.3% at 10 ha or more, for both sensors. A logistic regression on all 91 pairs gives an odds ratio of 9.5 per tenfold increase in area (p &lt; 0.001), while the sensor makes no clear difference (p = 0.48). The intervals are wide because the groups are small: the 1–10 ha class has only 8–9 pairs per sensor. Half of all pairs are fires under 1 ha, the size class satellites rarely see; that is why the overall detection rate is only about 42%. Satellite maps are dependable for the larger fires, and field reports remain the record for small ones.</p>
+
+<h3 id="{{ p.anchor }}-i4">3. How robust is the mapped area?</h3>
+<h4>Search radius around the reported point</h4>
+{{ fig("06", "p01_fig_06_search_radius_sensitivity.png") }}
+{{ rtable(R.fig06, "Detection and mapped area by search radius") }}
+<p><b>Interpretation.</b> A patch must touch the search zone around the reported point. With 100 m, 33.0% of pairs are detected and 851 ha mapped; with 1,000 m, 47.3% and 1,485 ha. A wider zone finds fires whose coordinates are off, but also picks up unrelated patches. The 500 m used here is a compromise, and the size of the change shows how much the result depends on accurate DoFPS coordinates.</p>
+
+<h4>Before and after windows</h4>
+{{ fig("07", "p01_fig_07_window_sensitivity.png") }}
+{{ rtable(R.fig07, "Detection, area and agreement with the main map for each pair of compositing windows") }}
+<p><b>Interpretation.</b> With the same rule, the choice of images changes the result. Detection ranges from 29.5% (extended window, one year after) to 46.2% (the v1.0 adjacent windows). The patches overlap the main map with a Jaccard index of 0.72–0.73 for the shorter windows and the v1.0 windows, and only 0.44 for the extended window, which also has the lowest High share (16%), consistent with regrowth a year later. Season-matched windows are used because they compare the same season in two years; fires should only be compared between years with the same windows.</p>
+
+<h4>Landsat and Sentinel-2 on the same fires</h4>
+{{ fig("08", "p01_fig_08_area_agreement.png") }}
+{{ rtable(R.sensors, "Mapped area and patch overlap (Jaccard) for the " + R.sensors.summary.both + " incidents detected by both sensors") }}
+<p><b>Interpretation.</b> The sensors agree on whether a fire was detected for {{ R.sensors.summary.agree }} of {{ R.sensors.summary.imaged }} incidents imaged by both (91%). For the {{ R.sensors.summary.both }} incidents both detected, the median Jaccard overlap is {{ R.sensors.summary.median_jaccard }}: about three-quarters of the combined area is mapped by both. Large fires agree best (0.86–0.89 for the three largest). A few disagree strongly: DOFPS_2025_ID351 (0.33) and DOFPS_2021_R00032 ({{ R.sensors.summary.min_jaccard }}, 35.6 ha with Landsat against 8.1 ha with Sentinel-2), where the 30 m and 20 m pixels and the different image dates outline the fire differently. Panel a also shows that mapped areas rank the fires like the reported areas (Spearman rho 0.78), even though individual values differ.</p>
+
+<h4>The provisional area under each analysis choice</h4>
+{{ rtable(R.area_range, "Mapped area under each analysis choice") }}
+<p><b>Interpretation.</b> The main analysis sums to 1,176 ha over the incident maps (1,135 ha when overlapping patches of different incidents are counted once). The alternatives range from 851 ha (100 m radius) to 1,485 ha (1,000 m radius); the search radius changes the area most, the rule and the windows less. Report the area as provisional, with this range, until the planned accuracy sample gives an error-adjusted estimate.</p>
+
+<h3 id="{{ p.anchor }}-i5">4. What burned</h3>
+<h4>Land cover of the burned "Non Forest" pixels</h4>
+{{ fig("09", "p01_fig_09_nonforest_composition.png") }}
+{{ rtable(R.fig09, "Land cover of burned pixels labelled Non Forest by the DoFPS forest-type map") }}
+<p><b>Interpretation.</b> Half of all mapped burned pixels fall in areas the DoFPS forest-type map calls Non Forest. Independent land-cover maps show what these pixels were: 67% shrub and scrub and 28% trees in Dynamic World the year before the fire, and 74% grassland and 26% tree cover in ESA WorldCover. Most are open wildland (grass and scrub slopes between forest stands), some are tree cover the forest-type map missed, and a few percent are crops, bare or built land. Fire management in Paro and Thimphu therefore concerns grass and scrub slopes as much as forest stands.</p>
+
+<h4>Why RBR rather than RdNBR</h4>
+{{ fig("10", "p01_fig_10_rbr_vs_rdnbr.png") }}
+{{ rtable(R.fig10, "Median index value divided by its moderate/high break, by pre-fire NBR") }}
+<p><b>Interpretation.</b> Both indices scale the change by the vegetation present before the fire. Dividing each by its moderate/high break makes them comparable: 1.0 means "on the High boundary". Where the pre-fire NBR was below 0.1 (sparse grass), the median RdNBR is 2.64 times its break, against 0.94 for RBR, and its spread is 3.5 times larger. RdNBR divides by a number close to zero there and inflates the change. Because many burned slopes here are sparse grass, RBR is the safer index.</p>
+
+<h4>Fuel and terrain</h4>
+{{ fig("11", "p01_fig_11_fuel_models.png") }}
+{{ rtable(R.fig11, "Fuel descriptors and patch mean RBR (20 patches, 18 fires; mixed models)") }}
+{{ rtable(R.terrain, "Terrain model: standardised patch mean RBR against northness and slope (fire as random intercept)") }}
+<p><b>Interpretation, fuel.</b> None of the seven fuel descriptors is clearly associated with patch mean RBR once the tests are adjusted for multiple comparisons (all adjusted p ≥ 0.38). The strongest unadjusted signal is understorey cover (−0.38, p = 0.054). With 20 patches, and fuel maps from 2021–2022 that postdate some of the fires, this is exploratory: no fuel effect can be claimed or ruled out.</p>
+<p><b>Interpretation, terrain.</b> Steeper patches have higher mean RBR: one standard deviation more slope goes with 0.57 standard deviations more RBR (t = 3.03). Northness has no clear effect (t = 0.66). Fire behaviour on steep slopes, or the slope's effect on reflectance, could both contribute; field plots are needed to tell them apart.</p>
+
+<h3 id="{{ p.anchor }}-i6">5. Management implications</h3>
+<ul class="limits">{% for r in st.implications %}<li>{{ r }}</li>{% endfor %}</ul>
+<h3 id="{{ p.anchor }}-i7">6. Limitations and uncertainties</h3>
+<ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
+<div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
+<ol>
+<li>In Paro 8 of 16 imaged incidents were mapped, in Thimphu 13 of 30. Is that difference meaningful? What would you need to decide?</li>
+<li>DOFPS_2021_R00034 maps 217 ha against 89 ha reported; DOFPS_2025_ID351 maps 92 ha against 322 ha reported. Give a reason for each.</li>
+<li>The held-out background detection is 7%. What does that mean for a single detected patch near the report of a 0.5 ha fire?</li>
+<li>Which analysis choice changes the mapped area most: the search radius, the windows or the sensor? Which area would you report, and how?</li>
+<li>Half of the burned pixels are Non Forest. What does that mean for the forest-type map, and for where fire prevention should focus?</li>
+</ol>
+<p>Write your answers in your own words, using the numbers in the tables above.</p></div>
 </section>
 
-{#- 06 INTERPRET -#}
-<section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
-{{ stageHead("06", "INTERPRET", "Understand the findings", "Apply the findings: what the maps and rates mean for fire management, and how far they can be trusted.") }}
-{{ contents([[p.anchor + "-recap", "Key findings"], [p.anchor + "-i2", "Spatial patterns"], [p.anchor + "-i3", "Detection performance"], [p.anchor + "-i4", "Management implications"], [p.anchor + "-i5", "Limitations and uncertainties"], [p.anchor + "-think", "Interpretation questions"]]) }}
-<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
-<ul>{% for r in p.recap %}<li>{{ r }}</li>{% endfor %}</ul></div>
-<h3 id="{{ p.anchor }}-i2">Spatial patterns</h3>
-<p>Your map of the training fire shows a scar that is mostly High spectral change, with a Moderate band on its southern edge. Across the study area, the map below shows where the reported fires were, and which of them the satellites detected. Look for where the mapped fires cluster, and where the undetected ones are.</p>
-{{ m.figure("p01_fig_01_incident_overview.png", "01-severity/01" | caption, "outputs/01-severity/figures") }}
-<h3 id="{{ p.anchor }}-i3">Detection performance</h3>
-<p>How the detection rule was chosen, how it performed on zones it had never seen, and how detection depends on fire size. These are outputs of your Block 03 run, saved in <code>outputs/01-severity/figures</code>.</p>
-{{ m.figure("p01_fig_03_rule_selection.png", "01-severity/03" | caption, "outputs/01-severity/figures") }}
-{{ m.figure("p01_fig_04_independent_evaluation.png", "01-severity/04" | caption, "outputs/01-severity/figures") }}
-<p>Detection depends mostly on fire size, as you found in Extra B, and hardly on the sensor.</p>
-{% for f in p.figures %}{{ m.figure(f.img, f.caption, f.source) }}{% endfor %}
-<h3 id="{{ p.anchor }}-i4">Management implications</h3>
-<ul class="limits">{% for r in st.implications %}<li>{{ r }}</li>{% endfor %}</ul>
-<h3 id="{{ p.anchor }}-i5">Limitations and uncertainties</h3>
-<ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
-<p>The mapped patches also depend on which before and after images are compared:</p>
-{{ m.figure("p01_fig_07_window_sensitivity.png", "01-severity/07" | caption, "outputs/01-severity/figures") }}
-<div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
-<ol>{% for q in p.questions %}<li>{{ q }}</li>{% endfor %}</ol>
-<p>Write your answers in your own words, using the numbers you printed.</p></div>
-</section>
