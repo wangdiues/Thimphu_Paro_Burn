@@ -32,7 +32,7 @@
 <h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.optional %} <em class="tag">optional</em>{% endif %}{% if kind == 'concept' %} <em class="tag tag-c">concept walk-through</em>{% endif %}</h4>
 <label class="done"><input type="checkbox" data-done="{{ pid }}-b{{ b.number }}"> I ran this block</label>
 </header>
-{% if b.routine %}<p class="routine-note">A routine block: the same in every script. It is explained once on page 1, Setup.</p>{% endif %}
+{% if b.routine %}<p class="routine-note">A routine block: the same in every script.</p>{% endif %}
 {{ blockBody(b, pid, file) }}
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
 </article>
