@@ -1,4 +1,4 @@
-{#- Practical 01, Burn severity mapping: the six stages in the order of the page outline (participant-stages.mjs, p1.outline). -#}
+{#- Practical 01 follows the five-stage all-fires workshop sequence. -#}
 {% import "pg/macros.njk" as m %}
 {%- set o = p.outline -%}
 {%- set st = p.stage -%}
@@ -76,6 +76,7 @@
 <h4>NBR — Helps identify burned areas</h4>
 <p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
 <h4>dNBR — Measures change after fire</h4>
+{{ m.figure("own_concepts__c01_05_nbr_before_after.png", "Before- and after-fire NBR for the project’s training fire. Compare the same location in both panels to see where NBR fell after the fire.", "Project data · Practical 01") }}
 <p class="formula">dNBR = NBR<sub>before</sub> − NBR<sub>after</sub></p>
 <p>A positive dNBR generally indicates a reduction in vegetation.</p>
 <h4>RBR — Adjusts change according to pre-fire vegetation</h4>
@@ -154,6 +155,7 @@
 {{ stageHead("02", "LEARN", "Data and analytical methods", "Understand how the analysis works, what data are required and which tools are used.") }}
 
 <h3 id="{{ p.anchor }}-l1">1. Analytical methods</h3>
+{{ m.figure("own_concepts__c01_09_detection_steps.png", "Detection steps for the training fire. Follow the spectral-change signal through screening and candidate selection to the mapped patch. The analysis applies these rules across the eligible incidents.", "Project data · Practical 01") }}
 <p>The analysis follows these main steps:</p>
 <ol>
 <li><b>Fire identification:</b> Use DoFPS fire records to identify reported fire locations.</li>
@@ -233,6 +235,7 @@
 {#- 03 EXECUTE -#}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: the full analysis for all reported fires, block by block.") }}
+<p>Open the workshop <code>.Rproj</code>, then open <code>r_studio_run/{{ p.file }}</code>. Select each block in order and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also use <b>Copy block</b> to paste it into the script editor. Keep the same R session through Block 11.</p>
 
 {% for s in o.partB %}
 <h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>
@@ -249,12 +252,14 @@
 <p>Block 10 of <code>practical-01-severity.R</code> does all of these in one run:</p>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Step</th><th scope="col">Code in Block 10</th><th scope="col">Result</th></tr></thead>
 <tbody>{% for r in o.generate %}<tr><td>{{ r[0] }}</td><td><code>{{ r[1] }}</code></td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
-{{ m.block(o.generate10, p.anchor, "practical", 10, nP - 1, p.file) }}
+{{ m.block(p.blocks[9], p.anchor, "practical", 10, nP, p.file) }}
 <h3>Files you have made</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
-<tbody>{% for f in st.files %}{% if "concepts/" not in f[0] and "_verify" not in f[0] %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
+<tbody>{% for f in st.files %}{% if "concepts/" not in f[0] %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
 <p class="note"><b>The full outputs.</b> Block 03 has also written the complete research outputs to <code>outputs/01-severity</code>: every figure (PNG, PDF, JPG), the <code>process_data/*.xlsx</code> tables, <code>captions.md</code> and <code>report.pdf</code>.</p>
-{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code, "The complete script") }}
+<h3 class="step-h">Check your outputs</h3>
+{{ m.block(p.blocks[10], p.anchor, "practical", 11, nP, p.file) }}
+<p>Open <code>teaching_outputs/01-severity_verify.csv</code>. A <code>DIFFERS</code> row identifies the value to check against the reference result.</p>
 </section>
 
 {#- 05 INTERPRET: every result figure with the table it was drawn from (src/_data/severityResults.json, exported from outputs/01-severity/process_data by tools/export-severity-tables.R). -#}
@@ -366,5 +371,9 @@
 <li>Half of the burned pixels are Non Forest. What does that mean for the forest-type map, and for where fire prevention should focus?</li>
 </ol>
 <p>Write your answers in your own words, using the numbers in the tables above.</p></div>
+</section>
+<section aria-labelledby="{{ p.anchor }}-script">
+<h2 class="step-h" id="{{ p.anchor }}-script">Complete Severity script</h2>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code) }}
 </section>
 

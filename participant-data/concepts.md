@@ -249,15 +249,13 @@ The field design has two separate samples:
 - **Sample A, calibration.** CBI plots placed where the mapped class is **uniform**, so that the plot surely represents its class. They are used to fit the relationship between RBR and field CBI, which gives local class thresholds.
 - **Sample B, accuracy.** Points drawn at **random** within each mapped class (a **stratified random sample**), with no uniformity filter, so that hard, mixed places are included as often as they occur. Each point has a known **inclusion probability**: its chance of being picked. With these, map accuracy and an **error-adjusted area** with confidence intervals can be estimated (Olofsson et al. 2014).
 
-Using the uniform calibration plots to measure accuracy would make the map look better than it is, because they avoid exactly the places where maps are most often wrong. [Practical 3, Step 1](pg-practical-3.html#practical-3-concepts) shows the uniformity test on a real fire.
+Using the uniform calibration plots to measure accuracy would make the map look better than it is, because they avoid exactly the places where maps are most often wrong. The [calibration map](pg-practical-3.html#cbi-homogeneous) shows the plot placements on a real fire.
 
 ## 3.11 Fire events and the completeness of the record
 
 A FIRMS detection is one hot pixel seen by one satellite pass. Detections within 1.5 km and 2 days of each other are grouped into one **fire event**, and a DoFPS record whose point lies within 3 km of an event's detections, with overlapping dates, is a **match**. Events without a match are "FIRMS only"; records without an event are "DoFPS only". Each detection also carries a **fire radiative power (FRP)** in megawatts, a measure of the heat released.
 
-For the largest events, every Sentinel-2 and Landsat overpass during the fire was checked by eye: smoke shows in true colour, flames glow orange-red in shortwave-infrared false colour. Bright metal roofs can glow the same way, so each image was judged by an interpreter, not by a threshold. [Practical 4, Step 1](pg-practical-4.html#practical-4-concepts) follows one fire from its hot spots to its image.
-
-[[fig 04-active-fire/02 p04_fig_02_location_map.jpg]]
+For the largest events, every Sentinel-2 and Landsat overpass during the fire was checked by eye. Smoke shows in true colour and flames glow orange-red in shortwave-infrared false colour. Bright metal roofs can produce a similar signal, so an interpreter checked each image. The [Sentinel-2 example](pg-practical-4.html#active-fire-example) shows both smoke and flames.
 
 # Part 4. The data in detail
 

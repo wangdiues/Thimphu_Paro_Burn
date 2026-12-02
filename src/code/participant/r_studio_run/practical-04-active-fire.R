@@ -42,13 +42,57 @@ if (!length(found)) {
 project_folder <- normalizePath(found[[1]], winslash = "/")
 message("Project folder: ", project_folder)
 
-# Block 03: (Optional) Repeat the active-fire analysis ----
+# Block 03: Run the active-fire analysis ----
 # What this does: re-runs scripts/15_top6_active_fire.R (which also runs 16), rebuilding outputs/04-active-fire.
 # Why: it proves the figures and catalogue can be reproduced from the saved satellite scenes, offline.
 #      It takes 5-10 minutes.
-# What you should see: with rebuild <- FALSE, "Rebuild skipped". With TRUE, "Finished ... in x min".
-rebuild <- FALSE   # change to TRUE to repeat the full analysis
+# What you should see: Block 03 runs the analysis if any required result is missing. Otherwise it reports that existing results are available.
+result_paths <- c(
+  "outputs/04-active-fire/afire_largest_catalogue.csv",
+  "data/derived/afire/fire_events.csv",
+  "data/derived/results_active_fire.json",
+  "outputs/04-active-fire/process_data/01_afire_largest_catalogue.xlsx"
+)
+rebuild <- !all(file.exists(file.path(project_folder, result_paths)))
 if (identical(Sys.getenv("FIRE_REBUILD"), "1")) rebuild <- TRUE   # set by the PowerShell runner
+if (rebuild) {
+  scene_search <- "data/raw/afire/scene_search_top6.csv"
+  if (!file.exists(file.path(project_folder, scene_search))) {
+    scene_search <- "data/derived/afire/scene_search_top6.csv"
+  }
+  prerequisites <- c(
+    "data/derived/burn_severity_paro_thimphu.gpkg",
+    "data/derived/incident_severity_summary.csv",
+    "data/derived/afire/fire_events.csv",
+    "data/derived/afire/dofps_events.csv",
+    "data/derived/afire/firms_detections.gpkg",
+    scene_search,
+    "data/raw/afire/copernicus_products.csv",
+    "data/inputs/dofps_incidents_paro_thimphu.csv",
+    "data/inputs/places_paro_thimphu.gpkg",
+    "data/inputs/dem_30m.tif",
+    "data/inputs/study_area.gpkg",
+    "config/afire_visual_check.csv"
+  )
+  missing <- prerequisites[!file.exists(file.path(project_folder, prerequisites))]
+  if (length(missing))
+    stop("Missing inputs for active-fire: complete Practical 01 and check the workshop files.\n",
+         paste(missing, collapse = "\n"), call. = FALSE)
+  severity <- file.path(project_folder, prerequisites[[1]])
+  if (!"burned_patches_selected" %in% sf::st_layers(severity)$name)
+    stop("Active Fire needs the burned_patches_selected layer from Practical 01.", call. = FALSE)
+  review <- read.csv(file.path(project_folder, "config/afire_visual_check.csv"))
+  tags <- with(review, tag[download == "yes" & (smoke == "yes" | flames == "yes")])
+  if (!length(tags)) stop("Active Fire needs the saved review of scenes showing smoke or flames.", call. = FALSE)
+  scenes <- paste0("data/raw/afire/scenes/", rep(tags, each = 2L), c(".tif", ".json"))
+  missing <- scenes[!file.exists(file.path(project_folder, scenes))]
+  if (length(missing))
+    stop("Active Fire needs these packaged satellite scene files:\n", paste(missing, collapse = "\n"), call. = FALSE)
+  records <- read.csv(file.path(project_folder, "data/raw/afire/copernicus_products.csv"))
+  missing_records <- setdiff(tags[grepl("_S2_", tags)], records$tag[!is.na(records$Id) & nzchar(records$Id)])
+  if (length(missing_records))
+    stop("Active Fire needs saved Copernicus product records for: ", paste(missing_records, collapse = ", "), call. = FALSE)
+}
 run_stage <- function(script) {
   old_dir <- setwd(project_folder)
   old_tz <- Sys.getenv("TZ", unset = NA_character_)
@@ -66,7 +110,7 @@ run_stage <- function(script) {
   invisible(TRUE)
 }
 if (rebuild) run_stage("scripts/15_top6_active_fire.R") else
-  message("Rebuild skipped: using the reference results already in the project.")
+  message("Existing results are available. Set rebuild <- TRUE or FIRE_REBUILD=1 to run the analysis again.")
 
 # Block 04: Name the data files ----
 # What this does: builds the full path of every file this practical reads, starting from the project folder.

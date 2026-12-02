@@ -10,8 +10,9 @@
 <li class="st st-1"><p class="st-h"><span class="st-n" aria-hidden="true">1</span> Concept</p>
 <p>{{ b.concept }}</p>
 <dl class="blk-notes"><dt>What are we doing?</dt><dd>{{ b.what }}</dd><dt>Why are we doing it?</dt><dd>{{ b.why }}</dd></dl></li>
-<li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n" aria-hidden="true">2</span> Run the code</p>
+<li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n" aria-hidden="true">2</span> Code and explanation</p>
 <button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
+<textarea class="code" data-copy-fallback hidden readonly rows="5" cols="55" aria-label="Plain R code for Block {{ b.number }}"></textarea>
 <pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
 <h5>Code notes</h5>
 <ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol></li>
@@ -24,14 +25,15 @@
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
 </article>
 {% endmacro %}
-<header class="intro sev-hero recovery-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<header class="intro sev-hero severity-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <div class="sev-cover">
+<img class="severity-cover-photo" src="assets/participant/hero_fire.jpg" alt="" fetchpriority="high">
 <div class="sev-plate">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 02</p>
 <h1>Post-fire Recovery</h1>
 <p class="lead">{{ p.purpose }}</p>
 </div>
-<div class="sev-outcomes"><p class="lbl">By the end of this page you can</p><ol>{% for o in p.outcomes %}<li>{{ o }}</li>{% endfor %}</ol></div>
+<div class="sev-outcomes"><h2 class="lbl">By the end of this page you can</h2><ol>{% for o in p.outcomes %}<li>{{ o }}</li>{% endfor %}</ol></div>
 </div>
 <ol class="stage-map" aria-label="The five stages of this page">
 {% for stage in [["Understand", "Read the science"], ["Learn", "Review data and methods"], ["Execute", "Run the R code"], ["Generate", "Save your results"], ["Interpret", "Explain the findings"]] %}
@@ -41,7 +43,7 @@
 </header>
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
-{{ stageHead("01", "UNDERSTAND", "Scientific Foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
+{{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
 
 <h3>1. Background and objectives</h3>
 <p>Forest fires in Paro and Thimphu affect pine forests, broadleaf forests, grasslands and scrub. Following a fire, vegetation gradually changes as plants regenerate and ground conditions recover.</p>
@@ -104,6 +106,8 @@
 <p class="formula">Relative NBR = −0.516 − (−0.374) = −0.142</p>
 <p>The negative result indicates that the burned patch had a lower NBR relative to its reference ring than in the baseline year.</p>
 
+{{ m.figure("p02_individual_trajectory.png", "Training fire DOFPS_2021_R00034. The left panel shows mean NBR within the burned patch and median NBR within the reference ring. The right panel marks year 0 (2022) with a vertical line and the pre-fire baseline, zero relative NBR, with a horizontal line.", "Project data · outputs/02-recovery/figures/individual_trajectory.png") }}
+
 <h3>7. Understanding repeated measurements and mixed-effects models</h3>
 <p>Each fire is observed repeatedly over several years. Observations from the same fire are related, and different fires may have different starting conditions.</p>
 <p>A mixed-effects model is used to analyse all fires together.</p>
@@ -135,9 +139,9 @@
 </section>
 
 <section id="{{ p.anchor }}-learn" class="stage stage-2" data-section="{{ p.anchor }}-learn">
-{{ stageHead("02", "LEARN", "Data and Analytical Methods", "Understand how the analysis works, what datasets are required and which R tools are used.") }}
+{{ stageHead("02", "LEARN", "Data and analytical methods", "Understand how the analysis works, what datasets are required and which R tools are used.") }}
 
-<h3>A. Analytical methods</h3>
+<h3>1. Analytical methods</h3>
 <ol class="method">
 <li><strong>Select a fire.</strong> Identify the training fire from the supplied DoFPS records.</li>
 <li><strong>Prepare spatial areas.</strong> Extract its mapped burned patch and construct the 2–5 km reference ring.</li>
@@ -154,7 +158,9 @@
 <li><strong>Part B.</strong> Analyse all eligible fires together.</li>
 </ul>
 
-<h3>B. Input datasets</h3>
+{{ m.figure("p02_recovery_workflow.png", "Recovery workflow schematic. Annual Landsat NBR and Severity polygons supply patch and reference-ring values. Align each fire to its baseline, fit the multi-fire model, and export the trajectories, model tables, and figures.") }}
+
+<h3>2. Input datasets and sources</h3>
 <div class="tbl"><table class="params">
 <thead><tr><th scope="col">Dataset</th><th scope="col">Location</th><th scope="col">Purpose</th></tr></thead>
 <tbody>
@@ -167,7 +173,7 @@
 <p><strong>Supporting data.</strong> Practical 01 uses the supplied site, validation and satellite event datasets. Practical 02 uses the resulting burned-area GeoPackage and annual Landsat imagery.</p>
 <p class="note"><strong>Important dependency.</strong> Complete Practical 01 first. Its generated GeoPackage is required for the recovery analysis.</p>
 
-<h3>C. Data preparation</h3>
+<h3>3. Data preparation</h3>
 <div class="tbl"><table class="params">
 <thead><tr><th scope="col">Item</th><th scope="col">Description</th></tr></thead>
 <tbody>
@@ -180,7 +186,7 @@
 </table></div>
 <p>The analysis excludes pixels with zero valid observations and uses pixel coverage fractions when extracting values from the burned patches and reference ring.</p>
 
-<h3>D. Analysis settings</h3>
+<h3>4. Analysis settings</h3>
 <p>The study settings are in <code>config/settings.json</code>. The recovery scripts also set the reference-ring geometry, interval and comparison rules.</p>
 <div class="tbl"><table class="params">
 <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Purpose</th></tr></thead>
@@ -197,7 +203,7 @@
 </table></div>
 <p>The script uses the baseline year as the reference level. Use the supplied settings without changing them during the practical.</p>
 
-<h3>E. R packages and functions</h3>
+<h3>5. R packages and functions</h3>
 <div class="tbl"><table class="params">
 <thead><tr><th scope="col">Package</th><th scope="col">Purpose</th></tr></thead>
 <tbody>
@@ -218,9 +224,13 @@
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
-<p>After generating the Practical 01 maps, open <code>r_studio_run/{{ p.file }}</code> in the RStudio project. Select and run each block in order with <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. Keep the same R session through Block 10 so each block can use the results from earlier blocks. The <a href="#{{ p.anchor }}-step2">complete script</a> is at the end of this guide.</p>
-{% for b in p.blocks %}{% if b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
-<h3 class="step-h" id="{{ p.anchor }}-compare">Part C — Compare individual and multi-fire results</h3>
+<div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all eligible fires</h3></div>
+<p>Complete Practical 01 and open the workshop <code>.Rproj</code> in RStudio. Open <code>r_studio_run/{{ p.file }}</code>, select each block in order, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also copy a block into your script editor and run it there. Keep the same R session through Block 11.</p>
+<h3 class="step-h">Prepare the inputs and run the full analysis</h3>
+{% for b in p.blocks %}{% if b.number <= "02" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
+<h3 class="step-h">Inspect the trajectories, model and plot</h3>
+{% for b in p.blocks %}{% if b.number > "02" and b.number <= "06" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
+<h3 class="step-h" id="{{ p.anchor }}-compare">Compare individual and multi-fire results</h3>
 {% for b in p.blocks %}{% if b.number > "06" and b.number < "10" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
 {{ m.figure("own_concepts__c02_08_simple_vs_model.png", "Archived illustration of unequal follow-up and the difference between a simple mean and a mixed-model mean.") }}
 </section>
@@ -236,7 +246,10 @@
 <tr><th scope="row"><code>figures/</code></th><td><code>individual_trajectory.png</code>, <code>overall_trajectory.png</code></td><td>Training-fire trajectory and fitted multi-fire trajectory.</td></tr>
 <tr><th scope="row"><code>process_data/</code></th><td><code>model_estimates.csv</code>, <code>followup_by_year.csv</code>, <code>holm_tests.csv</code>, <code>ring_stability.csv</code>, <code>recovery_results.xlsx</code></td><td>Model estimates, sample sizes, contrasts, reference-ring checks and workbook.</td></tr>
 </tbody></table></div>
-<p>The full analysis also writes research tables, the incident summary CSV and model JSON to <code>process_data/</code>, and research plots to the format subfolders in <code>figures/</code>. The <a href="#recovery-output-files">output file guide</a> explains where to find each result.</p>
+<h3 class="step-h">Check your outputs</h3>
+{% for b in p.blocks %}{% if b.number == "11" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
+<p>Find the check report in <code>outputs/02-recovery/process_data/verification.csv</code>.
+The full analysis also writes research tables, the incident summary CSV and model JSON to <code>process_data/</code>, and research plots to the format subfolders in <code>figures/</code>. The <a href="#recovery-output-files">output file guide</a> explains where to find each result.</p>
 </section>
 
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
@@ -250,9 +263,7 @@
 <ol><li>When is the estimated relative NBR lowest? Does the year-4 contrast still provide evidence of a difference from the baseline?</li><li>How many fires contribute to year 4? How does that affect the strength and scope of your conclusion?</li><li>Which two aspects of forest recovery would you assess in the field?</li></ol></div>
 </section>
 
-<section aria-labelledby="{{ p.anchor }}-step2">
-<h2 class="step-h" id="{{ p.anchor }}-step2">Part B — Analyse all reported fires</h2>
-<p>Blocks 01–10 cover the analysis and export. Block 01 calls <code>r_studio_run/{{ p.concept.file }}</code> if the training-fire results need preparing, and Block 02 calls <code>scripts/03_post_fire_recovery.R</code>. Both files are in the participant ZIP.</p>
-<p>Run Block 11 if you want to check your results against the archived benchmarks. Using <b>Source</b> in RStudio runs the entire script, including Block 11.</p>
+<section aria-labelledby="{{ p.anchor }}-script">
+<h2 class="step-h" id="{{ p.anchor }}-script">Complete Recovery script</h2>
 {{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code) }}
 </section>

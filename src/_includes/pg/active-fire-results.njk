@@ -1,0 +1,21 @@
+{% set counts = fieldFireResults.active %}
+<h3>1. Where the records overlap</h3>
+{% for f in p.figures %}{{ m.figure(f.img, f.caption, f.source) }}{% endfor %}
+<div class="tbl rtable"><table>
+<caption>FIRMS events and DoFPS records by match status <span class="src">data/derived/results_active_fire.json</span></caption>
+<thead><tr><th scope="col">Category</th><th scope="col">Count</th></tr></thead>
+<tbody>
+<tr><th scope="row">FIRMS-only events</th><td>{{ counts.events_firms_only }}</td></tr>
+<tr><th scope="row">FIRMS events matched to DoFPS</th><td>{{ counts.events_matched }}</td></tr>
+<tr><th scope="row">DoFPS records without a FIRMS event</th><td>{{ counts.dofps_only }}</td></tr>
+</tbody></table></div>
+<p>The {{ counts.events_matched }} matched FIRMS events account for {{ counts.records_matched }} of {{ counts.dofps_records }} DoFPS records. A grouped event can link to more than one report. The map shows the thermal events and highlights the locations of fires with visible evidence in the reviewed images.</p>
+
+<h3>2. Which fires were imaged while burning</h3>
+{{ m.figure(p.reference09.img, p.reference09.caption, p.reference09.source) }}
+<div class="tbl rtable"><table>
+<caption>Images with visible evidence of fire <span class="src">outputs/04-active-fire/afire_largest_catalogue.csv</span></caption>
+<thead><tr><th scope="col">Fire</th><th scope="col">Gewog</th><th scope="col">DoFPS record</th><th scope="col">Sensor</th><th scope="col">Acquisition (Bhutan time)</th><th scope="col">Evidence</th><th scope="col">Event FRP (MW)</th></tr></thead>
+<tbody>{% for row in fieldFireResults.catalogue %}<tr><td>{{ row.label }}</td><td>{{ row.gewog }}</td><td>{{ row.dofps_incident or "No match" }}</td><td>{{ row.satellite }}</td><td>{{ row.acquisition_btt }}</td><td>{{ row.evidence_class }}</td><td>{{ row.firms_frp_sum_mw }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p>There are {{ counts.images_shown }} reviewed images across {{ counts.fires_kept }} fires. The figure shows the best image for each fire. The catalogue includes a second acquisition for 2025_ID351. Its event-level fire radiative power (FRP) is repeated on both image rows.</p>

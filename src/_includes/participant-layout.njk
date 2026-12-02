@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="assets/tokens.css?v=1.1">
 <link rel="stylesheet" href="assets/participant.css?v=5.9">
 <script defer src="assets/theme.js?v=1.0"></script>
-<script defer src="assets/participant.js?v=5.1"></script>
+<script defer src="assets/participant.js?v=5.2"></script>
 </head>
 <body class="pg{% if workshopSetup %} pg-setup{% endif %}">
 {%- set here = guidePages | pageIndex(page.url) -%}
@@ -33,6 +33,16 @@
 {%- endif %}
 {%- if loop.index0 == here and p %}
 <ol class="rail-toc">
+{% if p.fullGuide or p.outline %}
+{% for name in ["Understand", "Learn", "Execute", "Generate", "Interpret"] %}
+<li><a href="#{{ p.anchor }}-{{ name | lower }}" data-rail="{{ p.anchor }}-{{ name | lower }}">0{{ loop.index }} {{ name }}</a>
+{% if name == "Execute" or name == "Generate" %}
+<span class="ticks">{% for b in p.blocks %}{% if (b.number < "10" and name == "Execute") or (b.number >= "10" and name == "Generate") %}
+<a href="#{{ p.anchor }}-b{{ b.number }}" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>
+{% endif %}{% endfor %}</span>
+{% endif %}</li>
+{% endfor %}
+{% else %}
 <li><a href="#{{ p.anchor }}-understand" data-rail="{{ p.anchor }}-understand">{% if p.recovery %}01{% else %}1{% endif %} Understand</a></li>
 <li><a href="#{{ p.anchor }}-learn" data-rail="{{ p.anchor }}-learn">{% if p.recovery %}02{% else %}2{% endif %} Learn</a></li>
 <li><a href="#{{ p.anchor }}-execute" data-rail="{{ p.anchor }}-execute">{% if p.recovery %}03{% else %}3{% endif %} Execute</a>
@@ -41,6 +51,7 @@
 <li><a href="#{{ p.anchor }}-generate" data-rail="{{ p.anchor }}-generate">{% if p.recovery %}04{% else %}4{% endif %} Generate</a></li>
 {% if not (p.outline or p.recovery) %}<li><a href="#{{ p.anchor }}-verify" data-rail="{{ p.anchor }}-verify">5 Verify</a></li>{% endif %}
 <li><a href="#{{ p.anchor }}-interpret" data-rail="{{ p.anchor }}-interpret">{% if p.recovery %}05{% elif p.outline %}5{% else %}6{% endif %} Interpret</a></li>
+{% endif %}
 {%- if loop.last %}
 <li><a href="#wrap-up" data-rail="wrap-up">Wrap-up</a></li>
 {%- endif %}

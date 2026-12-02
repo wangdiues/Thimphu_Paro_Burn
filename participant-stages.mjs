@@ -189,7 +189,7 @@ export const stages = {
       ["Field season start", "15 January 2027", "used for months from fire to field"],
     ],
     functions: [
-      ["terra::rast(), terra::focal()", "terra", "the class map and, for each pixel, how many neighbours share its class (Step 1)"],
+      ["terra::rast(), terra::focal()", "terra", "read the class raster and count neighbours that share each pixel’s class"],
       ["read.csv(), jsonlite::read_json()", "base R, jsonlite", "read the two samples and the design summary"],
       ["table(), merge(), unique()", "base R", "points per class and role; one row per stratum"],
       ["1 / inclusion_probability, tapply()", "base R", "design weights and their sum within each class"],
@@ -234,9 +234,9 @@ export const stages = {
     ],
     functions: [
       ["read.csv(), jsonlite::read_json()", "base R, jsonlite", "read the events, the image catalogue and the counts"],
-      ["sf::st_read(), sf::st_as_sf(), sf::st_transform()", "sf", "detections as map points in the right projection (Step 1)"],
+      ["sf::st_read(), sf::st_as_sf(), sf::st_transform()", "sf", "read, create, and reproject map layers"],
       ["table(), aggregate()", "base R", "events by record; detections per event"],
-      ["png::readPNG(), rasterImage()", "png, base R", "show the satellite image of the fire burning (Step 1)"],
+      ["terra::rast(), terra::crop()", "terra", "read and crop archived satellite scenes"],
       ["barplot()", "base R", "total fire radiative power per fire"],
       ["sf::st_write(), openxlsx::write.xlsx(), write.csv(), grDevices::png()", "sf, openxlsx, base R", "save the map layer, workbook, table and figure"],
     ],

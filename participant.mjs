@@ -2,9 +2,9 @@
 // Console output come from the scripts and participant-data/, so the page cannot drift from the ZIP.
 // Here: for every block, the concept behind it and a line-by-line explanation of its code.
 export const release = {
-  version: "1.2.0",
-  tag: "workshop-v1.2.0",
-  file: "forest_fire_thimphu_paro_v1.2.0.zip",
+  version: "1.2.1",
+  tag: "workshop-v1.2.1",
+  file: "forest_fire_thimphu_paro_v1.2.1.zip",
   sizeLabel: "about 1 GB",
   repo: "https://github.com/wangdiues/Thimphu_Paro_Burn",
 };
@@ -33,9 +33,11 @@ const b02 = {
   ],
 };
 const b03 = (script, minutes) => ({
-  concept: `Reproducibility means anyone can repeat the analysis and get the same results. This block can repeat the complete analysis by running ${script}, the same script that made the reference results. It is switched off because it takes ${minutes}. The reference results are already in the project, so the later blocks work either way.`,
+  concept: `Reproducibility means anyone can repeat the analysis and get the same results. The block runs ${script} when a required result is missing. It takes ${minutes}. When all required results exist, the next blocks read those files.`,
+  console: "",
   lines: [
-    ["rebuild <- FALSE", "A switch. FALSE skips the long analysis; change it to TRUE and run the block to repeat it."],
+    ["rebuild <- !all(file.exists(...))", "The analysis runs when a required result is absent. Change rebuild to TRUE to repeat a completed run."],
+    ["prerequisites <- c(...)", "Names the inputs that must be present before the analysis starts. If one is missing, R identifies it and stops before touching the output folders."],
     ["Sys.getenv(\"FIRE_REBUILD\")", "Reads a Windows environment variable. The PowerShell runner sets it to 1 when you use -Rebuild, so the same script works both ways."],
     ["run_stage <- function(script) { ... }", "A helper that runs an analysis script safely: it moves into the project folder, runs the script in a fresh environment, measures the time and restores your settings afterwards."],
     ["on.exit({ ... }, add = TRUE)", "Whatever happens, even an error, R runs this clean-up when the function ends: it restores the folder, time zone and terra settings."],
@@ -118,6 +120,7 @@ export const practicals = [
           ["pairs <- read.csv(pairs_file)", "Reads the table into a data frame: R's table object, one row per fire and sensor, one column per variable."],
           ["jsonlite::read_json(summary_file, simplifyVector = TRUE)", "Reads the JSON summary. simplifyVector = TRUE turns lists of numbers into ordinary R vectors and tables."],
           ["change_map <- terra::rast(map_file)", "Opens the GeoTIFF as a SpatRaster, terra's raster object. It knows its extent, pixel size, projection and class labels."],
+          ["if (!is.factor(change_map))", "Restores the four class labels if the GeoTIFF has no saved categories. Block 10 then recognises the unchanged class and excludes it from mapped area."],
         ],
       },
       "07": {
@@ -156,7 +159,6 @@ export const practicals = [
   {
     id: "p3", file: "practical-03-cbi-plan.R", folder: "03-cbi-plan",
     title: "Design field checks for the map",
-    time: "Step 1 about 30 min, Step 2 about 30 min",
     purpose: "Understand the two field samples needed before the spectral-change classes can be called burn severity, and before the mapped area can be reported with a known error.",
     method: [
       "Sample A (calibration): 100 Composite Burn Index (CBI) plots, 25 in each class (20 primary, 5 reserve), placed in homogeneous neighbourhoods that can be reached on foot. CBI scores will be related to RBR to set Bhutan-specific class breaks.",
@@ -223,7 +225,6 @@ export const practicals = [
   {
     id: "p4", file: "practical-04-active-fire.R", folder: "04-active-fire",
     title: "See the largest fires while they burned",
-    time: "Step 1 about 30 min, Step 2 about 30 min (optional rebuild 5–10 min)",
     purpose: "Compare two independent fire records, the satellites' thermal detections and the DoFPS reports, and look at the few fires that a satellite photographed while they were burning.",
     method: [
       "Group FIRMS MODIS and VIIRS active-fire detections (2017–2026) into fire events: detections within 1.5 km and 2 days of each other belong to one event.",
@@ -246,7 +247,7 @@ export const practicals = [
     blocks: {
       "01": b01("Block 03 needs all of these; Blocks 04–10 only need jsonlite."),
       "02": b02,
-      "03": b03("scripts/15_top6_active_fire.R (which also runs 16)", "5–10 minutes"),
+      "03": b03("scripts/15_top6_active_fire.R", "about 5–10 minutes on the reference laptop"),
       "04": {
         concept: "Three results of the active-fire analysis: the catalogue of images of fires while burning, the full list of fire events from both records, and the summary counts.",
         lines: [

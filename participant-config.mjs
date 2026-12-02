@@ -94,7 +94,7 @@ export function participantConfig(config, read) {
       return demote(html);
     };
     const extras = Object.fromEntries(Object.entries(o.extras).map(([key, x]) => [key, {
-      ...x, extra: true, routine: false, optional: false, copyText: x.code + "\n",
+      ...x, extra: true, routine: false, optional: false, fullGuide: true, copyText: x.code + "\n",
       figure: x.fig ? fig(x.fig) : null,
     }]));
     const steps = (list, pool, pid) => list.map(([title, ids], i) => ({ title, id: `${pid}-s${i + 1}`,
@@ -110,8 +110,6 @@ export function participantConfig(config, read) {
       formats: o.formats, crs: o.crs, workflow: o.workflow, generate: o.generate, verify: o.verify,
       partA: steps(o.partA, conceptBlocks, `${anchor}-concepts`),
       partB: steps(o.partB, blocks, anchor),
-      // Block 10 without its 'next' link: Block 11 (Verify) is not shown on the page.
-      generate10: (() => { const b = blocks.find((x) => x.number === "10"); return b ? { ...b, next: null } : null; })(),
       keys: [...o.understand.flatMap(([, k]) => k), ...o.sources, ...o.settings],
     };
   };
@@ -153,13 +151,14 @@ export function participantConfig(config, read) {
       if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
       const recovery = p.id === "p2";
+      const fullGuide = p.id === "p3" || p.id === "p4";
       const annotated = recovery
-        ? withNotes({ ...script, blocks: script.blocks.slice(0, -1) }, p.file, recoveryNotes)
+        ? withNotes(script, p.file, recoveryNotes)
         : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] });
-      const blocks = finish(annotated, anchor, "practical", script.code);
+      const blocks = finish(annotated, anchor, "practical", script.code).map((block) => recovery ? block : { ...block, fullGuide: true });
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
-      const conceptBlocks = recovery ? [] : finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
+      const conceptBlocks = recovery || fullGuide ? [] : finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
       if (recovery && blocks.some((block) => !block.check)) {
         throw new Error("Every Recovery block needs a Check your work note");
       }
@@ -171,14 +170,16 @@ export function participantConfig(config, read) {
         return { ...item, id: `${anchor}-q${k + 1}` };
       });
       const site = PAGES[p.id];
-      const conceptHtml = site.sections.map((k) => {
+      const sectionHtml = (k) => {
         if (!sections[k]) throw new Error(`No concept section ${k} for ${p.id}`);
         return onlyHere(sections[k].html, `pg-practical-${index + 1}.html`);
-      }).join("\n");
+      };
+      const conceptHtml = site.sections.filter((k) => k !== "4-6").map(sectionHtml).join("\n");
       const outline = stages[p.id]?.outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
-        ...p, ...script, blocks, recovery, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        ...p, ...script, blocks, recovery, fullGuide, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml,
+        sourceDetails: p.id === "p4" ? sectionHtml("4-6") : "",
         group: groups.find((g) => g.practical === p.id),
         outcomes: learn.outcomes, recap: learn.recap, quiz: stages[p.id]?.outline ? [] : quiz,   // Severity has no quiz
         stage: stages[p.id],

@@ -1,0 +1,114 @@
+{% import "pg/macros.njk" as m %}
+{% set st = p.stage %}
+{% set cbi = p.number == 3 %}
+{% set stages = [["Understand", "Understand the science"], ["Learn", "Understand the analysis"], ["Execute", "Run the R code"], ["Generate", "Produce actual results"], ["Interpret", "Apply the findings"]] %}
+<header class="intro sev-hero severity-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<div class="sev-cover">
+<img class="severity-cover-photo" src="assets/participant/{% if cbi %}p03_fig_01_field_design_map.png{% else %}p04_fig_03_af2019_01_s2_20190224.jpg{% endif %}" alt="" fetchpriority="high">
+<div class="sev-plate">
+<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 0{{ p.number }}</p>
+<h1>{% if cbi %}Composite Burn Index and Field Sampling{% else %}Active Fire Detection{% endif %}</h1>
+<p class="lead">{{ p.purpose }}</p>
+</div>
+<div class="sev-outcomes"><h2 class="lbl">By the end of this page you can</h2><ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
+</div>
+<ol class="stage-map" aria-label="The five stages of this page">
+{% for s in stages %}<li><a href="#{{ p.anchor }}-{{ s[0] | lower }}"><b>0{{ loop.index }}</b><span>{{ s[0] }}<small>{{ s[1] }}</small></span></a></li>{% endfor %}
+</ol>
+</header>
+
+<section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
+{{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", p.purpose) }}
+{{ p.concepts | safe }}
+{% if cbi %}
+<h3 id="cbi-homogeneous">Calibration plots on the class map</h3>
+{{ m.figure("own_concepts__c03_05_plots_on_map.png", "Field design example. Planned calibration plots sit in neighbourhoods dominated by the same spectral-change class. A small GPS error is less likely to move a plot into another class. The independent accuracy sample is drawn separately.", "Project data · Practical 03") }}
+{% else %}
+<h3 id="active-fire-example">Smoke and flames in a Sentinel-2 scene</h3>
+{{ m.figure("p04_fig_03_af2019_01_s2_20190224.jpg", "Sentinel-2 view of AF2019_01 on 24 February 2019. Look for smoke in the true-colour panel and the bright fire front in the SWIR false-colour panel.", "Project data · outputs/04-active-fire/images") }}
+{% endif %}
+<div class="assume"><h3>Assumptions and limitations</h3>
+<ul>{% for a in st.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
+<p>{% if cbi %}The maps give spectral-change strata. Field observations are required to calibrate severity and estimate map accuracy.{% else %}FIRMS detections and incident reports capture different parts of the fire record. A clear scene during a fire is needed to document visible smoke or flames.{% endif %}</p></div>
+</section>
+
+<section id="{{ p.anchor }}-learn" class="stage stage-2" data-section="{{ p.anchor }}-learn">
+{{ m.stageHead("02", "LEARN", "Data and analytical methods", "Review what goes into the analysis and how its results are produced.") }}
+<h3>1. Analytical methods</h3>
+<ol class="method">{% for s in p.method %}<li>{{ s }}</li>{% endfor %}</ol>
+{% if cbi %}
+{{ m.figure("p03_cbi_workflow.png", "Field design schematic. Severity classes feed two sampling designs. Sample A filters for accessible homogeneous neighbourhoods. Sample B draws a probability sample within each class and records the inclusion probabilities.") }}
+{% else %}
+{{ m.figure("p04_active_fire_workflow.png", "Active-fire workflow schematic. Group FIRMS detections, match DoFPS reports, review archived satellite scenes, and catalogue images with visible smoke or flames.") }}
+{% endif %}
+<h3>2. Input datasets and sources</h3>
+{% if cbi %}
+<dl class="files"><dt>Practical 01 outputs</dt><dd>Mapped incidents in <code>data/derived/burn_severity_paro_thimphu.gpkg</code> and the matching spectral-change maps in <code>data/derived/severity_rasters/</code>.</dd>
+<dt>Packaged inputs</dt><dd>The 30 m DEM and the modeled walking time to the nearest road in <code>data/inputs/</code>.</dd></dl>
+{% else %}
+<dl class="files"><dt>Packaged inputs</dt><dd>FIRMS event and detection inventory, DoFPS incident records, saved scene imagery and product metadata, the visual review log, and administrative boundaries.</dd>
+<dt>Practical 01 outputs</dt><dd>The mapped-patch GeoPackage and incident severity summary, used to locate mapped fires and link their severity results.</dd></dl>
+{{ p.sourceDetails | safe }}
+{% endif %}
+<h4>Tables read later in the practical</h4>
+<dl class="files">{% for f in p.files %}<dt><code>{{ f[0] }}</code></dt><dd>{{ f[1] }}</dd>{% endfor %}</dl>
+<h3>3. Data formats and preparation</h3>
+{% if cbi %}
+<p>The analysis reads GeoTIFF rasters and the Severity GeoPackage. It derives slope from the DEM and aligns slope and walking time to the class raster. The teaching GeoPackage exports point coordinates in WGS 84 (EPSG:4326).</p>
+{% else %}
+<p>FIRMS and DoFPS tables use WGS 84 longitude and latitude. Map preparation transforms detections, boundaries and reference points to UTM zone 45N (EPSG:32645). Scenes are supplied as GeoTIFFs with JSON metadata. The teaching event layer exports WGS 84 coordinates.</p>
+{% endif %}
+<h3>4. Analysis settings and thresholds</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Role</th></tr></thead>
+<tbody>{% for r in st.parameters %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+<h3>5. R packages and functions</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Function</th><th scope="col">Package</th><th scope="col">What it does here</th></tr></thead>
+<tbody>{% for r in st.functions %}<tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+<h4>Expected results</h4>
+<p>{% if cbi %}Two field samples, a design-weight table, a sample-size chart, and a map layer of all planned points.{% else %}A comparison of the two fire records, a catalogue of images with visible fire, an FRP chart, and a map layer of the located events.{% endif %}</p>
+</section>
+
+<section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
+{{ m.stageHead("03", "EXECUTE", "Perform the analysis", "Run Blocks 01–09 in order in the same RStudio session.") }}
+<p>Open the workshop <code>.Rproj</code>, then open <code>r_studio_run/{{ p.file }}</code>. Select each block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also use <b>Copy block</b> to paste that block into the script editor.</p>
+<p class="note">Block 03 rebuilds the analysis when required results are missing. Complete Practical 01 first and keep the packaged inputs in place. To force a rebuild, replace the assignment to <code>rebuild</code> in your RStudio copy of Block 03 with <code>rebuild &lt;- TRUE</code>, then run the block.</p>
+{% for b in p.blocks %}
+{% if b.number == "01" %}<h3 class="step-h" id="{{ p.anchor }}-step2">Prepare the project and run the analysis</h3>{% endif %}
+{% if b.number == "04" %}<h3 class="step-h">Locate and read the results</h3>{% endif %}
+{% if b.number == "07" %}<h3 class="step-h">Examine the results and make a plot</h3>{% endif %}
+{% if b.number < "10" %}{{ m.block(b, p.anchor, "practical", b.number | int, 11, p.file) }}{% endif %}
+{% endfor %}
+</section>
+
+<section id="{{ p.anchor }}-generate" class="stage stage-4" data-section="{{ p.anchor }}-generate">
+{{ m.stageHead("04", "GENERATE", "Produce your outputs", "Save your tables, figure and map layer, then check the results.") }}
+<h3 class="step-h">Save the teaching outputs</h3>
+{{ m.block(p.blocks[9], p.anchor, "practical", 10, 11, p.file) }}
+<h3>Files you have made</h3>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">File</th><th scope="col">Format</th><th scope="col">Contents</th></tr></thead>
+<tbody>{% for f in st.files %}{% if "concepts/" not in f[0] %}<tr><td><code>{{ f[0] }}</code></td><td>{{ f[1] }}</td><td>{{ f[2] }}</td></tr>{% endif %}{% endfor %}</tbody></table></div>
+<h3 class="step-h">Check your outputs</h3>
+{{ m.block(p.blocks[10], p.anchor, "practical", 11, 11, p.file) }}
+<p>Open <code>teaching_outputs/{{ p.folder }}_verify.csv</code> to see which checks matched. Use any <code>DIFFERS</code> row to identify the result to investigate.</p>
+</section>
+
+<section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
+{{ m.stageHead("05", "INTERPRET", "Understand the findings", "Use the figures and tables to explain the results and their limitations.") }}
+<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
+<ul>{% for r in p.recap %}<li>{{ r }}</li>{% endfor %}</ul></div>
+{% if cbi %}{% include "pg/cbi-results.njk" %}{% else %}{% include "pg/active-fire-results.njk" %}{% endif %}
+<h3>Management implications</h3>
+<ul class="limits">{% for r in st.implications %}<li>{{ r }}</li>{% endfor %}</ul>
+<h3>Limitations and uncertainties</h3>
+<ul class="limits">{% for r in st.limitations %}<li>{{ r }}</li>{% endfor %}</ul>
+<div class="think" id="{{ p.anchor }}-think"><h3>Interpretation questions</h3>
+<ol>{% for q in p.questions %}<li>{{ q }}</li>{% endfor %}
+{% if cbi %}<li>How can GPS error affect a calibration plot on the edge of a spectral-change class?</li>
+{% else %}<li>What did the coordinate error for 2025_ID353 change about which analysis could include it?</li>{% endif %}</ol>
+<p>Use the figures and tables above to support your answers.</p></div>
+</section>
+
+<section aria-labelledby="{{ p.anchor }}-script">
+<h2 class="step-h" id="{{ p.anchor }}-script">Complete practical script</h2>
+{{ m.scriptBar(p.file, p.path, "full-" + p.anchor, p.code) }}
+</section>

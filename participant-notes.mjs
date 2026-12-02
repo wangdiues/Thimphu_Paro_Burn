@@ -111,6 +111,15 @@ export const recoveryNotes = {
     ],
     out: "Open recovery_results.xlsx in outputs/02-recovery/process_data/ and both PNGs in outputs/02-recovery/figures/. The worksheet names identify the data behind the figures and comparisons.",
   },
+  "11": {
+    concept: "Internal checks test the calculations and exported files. Archived benchmarks test agreement with an independent reference run.",
+    lines: [
+      ['source("R/recovery_verify.R", local = TRUE)', "Loads the recovery checks into this R session."],
+      ["verification <- verify_recovery(", "Checks the patch and ring values, the baseline, follow-up counts, confidence limits, the exported PNGs, and any archived benchmarks."],
+      ["write.csv(verification, verification_file", "Saves one row per check so you can review the results after closing RStudio."],
+    ],
+    out: "PASS means a check met its criterion. DIFFERS marks a row to investigate. UNAVAILABLE indicates an optional archived benchmark was absent. Check the detail column for the reason.",
+  },
 };
 
 export const concepts = {
@@ -260,12 +269,14 @@ export const practicalOutputs = {
     "10": "Two files are written to teaching_outputs/: 01-severity.csv with the detection rates and 01-severity.png with the map.",
   },
   p3: { ...common,
+    "03": "The first run creates the field plan. A repeat run can reuse the files that Blocks 04–11 read.",
     "07": "Sample A has 20 primary and 5 reserve plots in each of the four classes; sample B has 50 accuracy points in each class.",
     "08": "One accuracy point in No detected change stands for 1,975 pixels (4,237 ha of that class), one in Low for 55 pixels (126 ha), one in Moderate for 208 (497 ha) and one in High for 160 (400 ha). The same 50 points per class mean very different weights; using them is what turns field checks into an unbiased area estimate. In total 100 calibration plots (80 primary, 20 reserve) and 200 accuracy points are planned.",
     "09": "Two bars: 100 calibration plots and 200 accuracy points.",
     "10": "03-cbi-plan.csv holds the stratum weights and 03-cbi-plan.png the bar chart.",
   },
   p4: { ...common,
+    "03": "The first run uses archived scenes and the saved event inventory to build the analysis. A repeat run can reuse the required result files.",
     "07": "637 FIRMS detections form 130 thermal events. Only 13 events match a DoFPS record; 117 are FIRMS only. 42 DoFPS records have no thermal event. Of the 9 images of fires burning, 5 show smoke and active burning, 3 active burning in SWIR only and 1 smoke only.",
     "08": "Nine images of eight fires, ranked here by FIRMS total FRP. The largest, 2019_R00015 (5,562.9 MW), was imaged two days after it started. The second, AF2023_08 (5,014.4 MW, Chang gewog), has no DoFPS record at all. 2025_ID351 was imaged twice, by Landsat 9 and four days later by Sentinel-2B. 11 other large events were skipped because no image showed smoke or flames.",
     "09": "A bar chart of total FRP per fire, from 5,562.9 MW down to 119.9 MW.",

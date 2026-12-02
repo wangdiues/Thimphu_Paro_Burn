@@ -1,0 +1,173 @@
+{
+  "counts": [
+    {
+      "component": "A calibration (primary)",
+      "stratum": "No detected change",
+      "Freq": 20
+    },
+    {
+      "component": "A calibration (reserve)",
+      "stratum": "No detected change",
+      "Freq": 5
+    },
+    {
+      "component": "B accuracy",
+      "stratum": "No detected change",
+      "Freq": 50
+    },
+    {
+      "component": "A calibration (primary)",
+      "stratum": "Low spectral change",
+      "Freq": 20
+    },
+    {
+      "component": "A calibration (reserve)",
+      "stratum": "Low spectral change",
+      "Freq": 5
+    },
+    {
+      "component": "B accuracy",
+      "stratum": "Low spectral change",
+      "Freq": 50
+    },
+    {
+      "component": "A calibration (primary)",
+      "stratum": "Moderate spectral change",
+      "Freq": 20
+    },
+    {
+      "component": "A calibration (reserve)",
+      "stratum": "Moderate spectral change",
+      "Freq": 5
+    },
+    {
+      "component": "B accuracy",
+      "stratum": "Moderate spectral change",
+      "Freq": 50
+    },
+    {
+      "component": "A calibration (primary)",
+      "stratum": "High spectral change",
+      "Freq": 20
+    },
+    {
+      "component": "A calibration (reserve)",
+      "stratum": "High spectral change",
+      "Freq": 5
+    },
+    {
+      "component": "B accuracy",
+      "stratum": "High spectral change",
+      "Freq": 50
+    }
+  ],
+  "timing": [
+    {
+      "component": "A calibration",
+      "n": 100,
+      "min": 13,
+      "median": 22.8,
+      "max": 24.3
+    },
+    {
+      "component": "B accuracy",
+      "n": 200,
+      "min": 13,
+      "median": 47.1,
+      "max": 94.7
+    }
+  ],
+  "active": {
+    "events_firms_only": 117,
+    "events_matched": 13,
+    "dofps_only": 42,
+    "records_matched": 14,
+    "dofps_records": 56,
+    "firms_events": 130,
+    "fires_kept": 8,
+    "images_shown": 9
+  },
+  "catalogue": [
+    {
+      "label": "2019_R00015",
+      "gewog": "Mewang",
+      "dofps_incident": "DOFPS_2019_R00015",
+      "satellite": "Sentinel-2A MSI",
+      "acquisition_btt": "2019-02-24 10:50",
+      "evidence_class": "Smoke and active burning",
+      "firms_frp_sum_mw": 5562.9
+    },
+    {
+      "label": "AF2023_08",
+      "gewog": "Chang",
+      "dofps_incident": "",
+      "satellite": "Sentinel-2A MSI",
+      "acquisition_btt": "2023-02-23 10:50",
+      "evidence_class": "Active burning (SWIR)",
+      "firms_frp_sum_mw": 5014.4
+    },
+    {
+      "label": "2025_ID353",
+      "gewog": "Shaba",
+      "dofps_incident": "DOFPS_2025_ID353",
+      "satellite": "Sentinel-2A MSI",
+      "acquisition_btt": "2025-04-05 10:51",
+      "evidence_class": "Smoke and active burning",
+      "firms_frp_sum_mw": 2623.6
+    },
+    {
+      "label": "2025_ID351",
+      "gewog": "Tsento",
+      "dofps_incident": "DOFPS_2025_ID351",
+      "satellite": "Landsat 9 OLI",
+      "acquisition_btt": "2025-02-23 10:29",
+      "evidence_class": "Active burning (SWIR)",
+      "firms_frp_sum_mw": 732.3
+    },
+    {
+      "label": "2025_ID351",
+      "gewog": "Tsento",
+      "dofps_incident": "DOFPS_2025_ID351",
+      "satellite": "Sentinel-2B MSI",
+      "acquisition_btt": "2025-02-27 10:51",
+      "evidence_class": "Smoke",
+      "firms_frp_sum_mw": 732.3
+    },
+    {
+      "label": "AF2025_02",
+      "gewog": "Soe",
+      "dofps_incident": "",
+      "satellite": "Landsat 8 OLI",
+      "acquisition_btt": "2025-01-05 10:36",
+      "evidence_class": "Smoke and active burning",
+      "firms_frp_sum_mw": 262.2
+    },
+    {
+      "label": "AF2018_08",
+      "gewog": "Lamgong",
+      "dofps_incident": "",
+      "satellite": "Landsat 8 OLI",
+      "acquisition_btt": "2018-02-12 10:29",
+      "evidence_class": "Smoke and active burning",
+      "firms_frp_sum_mw": 216.6
+    },
+    {
+      "label": "2021_R00034",
+      "gewog": "Mewang",
+      "dofps_incident": "DOFPS_2021_R00034",
+      "satellite": "Landsat 8 OLI",
+      "acquisition_btt": "2021-12-21 10:30",
+      "evidence_class": "Smoke and active burning",
+      "firms_frp_sum_mw": 133.3
+    },
+    {
+      "label": "2025_ID359",
+      "gewog": "Kawang",
+      "dofps_incident": "DOFPS_2025_ID359",
+      "satellite": "Sentinel-2A MSI",
+      "acquisition_btt": "2025-04-05 10:51",
+      "evidence_class": "Active burning (SWIR)",
+      "firms_frp_sum_mw": 119.9
+    }
+  ]
+}

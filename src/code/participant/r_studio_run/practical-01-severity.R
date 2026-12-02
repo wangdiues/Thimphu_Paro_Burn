@@ -101,6 +101,11 @@ message("All required data files are available.")
 pairs <- read.csv(pairs_file)
 review <- jsonlite::read_json(summary_file, simplifyVector = TRUE)
 change_map <- terra::rast(map_file)
+# Some GeoTIFF copies lack the category sidecar. The encoded classes are 0–3.
+if (!is.factor(change_map)) {
+  levels(change_map) <- data.frame(ID = 0:3, class = c(
+    "No detected change", "Low spectral change", "Moderate spectral change", "High spectral change"))
+}
 
 # Block 07: Examine the data ----
 # What this does: counts the incident-sensor pairs by sensor and by detection outcome,

@@ -11,6 +11,7 @@
 </dl></li>
 {% if b.code %}<li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n">2</span> Code and explanation{% if b.lines %} <span class="lbl-hint">the numbers on the code match the explanations</span>{% endif %}</p>
 <button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy the code of block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
+{% if b.fullGuide %}<textarea class="code" data-copy-fallback hidden readonly rows="5" cols="55" aria-label="Plain R code for Block {{ b.number }}"></textarea>{% endif %}
 <pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
 {% if b.lines %}<ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol>{% endif %}</li>{% endif %}
 <li class="st st-3"><p class="st-h"><span class="st-n">3</span> Run it</p>
@@ -89,3 +90,7 @@
 {% if b.img %}<figure class="fig fig-block"><a href="assets/participant/{{ b.img }}" class="zoom"><img src="assets/participant/{{ b.img }}" alt="{{ b.alt }}" loading="lazy"></a><figcaption>Made by this block from the project's own data{% if "own_concepts" in b.img %}, saved as <code>teaching_outputs/concepts/{{ b.img | replace("own_concepts__", "") }}</code>{% endif %}. Click to enlarge.</figcaption></figure>{% endif %}
 </article>
 {%- endmacro -%}
+
+{% macro stageHead(number, title, subtitle, goal) -%}
+<div class="stage-head"><p class="stage-no" aria-hidden="true">{{ number }}</p><div><h2><span class="sr">{{ number }}. </span>{{ title }} — {{ subtitle }}</h2><p>{{ goal }}</p></div></div>
+{%- endmacro %}

@@ -2,7 +2,7 @@
 // redirect). Fails on anything outside the burn-mapping workshop, on any link that is not allowed, on scripts that differ
 // from the ZIP, and on missing accessibility basics.
 //   node tools/check-site.mjs [built folder]       (default _site)
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
 const root = resolve(process.argv[2] || "_site");
@@ -55,87 +55,77 @@ const setup = text("index.html");
 for (const id of ["get"])
   if (!setup.includes(`id="${id}"`)) throw new Error("Missing section on page 1: " + id);
 
-// Pages 2-5: concepts, both scripts in full and identical to the ZIP, every block in four stages with navigation and a
-// copy button, interpret questions, quick check (one right answer each), recap and the group task.
 const same = (a, b) => a?.replaceAll("\r\n", "\n") === b.replaceAll("\r\n", "\n");
 const scripts = readdirSync(scriptsDir);
+const payloads = {};
+const extras = {};
+const images = [
+  ["own_concepts__c01_05_nbr_before_after.png", "own_concepts__c01_09_detection_steps.png"],
+  ["p02_individual_trajectory.png", "p02_recovery_workflow.png"],
+  ["own_concepts__c03_05_plots_on_map.png", "p03_cbi_workflow.png"],
+  ["p04_fig_03_af2019_01_s2_20190224.jpg", "p04_active_fire_workflow.png"],
+];
+const headings = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
+  "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
+const parsePayload = (block) => {
+  const copy = [...block.matchAll(/\bdata-copy-text="([^"]*)"/g)];
+  return copy.length === 1 ? decode(copy[0][1])?.replaceAll("\r\n", "\n") : undefined;
+};
+
 PAGES.slice(1).forEach((page, i) => {
   const n = i + 1;
   const content = text(page);
+  const id = `practical-${n}`;
   const practical = scripts.find((f) => f.startsWith(`practical-0${n}-`));
-  const concept = scripts.find((f) => f.startsWith(`concepts-0${n}-`));
-  const showsConcept = page !== "severity.html" && page !== "recovery.html";
-  for (const [file, id] of [[practical, `full-practical-${n}`], ...(showsConcept ? [[concept, `full-practical-${n}-concepts`]] : [])]) {
-    const shown = decode(content.match(new RegExp(`<code id="${id}">([\\s\\S]*?)</code>`))?.[1]);
-    const code = readFileSync(resolve(scriptsDir, file), "utf8");
-    if (!same(shown, code)) throw new Error(`${page} must show the complete code from ${file} in the ZIP`);
-  }
-  for (const stage of ["understand", "learn", "execute", "generate", "verify", "interpret"].filter((x) => showsConcept || x !== "verify"))
-    if (!content.includes(`id="practical-${n}-${stage}"`)) throw new Error(`Missing stage ${stage} on ${page}`);
-  const sections = ["step2", "think", "recap"];
-  if (showsConcept) sections.push("concepts", "check", "group");
-  for (const section of sections)
-    if (!content.includes(`id="practical-${n}-${section}"`)) throw new Error(`Missing practical-${n}-${section} on ${page}`);
-  // Every block of both scripts is explained once (Learn) and run once (Execute, Generate or Verify).
-  for (const [file, pid] of [[practical, `practical-${n}`], ...(showsConcept ? [[concept, `practical-${n}-concepts`]] : [])]) {
-    const numbers = [...readFileSync(resolve(scriptsDir, file), "utf8").matchAll(/^# Block (\d{2}): /gm)].map((x) => x[1]);
-    if (page === "severity.html") {
-      if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
-      for (const nn of numbers.filter((x) => file !== practical || x !== "11"))   // Block 11 (Verify) is not shown
-        if (content.split(`id="${pid}-b${nn}"`).length !== 2) throw new Error(`Block ${pid}-b${nn} must appear exactly once on ${page}`);
-      continue;
+  const code = readFileSync(resolve(scriptsDir, practical), "utf8").replaceAll("\r\n", "\n");
+  const packaged = resolve(scriptsDir, "../../../../../../r_studio_run", practical);
+  if (existsSync(packaged) && !same(readFileSync(packaged, "utf8"), code))
+    throw new Error(`${page} differs from the workshop script`);
+  const panel = `full-${id}`;
+  const shown = decode(content.match(new RegExp(`<code id="${panel}">([\\s\\S]*?)</code>`))?.[1]);
+  if (!same(shown, code) || content.split(`id="${panel}"`).length !== 2 ||
+      content.indexOf(`id="${panel}"`) < content.indexOf(`id="${id}-think"`))
+    throw new Error(`${page} must show one complete script after Interpret`);
+  const stage = ["understand","learn","execute","generate","interpret"].map((s) => content.indexOf(`id="${id}-${s}"`));
+  const actual = [...content.matchAll(/<h2><span class="sr">0[1-5]\. <\/span>([^<]+)<\/h2>/g)].map(([, heading]) => heading);
+  if (stage.some((offset, k) => offset < 0 || (k && offset <= stage[k-1])) || JSON.stringify(actual) !== JSON.stringify(headings) ||
+      ['verify','concepts'].some(s => content.includes(`id="${id}-${s}"`)) || content.includes(`id="${panel}-concepts"`))
+    throw new Error(`${page} needs the five-stage, all-analysis workflow`);
+  for (const s of ["step2","think","recap"])
+    if (!content.includes(`id="${id}-${s}"`)) throw new Error(`${page} is missing ${s}`);
+  for (let k=0;k<2;k++)
+    if (!content.slice(stage[k],stage[k+1]).includes(`src="assets/participant/${images[i][k]}"`))
+      throw new Error(`${page} needs its teaching figure in ${headings[k]}`);
+  const blocks = [...content.matchAll(/<article class="blk[^"]*"[\s\S]*?<\/article>/g)].map(([block])=>block);
+  const exercises = blocks.filter(block=>!block.includes('class="blk is-extra"'));
+  const expected = code.split(/(?=^# Block \d{2}:)/m).slice(1).map((block) => block.trimEnd() + "\n");
+  if (exercises.length !== 11 || expected.length !== 11) throw new Error(`${page} needs 11 exercise cards`);
+  payloads[practical] = exercises.map((block, k) => {
+    const anchor = `${id}-b${String(k+1).padStart(2,"0")}${n===2?"-run":""}`;
+    const pos = content.indexOf(block);
+    const start = k<9?2:3;
+    const copy = parsePayload(block);
+    if (copy !== expected[k] || !block.includes("data-copy-fallback") || !block.includes(`id="${anchor}"`) ||
+        pos <= stage[start] || pos >= stage[start+1])
+      throw new Error(`${page} block ${k+1} has an incorrect clipboard payload or placement`);
+    return copy;
+  });
+  if (n === 1) {
+    for (const key of ["A","B","C"]) {
+      const block = blocks.find(block=>block.includes(`id="${id}-x${key}"`));
+      const copy = block && parsePayload(block);
+      if (!copy) throw new Error(`Severity extra ${key} needs its clipboard payload`);
+      extras[key] = copy;
     }
-    if (page === "recovery.html") {
-      for (const nn of numbers.filter((x) => x !== "11")) {
-        const id = `${pid}-b${nn}-run`;
-        if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
-      }
-      continue;
-    }
-    if (file === practical && numbers.length !== 11) throw new Error(`${file} must have 11 blocks`);
-    for (const nn of numbers)
-      for (const id of [`${pid}-b${nn}`, `${pid}-b${nn}-run`])
-        if (content.split(`id="${id}"`).length !== 2) throw new Error(`Block ${id} must appear exactly once on ${page}`);
   }
-  if (page === "severity.html") {
-    const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
-    const expected = ["UNDERSTAND — Scientific foundation", "LEARN — Data and analytical methods", "EXECUTE — Perform the analysis",
-      "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
-    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Severity needs the six ordered stage headings");
-    const blocks = (content.match(/<article class="blk/g) || []).length;
-    if (blocks !== (content.split("data-copy-text=").length - 1)) throw new Error("Every block on severity.html needs its copy button");
-    if (content.includes("Rebuild skipped") || content.includes("rebuild &lt;- FALSE"))
-      throw new Error("Severity must run the full analysis from the raw inputs");
-  } else if (page === "recovery.html") {
-    const headings = [...content.matchAll(/<h2><span class="sr">0[1-6]\. <\/span>([^<]+)<\/h2>/g)].map(([, title]) => title);
-    const expected = ["UNDERSTAND — Scientific Foundation", "LEARN — Data and Analytical Methods", "EXECUTE — Perform the analysis",
-      "GENERATE — Produce your outputs", "INTERPRET — Understand the findings"];
-    if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the five ordered stage headings");
-    const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);
-    if (blocks.length !== 10 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
-      "Run the code", "Code notes", 'class="explain"', "Expected output", "How to read it", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
-      throw new Error("Recovery needs a single complete exercise with annotations for each block");
-    if (content.includes('id="practical-2-verify"') || content.includes('id="practical-2-b11-run"'))
-      throw new Error("Recovery should omit the Verify stage and its exercise");
-    if (content.indexOf('id="full-practical-2"') < content.indexOf('id="practical-2-interpret"'))
-      throw new Error("Recovery should show the complete script after Interpret");
-    if (content.includes('id="full-practical-2-concepts"') || content.includes('id="practical-2-concepts"'))
-      throw new Error("Recovery should omit the training-fire walkthrough and its script panel");
-    if (content.includes("rebuild &lt;- FALSE") || content.includes("Rebuild skipped"))
-      throw new Error("Recovery must always rebuild the full analysis");
-  } else {
-    const learn = (content.match(/<article class="blk learn/g) || []).length;
-    const run = (content.match(/<article class="blk run"/g) || []).length;
-    if (learn !== run || (content.split("data-copy-text=").length - 1) !== learn) throw new Error(`Every block on ${page} needs its explanation, copy button and run`);
-    for (const stageText of ["Block 10: Generate your own outputs", "Block 11: Verify against the reference results"])
-      if (!content.includes(stageText.split(": ")[1])) throw new Error(`Missing ${stageText} on ${page}`);
-  }
-  const items = [...content.matchAll(/<fieldset class="qz"[\s\S]*?<\/fieldset>/g)].map((m) => m[0]);
-  if (page === "recovery.html" && (items.length || content.includes('id="practical-2-group"')))
-    throw new Error("Recovery should end with interpretation questions");
-  if (page !== "severity.html" && page !== "recovery.html" && (items.length < 3 || items.some((q) => (q.match(/ data-ok/g) || []).length !== 1 || !q.includes('class="qz-why"'))))
-    throw new Error(`Quick check on ${page} needs at least three questions, one right answer each, with reasons`);
-  if (!content.includes('class="p-hero"') && !content.includes('class="sev-cover"')) throw new Error(`Missing opening figure on ${page}`);
+  if (n===4 && (content.indexOf('id="wrap-up"')<content.indexOf(`id="${panel}"`) || !content.includes("data-count-ids")))
+    throw new Error("Active Fire needs the workshop wrap-up after its complete script");
 });
-if (!text("active-fire.html").includes('id="wrap-up"') || !text("active-fire.html").includes("data-count-ids")) throw new Error("Page 5 needs the wrap-up");
+function exportPayload(flag, data) {
+  const index = process.argv.indexOf(flag);
+  if (index !== -1) writeFileSync(process.argv[index+1], JSON.stringify(data));
+}
+exportPayload("--workshop-payload", {payloads, extras});
+exportPayload("--recovery-payload", payloads["practical-02-recovery.R"]);
+exportPayload("--field-fire-payload", Object.fromEntries(Object.entries(payloads).slice(2)));
 console.log(`Verified ${html.length} pages (${PAGES.length} workshop pages), the scripts against the ZIP, the links and accessibility basics.`);
