@@ -847,3 +847,4 @@ table.params code { background: none; padding: 0; }
 }
 table.fits tr.is-here > * { background: var(--tint-rust); }
 table.fits .here-tag { display: inline-block; margin-left: .35em; padding: 0 .4em; border-radius: .6em; font-size: .75em; font-weight: 600; background: var(--rust); color: var(--paper); }
+table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
