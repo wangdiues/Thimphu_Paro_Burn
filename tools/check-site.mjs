@@ -4,6 +4,7 @@
 //   node tools/check-site.mjs [built folder]       (default _site)
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
+import { dataSources } from "../participant-sources.mjs";
 
 const root = resolve(process.argv[2] || "_site");
 const offline = process.argv.includes("--offline");
@@ -25,7 +26,9 @@ for (const f of files) {
   throw new Error("Unexpected published file: " + f);
 }
 
-// Links: the five pages, anchors on the same page, figure enlargements, the ZIP, and the R / RStudio installers.
+// Links: the five pages, anchors on the same page, figure enlargements, the ZIP, the R / RStudio installers, and on
+// page 1 the official data sources listed in participant-sources.mjs.
+const dataSourceLinks = dataSources.flatMap((g) => g.items.flatMap((d) => (d.links ?? []).map(([, u]) => u)));
 const ALLOWED_EXTERNAL = [/^https:\/\/github\.com\/wangdiues\/Thimphu_Paro_Burn\/releases\/download\/workshop-v[\d.]+\/forest_fire_thimphu_paro_v[\d.]+\.zip$/,
   /^https:\/\/cran\.r-project\.org\/bin\/windows\/base\/old\/4\.4\.3\/R-4\.4\.3-win\.exe$/, /^https:\/\/docs\.posit\.co\/ide\/user\/download\.html$/];
 const decode = (t) => t?.replace(/<[^>]+>/g, "").replace(/&(amp|quot|lt|gt|#\d+);/g, (_, e) =>
@@ -35,7 +38,7 @@ for (const page of PAGES) {
   const ids = new Set([...content.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
   for (const [, link] of content.matchAll(/\bhref="([^"]+)"/g)) {
     if (link.startsWith("#")) { if (link.length > 1 && !ids.has(link.slice(1))) throw new Error(`Broken in-page link in ${page}: ${link}`); continue; }
-    if (link.startsWith("https://")) { if (!ALLOWED_EXTERNAL.some((re) => re.test(link))) throw new Error(`Link not allowed in ${page}: ${link}`); continue; }
+    if (link.startsWith("https://")) { if (!ALLOWED_EXTERNAL.some((re) => re.test(link)) && !(page === "index.html" && dataSourceLinks.includes(link))) throw new Error(`Link not allowed in ${page}: ${link}`); continue; }
     if (link.startsWith("assets/")) { if (!/^assets\/(tokens|participant)\.css\?v=[\d.]+$|^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(link) || !existsSync(resolve(root, link.split("?")[0]))) throw new Error(`Bad asset link in ${page}: ${link}`); continue; }
     if (!PAGES.includes(link)) throw new Error(`Link not allowed in ${page}: ${link}`);
   }
@@ -52,7 +55,7 @@ for (const page of PAGES) {
 
 // Page 1: getting started.
 const setup = text("index.html");
-for (const id of ["get"])
+for (const id of ["get", "sources"])
   if (!setup.includes(`id="${id}"`)) throw new Error("Missing section on page 1: " + id);
 
 const same = (a, b) => a?.replaceAll("\r\n", "\n") === b.replaceAll("\r\n", "\n");

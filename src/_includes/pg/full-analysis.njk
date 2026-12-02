@@ -89,7 +89,7 @@
 
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ m.stageHead("03", "EXECUTE", "Perform the analysis", "Run Blocks 01–09 in order in the same RStudio session.") }}
-<p>Open the workshop <code>.Rproj</code>, then open <code>r_studio_run/{{ p.file }}</code>. Select each block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also use <b>Copy block</b> to paste that block into the script editor.</p>
+{{ m.makeScript(p) }}
 <p class="note">Block 03 rebuilds the analysis when required results are missing. Complete Practical 01 first and keep the packaged inputs in place. To force a rebuild, replace the assignment to <code>rebuild</code> in your RStudio copy of Block 03 with <code>rebuild &lt;- TRUE</code>, then run the block.</p>
 {% for b in p.blocks %}
 {% if b.number == "01" %}<h3 class="step-h" id="{{ p.anchor }}-step2">Prepare the project and run the analysis</h3>{% endif %}
