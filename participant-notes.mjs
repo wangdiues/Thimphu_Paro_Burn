@@ -13,6 +13,106 @@ const setupLines = [
 const setupOut = "The project folder is found and the helpers are loaded. On some laptops R also prints \"package 'terra' was built under R version 4.4.3\": that warning is harmless and is left out of the output shown here.";
 const packagesOut = "\"Packages are ready.\" means every package loaded. If you see \"Install the missing packages first\", run r_studio_run/00_install_packages.R.";
 
+export const recoveryNotes = {
+  "01": {
+    concept: "Practical 02 uses the annual Landsat rasters and the GeoPackage produced by a complete Practical 01 run. The training-fire objects must also be available in this R session.",
+    lines: [
+      ['if (!exists("individual_plot"))', "R checks whether the training-fire plot already exists in the session. If it is missing, source() runs the training script and makes its plot, annual values, fire ID and helper functions available to the remaining blocks."],
+      ["inputs <- recovery_inputs()", "This project helper checks that the GeoPackage has the burned_patches_selected and incident_points layers and that all 14 Landsat rasters for 2012–2025 are present. It returns the paths in inputs$gpkg and inputs$annual."],
+      ["message(length(inputs$annual)", "length() counts the annual raster paths. message() prints that count and the GeoPackage path in the Console before the full run begins."],
+    ],
+    out: "The example run found 14 rasters and the GeoPackage under data/derived/. This confirms that the paths and required layers exist. Use the GeoPackage from the full Practical 01 run so it covers the intended set of fires.",
+  },
+  "02": {
+    concept: "This is the block that runs the full analysis. The following blocks read results from this run.",
+    lines: [
+      ["analysis <- new.env()", "Creates a named workspace for the full run. It holds objects such as the incident-year table, the fitted model and the figures alongside the training-fire objects in the main session."],
+      ['source("scripts/03_post_fire_recovery.R", local = analysis)', "Runs the research script in that workspace. For each mapped fire, it extracts annual patch and ring NBR, subtracts the baseline contrast, keeps eligible observations, fits the mixed-effects models and writes research outputs."],
+      ['message("Full recovery analysis complete.")', "This line runs after source() returns successfully. If the analysis stops with an error, fix the reported problem and run Block 02 again before continuing."],
+    ],
+    out: "The Console identifies outputs/02-recovery/ and reports completion. Review any model warnings before interpreting the fitted estimates.",
+  },
+  "03": {
+    concept: "The full trajectory table has one row per usable incident-year. Its calendar year identifies the image composite, while t aligns fires to their first post-fire composite.",
+    lines: [
+      ["trajectory <- analysis$D", "Retrieves the trajectory table. Each row includes the incident ID, year, time since fire, patch mean NBR, ring median NBR and relative NBR after subtracting the baseline contrast."],
+      ["followup <- analysis$FU", "Retrieves the number of distinct contributing incidents at each value of t. The same incident can contribute in several years and is counted once per year."],
+      ['print(head(trajectory[c("event_id", "year", "t", "patch_nbr", "ring_nbr", "rel")]))', "Selects six columns and prints the first six rows as a preview. Several rows may come from the same fire because they describe different years."],
+      ["print(followup, row.names = FALSE)", "Prints every follow-up count. row.names = FALSE hides R’s display row numbers so that t and incidents are the only columns shown."],
+    ],
+    out: "The reference run has 20 fires at year 0, six at year 4 and two at year 5. Year 5 remains in the trajectory table and falls below the five-fire threshold for the overall model.",
+  },
+  "04": {
+    concept: "Measurements from the same fire are related. The model estimates a common trajectory over time and allows each incident its own random intercept.",
+    lines: [
+      ["model <- analysis$m1", "Retrieves the fitted overall model from Block 02. Its formula is rel ~ tf + (1 | event_id). Here tf is year since fire treated as a factor, and (1 | event_id) groups the repeated observations by incident."],
+      ["print(summary(model))", "Shows the model formula, residual summary, random-intercept and residual variances, and fixed-effect estimates. With t = −1 as the reference, each year’s fixed-effect coefficient compares that year with baseline."],
+    ],
+    out: "The reference fit used 100 observations from 21 fires. The random-intercept variance describes differences among fires on the modelled scale. The residual variance describes variation left after the year effects and incident intercepts are accounted for.",
+  },
+  "05": {
+    concept: "The estimated marginal means describe the fitted pattern by year. The contrasts test the difference between each modelled year and the baseline at t = −1.",
+    lines: [
+      ["estimates <- analysis$em1", "Retrieves the annual model-adjusted means. emmean is the fitted relative NBR, SE is its standard error, df is its degrees of freedom, and lower.CL and upper.CL are the 95% confidence limits."],
+      ["tests <- analysis$ct1", "Retrieves the year-versus-baseline comparisons. Each estimate is a fitted difference from t = −1. The p-values use the Holm adjustment across the six baseline comparisons in the reference run."],
+      ["print(estimates, row.names = FALSE)", "Prints the fitted means and confidence intervals, indexed by t. Use it to describe the size and uncertainty of the annual pattern."],
+      ["print(tests, row.names = FALSE)", "Prints each contrast, its interval and adjusted p-value. Use this table for formal comparisons with baseline because it estimates the difference and its uncertainty directly."],
+    ],
+    out: "In the example, the fitted year-0 relative NBR is about −0.145. The year-4 baseline contrast is about −0.085 with a Holm-adjusted p-value of 0.0115. The mean table and the contrast table answer different questions, so read the intervals from the table that matches your question.",
+  },
+  "06": {
+    concept: "The plot puts individual fires and the fitted average on the same scale. Its horizontal zero line is the relative-NBR baseline.",
+    lines: [
+      ["overall_plot <- analysis$p1", "Retrieves the plot that Block 02 built. Grey paths are observed incidents, the black line is the estimated annual mean, and the band shows the pointwise 95% confidence intervals. Open circles, when present, show the shorter, balanced-subset fit."],
+      ["if (interactive()) print(overall_plot)", "Displays the plot when you run the code interactively in RStudio. The object is also retained for export in Block 10 during a non-interactive run."],
+    ],
+    out: "The fitted line in the reference plot ends at year 4. Grey lines extend farther because individual observations can remain available in years with too few fires for a fitted estimate.",
+  },
+  "07": {
+    concept: "The two analyses cover different time windows. Matching on calendar year lets you compare the same annual composite for the same fire.",
+    lines: [
+      ["training_rows <- trajectory[trajectory$event_id == fire_id", "Filters the multi-fire table to the training incident by its ID and keeps the calendar year and relative NBR."],
+      ["comparison <- merge(", "Joins the individual and full-analysis rows on year. The default inner join keeps the years present in both tables. The suffixes identify which run each rel column came from."],
+      ["comparison$delta <- comparison$rel_individual - comparison$rel_full", "Subtracts the full-analysis value from the individual value in the same calendar year. The two runs use the same extraction and baseline rules, so a value close to zero is expected."],
+      ["print(comparison, row.names = FALSE)", "Prints both values and their difference for every shared year. Years outside the multi-fire reporting window are absent from the comparison."],
+    ],
+    out: "The example joins 2020–2025 and returns zero differences across those six shared years. The separate training-fire table also includes older Landsat composites.",
+  },
+  "08": {
+    concept: "A simple average describes the fires observed in a given year. The mixed-effects estimate uses the repeated measurements and accounts for differences among incidents.",
+    lines: [
+      ["simple <- aggregate(rel ~ t, trajectory, mean)", "Groups incident-year rows by t and takes the arithmetic mean of rel in each group. Each available incident-year row contributes equally to its year’s mean."],
+      ['names(simple)[2] <- "simple_mean"', "Renames the resulting mean column so it stays distinct from the fitted mean when both are shown in one table."],
+      ['mean_comparison <- merge(followup, simple, by = "t")', "Joins the annual counts and arithmetic means by time since fire. This shows the number of fires supporting each average."],
+      ["mean_comparison$model_mean <- estimates$emmean[match(mean_comparison$t, estimates$t)]", "match() looks up the same year in the model estimates and inserts the corresponding fitted mean. For an unmodelled year, it returns NA and the model_mean cell stays missing."],
+      ["print(mean_comparison, row.names = FALSE)", "Prints the sample size, arithmetic mean and fitted mean together. Read the sample size when comparing the difference between the two means."],
+    ],
+    out: "At year 4, six fires contribute and the arithmetic and fitted means are about −0.095 and −0.085. At years 5 and 6 the table still has arithmetic means, and the model cells are NA.",
+  },
+  "09": {
+    concept: "The incident summary contains one row per fire. It shows variation that is easy to miss in the overall average.",
+    lines: [
+      ["incident_summary <- analysis$INC", "Retrieves the generated incident summary, including the year-0 change, latest available post-fire change and number of post-fire years actually observed."],
+      ["print(table(incident_summary$initial_change_type))", "Counts the initial responses already classified by the full analysis. A year-0 change below −0.02 is a decline, above 0.02 is an increase, and a value within that interval is flat. A missing year-0 measurement has its own category."],
+      ["print(head(incident_summary[order(incident_summary$post_years_observed),", "Sorts by the number of observed post-fire years, selects the ID and change columns, and prints the first six rows. This makes the shortest records easy to spot."],
+    ],
+    out: "The example has 19 declines, one flat response and one incident without a year-0 value. Consult the full incident table to choose an individual fire for comparison.",
+  },
+  "10": {
+    concept: "The export block saves the tables and plots already created in the session, after the full run and comparisons are complete.",
+    lines: [
+      ["output_dir <- analysis$run$dir", "Uses the output root chosen by Block 02. The next two file.path() calls build the process_data and figures subfolder paths from that same root."],
+      ["dir.create(process_dir", "Creates the data and figure folders if needed. recursive = TRUE also creates missing parent folders. The second dir.create() call does the same for the figure folder."],
+      ["write.csv(individual", "Exports the individual and multi-fire trajectory tables in two CSVs. row.names = FALSE keeps only the actual data columns."],
+      ["tables <- list(model_estimates = estimates", "Names the four tables to be exported as separate CSVs. The for loop uses each name as its filename, including followup_by_year.csv and holm_tests.csv."],
+      ['figure_files <- file.path(figure_dir, c("individual_trajectory.png", "overall_trajectory.png"))', "Creates the two PNG paths. The ggsave() calls put the training-fire plot in the first and the overall plot in the second, using the specified dimensions and 180 DPI."],
+      ["openxlsx::write.xlsx(c(list(individual = individual, multi_fire = trajectory), tables,", "Writes eight named sheets: the two trajectory tables, four model and diagnostic tables, the incident summary and the comparison of arithmetic and fitted means. overwrite = TRUE replaces the workbook on a repeat run."],
+      ['message("Tables and workbook: ", process_dir', "Prints the destinations for the tables and figures. Use these paths to open the files from the current project."],
+    ],
+    out: "Open recovery_results.xlsx in outputs/02-recovery/process_data/ and both PNGs in outputs/02-recovery/figures/. The worksheet names identify the data behind the figures and comparisons.",
+  },
+};
+
 export const concepts = {
   p1: {
     file: "concepts-01-one-fire.R",
