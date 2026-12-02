@@ -99,7 +99,7 @@
 {%- macro background(n) -%}
 <p>Most forest fires in Paro and Thimphu are small surface fires in the dry season, roughly November to May, and most are started by people. They burn through blue pine, chir pine, broadleaf and mixed conifer forest, and through the open grass and scrub slopes between them.</p>
 <p>The Department of Forests and Park Services (DoFPS) records each fire with a date, a location, an estimated area and, where known, a cause. Before this project, nobody had tested how well free satellite images can confirm and map these fires, or how strongly the burned land changed.</p>
-<h4>Where this practical fits</h4>
+<h4>How the four practicals fit together</h4>
 <div class="tbl"><table class="params fits">
 <thead><tr><th scope="col">Practical</th><th scope="col">Question</th><th scope="col">Analysis script</th><th scope="col">Results folder</th></tr></thead>
 <tbody>
@@ -111,5 +111,4 @@
 <tr{% if loop.index == n %} class="is-here"{% endif %}><th scope="row">{{ r[0] }}{% if loop.index == n %} <span class="here-tag">this practical</span>{% endif %}</th><td>{{ r[1] }}</td><td><code>scripts/{{ r[2] }}</code></td><td><code>outputs/{{ r[3] }}</code></td></tr>
 {%- endfor %}
 </tbody></table></div>
-{% if n > 1 %}<p class="note">Practicals 02–04 start from the burned patches and spectral-change maps made in Practical 01, so complete Severity first.</p>{% endif %}
 {%- endmacro -%}
