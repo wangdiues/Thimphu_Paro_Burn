@@ -2,7 +2,7 @@
 
 ## 1.1 Forest fires in Paro and Thimphu
 
-Most forest fires in Paro and Thimphu are small surface fires in the dry season, roughly November to May. They are mostly started by people. They burn through blue pine, chir pine, broadleaf and mixed conifer forest, and through the open grass and scrub slopes between them.
+Most forest fires in Paro and Thimphu are small surface fires in the dry season, roughly November to May. They are mostly started by people. They burn through blue pine, broadleaf and mixed conifer forest, and through the open grass and scrub slopes between them.
 
 The Department of Forests and Park Services (DoFPS) records each fire with a date, a location, an estimated area and, where known, a cause. Nobody had yet tested how well free satellite images can confirm and map these fires, or how strongly the burned land changed.
 
