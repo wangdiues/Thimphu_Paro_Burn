@@ -845,3 +845,5 @@ table.params code { background: none; padding: 0; }
   .severity-hero .sev-cover { display: block; padding: 0; box-shadow: none; }
   .severity-hero .sev-outcomes { margin: 0; max-width: none; }
 }
+table.fits tr.is-here > * { background: var(--tint-rust); }
+table.fits .here-tag { display: inline-block; margin-left: .35em; padding: 0 .4em; border-radius: .6em; font-size: .75em; font-weight: 600; background: var(--rust); color: var(--paper); }

@@ -94,3 +94,22 @@
 {% macro stageHead(number, title, subtitle, goal) -%}
 <div class="stage-head"><p class="stage-no" aria-hidden="true">{{ number }}</p><div><h2><span class="sr">{{ number }}. </span>{{ title }} — {{ subtitle }}</h2><p>{{ goal }}</p></div></div>
 {%- endmacro %}
+
+{#- Shared opening of "Background and objectives" on all four practicals (docs/WORKSHOP_GUIDE.md 1.1 and 1.3). -#}
+{%- macro background(n) -%}
+<p>Most forest fires in Paro and Thimphu are small surface fires in the dry season, roughly November to May, and most are started by people. They burn through blue pine, chir pine, broadleaf and mixed conifer forest, and through the open grass and scrub slopes between them.</p>
+<p>The Department of Forests and Park Services (DoFPS) records each fire with a date, a location, an estimated area and, where known, a cause. Before this project, nobody had tested how well free satellite images can confirm and map these fires, or how strongly the burned land changed.</p>
+<h4>Where this practical fits</h4>
+<div class="tbl"><table class="params fits">
+<thead><tr><th scope="col">Practical</th><th scope="col">Question</th><th scope="col">Analysis script</th><th scope="col">Results folder</th></tr></thead>
+<tbody>
+{%- for r in [
+  ["01 Severity", "Detection and spectral change: can 20–30 m Sentinel-2 and Landsat images detect the fires DoFPS recorded, and how strongly did the vegetation signal change?", "02_severity_mapping.R", "01-severity"],
+  ["02 Recovery", "Trajectories: how does the satellite signal of burned areas develop in the years after the fire?", "03_post_fire_recovery.R", "02-recovery"],
+  ["03 CBI", "Field design: plan the fieldwork that will turn spectral change into measured severity and test the map’s accuracy.", "04_cbi_field_plan.R", "03-cbi-plan"],
+  ["04 Active fire", "Thermal record: how do the satellites’ active-fire detections compare with the DoFPS reports, and which fires were photographed while burning?", "15_top6_active_fire.R", "04-active-fire"]] %}
+<tr{% if loop.index == n %} class="is-here"{% endif %}><th scope="row">{{ r[0] }}{% if loop.index == n %} <span class="here-tag">this practical</span>{% endif %}</th><td>{{ r[1] }}</td><td><code>scripts/{{ r[2] }}</code></td><td><code>outputs/{{ r[3] }}</code></td></tr>
+{%- endfor %}
+</tbody></table></div>
+{% if n > 1 %}<p class="note">Practicals 02–04 start from the burned patches and spectral-change maps made in Practical 01, so complete Severity first.</p>{% endif %}
+{%- endmacro -%}

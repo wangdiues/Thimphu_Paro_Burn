@@ -19,6 +19,26 @@
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", p.purpose) }}
+<h3 id="{{ p.anchor }}-u1">Background and objectives</h3>
+{{ m.background(p.number) }}
+{% if cbi %}
+<p>Practical 01 mapped <b>spectral-change classes</b>: how much the light reflected from the land changed. Before those classes can be called fire severity, they must be matched to what the fire did on the ground. The <b>Composite Burn Index (CBI)</b> is the field score that measures this. Before the mapped area can be reported with a known error, the map must also be checked at points chosen independently of it.</p>
+<p><b>This practical addresses two questions:</b></p>
+<ol>
+<li>Where should <b>calibration plots</b> go so that field CBI scores can be matched to each spectral-change class, with plots in uniform neighbourhoods that a small GPS error will not move into another class?</li>
+<li>How should a separate <b>accuracy sample</b> be drawn so that the mapped area can be reported with a known error, and why can the same plots not do both jobs?</li>
+</ol>
+<p class="note"><strong>Main objective.</strong> Design the fieldwork, ready to take into the field as GPS points and blank forms, that will turn spectral change into measured severity and test the map’s accuracy.</p>
+{% else %}
+<p>Practical 01 looked for each fire after it had burned, by comparing images taken before and after. A second, independent record comes from satellites that look for heat while a fire is burning. NASA’s <b>FIRMS</b> active-fire service combines the MODIS (1 km) and VIIRS (375 m) thermal sensors, which flag pixels much hotter than their surroundings. These detections measure <b>fire intensity</b>, the energy released while burning, not fire severity. They also miss many small surface fires.</p>
+<p><b>This practical addresses three questions:</b></p>
+<ol>
+<li>How many fire events do the thermal sensors detect in Paro and Thimphu, and how many of them match a DoFPS report?</li>
+<li>Which fires appear in only one of the two records, and what does that say about how complete each record is?</li>
+<li>Which fires did a satellite happen to photograph while they were burning, and what do smoke and flames look like in those scenes?</li>
+</ol>
+<p class="note"><strong>Main objective.</strong> Compare two independent fire records, the satellites’ thermal detections and the DoFPS reports, and build a catalogue of the fires seen while burning.</p>
+{% endif %}
 {{ p.concepts | safe }}
 {% if cbi %}
 <h3 id="cbi-homogeneous">Calibration plots on the class map</h3>
