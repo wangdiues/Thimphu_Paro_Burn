@@ -230,7 +230,8 @@
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
 <div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all eligible fires</h3></div>
-<p>Complete Practical 01 and open the workshop <code>.Rproj</code> in RStudio. Open <code>r_studio_run/{{ p.file }}</code>, select each block in order, and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also copy a block into your script editor and run it there. Keep the same R session through Block 11.</p>
+<p>Complete Practical 01 first: this practical starts from its burned patches.</p>
+{{ m.makeScript(p) }}
 <h3 class="step-h">Prepare the inputs and run the full analysis</h3>
 {% for b in p.blocks %}{% if b.number <= "02" %}{{ exercise(b, p.anchor, p.blocks.length) }}{% endif %}{% endfor %}
 <h3 class="step-h">Inspect the trajectories, model and plot</h3>

@@ -240,6 +240,11 @@ th { font-weight: 700; background: var(--panel); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .g-n { font: 700 1.3rem var(--serif); }
 table.groups td:nth-child(3) a { white-space: nowrap; }
+table.sources td:nth-child(1) { min-width: 11rem; }
+table.sources td:nth-child(2) { white-space: nowrap; }
+table.sources td:nth-child(4) code { overflow-wrap: anywhere; word-break: break-all; font-size: .8em; }
+.data-sources h3 { margin-top: 1.6rem; }
+@media (max-width: 40rem) { table.sources, table.sources tbody, table.sources tr, table.sources td { display: block; width: 100%; } table.sources thead { display: none; } table.sources tr { border-bottom: 1px solid var(--line); padding: .5rem 0; } table.sources td { border: 0; padding: .2rem 0; min-width: 0; } table.sources td:nth-child(2)::before { content: "Practical "; color: var(--dim); } }
 .files dt, .faq dt, .gloss dt { font-weight: 700; margin-top: .8rem; overflow-wrap: anywhere; }
 .files dt code { overflow-wrap: anywhere; word-break: break-all; }
 .files dd, .faq dd, .gloss dd { margin: .15rem 0 0; color: var(--dim); }

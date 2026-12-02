@@ -7,6 +7,7 @@ import { concepts, practicalOutputs, recoveryNotes } from "./participant-notes.m
 import { conceptSections, onlyHere } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
 import { stages, newBlocks, newOutputs } from "./participant-stages.mjs";
+import { dataSources } from "./participant-sources.mjs";
 
 const HEADER = /^# (What this does|Why|What you should see|Check your work): (.*)$/;
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -190,6 +191,7 @@ export function participantConfig(config, read) {
     }),
   });
   for (const g of glossary) if (!g.id || !g.term || !g.def || !g.match?.length) throw new Error("Incomplete glossary entry " + g.id);
+  config.addGlobalData("dataSources", dataSources);
   config.addGlobalData("glossary", glossary);
   config.addGlobalData("feedback", feedback);
   config.addFilter("caption", caption);
@@ -251,5 +253,6 @@ export function participantConfig(config, read) {
   config.addWatchTarget("participant.mjs");
   config.addWatchTarget("participant-learning.mjs");
   config.addWatchTarget("participant-stages.mjs");
+  config.addWatchTarget("participant-sources.mjs");
   config.addWatchTarget("participant-data/*.json");
 }

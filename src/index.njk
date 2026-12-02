@@ -4,7 +4,7 @@ title: "1. Setup"
 description: "Burn severity mapping workshop, Paro and Thimphu: install R and RStudio, download the project and check it is ready."
 permalink: index.html
 workshopSetup: true
-toc: [["get", "Getting started"]]
+toc: [["get", "Getting started"], ["sources", "Where the data come from"]]
 ---
 {%- import "pg/macros.njk" as m -%}
 {%- set rel = participant.release -%}
@@ -62,10 +62,10 @@ toc: [["get", "Getting started"]]
 <pre class="tree" aria-label="Contents of the extracted project folder">D:\forest_fire_thimphu_paro\
   <b>forest_fire_thimphu_paro.Rproj</b>   ← double-click this
   START_HERE.txt
-  r_studio_run\      scripts you run
-  data\  outputs\    data and results
-  group_work\        group work files
-  config\ R\ scripts\ docs\</pre>
+  r_studio_run\      setup scripts; save your practical scripts here
+  data\              all workshop data
+  config\ R\ scripts\ settings and analysis scripts</pre>
+<p class="aside">The ZIP holds data and scripts only. You copy each practical script from its page when you start the practical, and the results are written to <code>outputs\</code> and <code>teaching_outputs\</code> as you run it.</p>
 <p class="aside">If you see only one folder named <code>forest_fire_thimphu_paro</code> inside, open it: the <code>.Rproj</code> is one level down.</p>
 </li>
 <li class="setup-step">
@@ -110,3 +110,23 @@ Ready for practical 01.</pre>
 <p class="ready">Ready for the practical sessions</p>
 </section>
 
+<section id="sources" class="setup-guide data-sources" data-section="sources">
+<h2>Where the data come from</h2>
+<p>Every file the practicals use is already in the workshop ZIP, so you do not need to download any data. This list shows where each dataset was sourced, so you can find it again for another area or another year. Free public data can be downloaded from the official pages below. National data are not public downloads: request them from the agency named.</p>
+{%- for g in dataSources %}
+<h3>{{ g.group }}</h3>
+<div class="tbl"><table class="sources">
+<thead><tr><th scope="col">Data</th><th scope="col">Practical</th><th scope="col">Source and how to get it</th><th scope="col">File in the ZIP</th></tr></thead>
+<tbody>
+{%- for d in g.items %}
+<tr>
+<td><b>{{ d.name }}</b></td>
+<td>{{ d.used }}</td>
+<td>{{ d.provider }}. {{ d.how }}{% if d.links %}<br>{% for l in d.links %}<a href="{{ l[1] }}">{{ l[0] }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</td>
+<td>{% for f in d.files %}<code>{{ f }}</code>{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+</tr>
+{%- endfor %}
+</tbody></table></div>
+{%- endfor %}
+<p class="aside">Rasters are in EPSG:5266 (DRUKREF 03 / Bhutan National Grid); latitudes and longitudes in CSV files are WGS84. The satellite composites were made in Google Earth Engine, which needs a free account.</p>
+</section>

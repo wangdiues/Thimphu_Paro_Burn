@@ -242,7 +242,7 @@
 {#- 03 EXECUTE -#}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: the full analysis for all reported fires, block by block.") }}
-<p>Open the workshop <code>.Rproj</code>, then open <code>r_studio_run/{{ p.file }}</code>. Select each block in order and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>. You can also use <b>Copy block</b> to paste it into the script editor. Keep the same R session through Block 11.</p>
+{{ m.makeScript(p) }}
 
 {% for s in o.partB %}
 <h4 class="step-h" id="{{ s.id }}">{{ s.title }}</h4>

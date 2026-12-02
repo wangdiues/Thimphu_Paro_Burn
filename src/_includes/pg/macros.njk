@@ -45,7 +45,7 @@
 
 {%- macro scriptBar(file, path, codeId, code, heading) -%}
 <div class="script-bar">
-<div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>Open <code>r_studio_run/{{ file }}</code> from the Files pane in RStudio, or copy it here and paste it into <b>File → New File → R Script</b> inside the open project. Then run it block by block.</p></div>
+<div>{% if heading %}<h4>{{ heading }}</h4>{% endif %}<p>The workshop ZIP does not include this script: copy it here, paste it into <b>File → New File → R Script</b> inside the open project and save it as <code>r_studio_run/{{ file }}</code>. Then run it block by block.</p></div>
 <div class="script-actions">
 <button class="btn btn-ghost" type="button" data-copy="{{ codeId }}">Copy complete script</button>
 <span class="copy-status" aria-live="polite"></span>
@@ -111,4 +111,16 @@
 <tr{% if loop.index == n %} class="is-here"{% endif %}><th scope="row">{{ r[0] }}{% if loop.index == n %} <span class="here-tag">this practical</span>{% endif %}</th><td>{{ r[1] }}</td><td><code>scripts/{{ r[2] }}</code></td><td><code>outputs/{{ r[3] }}</code></td></tr>
 {%- endfor %}
 </tbody></table></div>
+{%- endmacro -%}
+
+{#- First step of every Execute stage: the practical scripts are on the site only, not in the ZIP. -#}
+{%- macro makeScript(p) -%}
+<h3 class="step-h" id="{{ p.anchor }}-make">Create your script</h3>
+<p>The workshop ZIP holds the data and the analysis scripts. You make the practical script yourself, once, from this page:</p>
+<ol>
+<li>In RStudio, with <code>forest_fire_thimphu_paro.Rproj</code> open, choose <b>File → New File → R Script</b>.</li>
+<li>Go to the <a href="#{{ p.anchor }}-script">complete script</a> at the end of this page, click <b>Copy complete script</b> and paste it into the new script.</li>
+<li>Save it as <code>r_studio_run/{{ p.file }}</code> (<kbd>Ctrl</kbd> + <kbd>S</kbd>).</li>
+</ol>
+<p>Then put the cursor in each block in order and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>, or use <b>Copy block</b> on each card below and paste it into your script. Keep the same R session through Block 11.</p>
 {%- endmacro -%}
