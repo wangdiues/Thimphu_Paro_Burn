@@ -3,7 +3,7 @@
 // block becomes prose on the page; the rest is shown as code. Console output comes from the reference run
 // (participant-data/block_outputs.json, made by scripts/capture_block_outputs.R in the package).
 import { practicals, groups, release, manuscript } from "./participant.mjs";
-import { concepts, practicalOutputs } from "./participant-notes.mjs";
+import { concepts, practicalOutputs, recoveryNotes } from "./participant-notes.mjs";
 import { conceptSections, onlyHere } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
 import { stages, newBlocks, newOutputs } from "./participant-stages.mjs";
@@ -153,7 +153,10 @@ export function participantConfig(config, read) {
       if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
       const recovery = p.id === "p2";
-      const blocks = finish(recovery ? script.blocks.slice(0, -1) : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] }), anchor, "practical", script.code);
+      const annotated = recovery
+        ? withNotes({ ...script, blocks: script.blocks.slice(0, -1) }, p.file, recoveryNotes)
+        : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] });
+      const blocks = finish(annotated, anchor, "practical", script.code);
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
       const conceptBlocks = recovery ? [] : finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);

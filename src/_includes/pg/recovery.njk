@@ -8,13 +8,17 @@
 <label class="done"><input type="checkbox" data-done="{{ pid }}-b{{ b.number }}"> I ran this block</label></header>
 <ol class="stages">
 <li class="st st-1"><p class="st-h"><span class="st-n" aria-hidden="true">1</span> Concept</p>
+<p>{{ b.concept }}</p>
 <dl class="blk-notes"><dt>What are we doing?</dt><dd>{{ b.what }}</dd><dt>Why are we doing it?</dt><dd>{{ b.why }}</dd></dl></li>
 <li class="st st-2"><div class="code-head"><p class="st-h"><span class="st-n" aria-hidden="true">2</span> Run the code</p>
 <button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
-<pre class="code"><code>{{ b.code | rcode | safe }}</code></pre></li>
+<pre class="code code-marked"><code>{{ b.code | rcodeMarked(b.lines) | safe }}</code></pre>
+<h5>Code notes</h5>
+<ol class="explain">{% for l in b.lines %}<li><code>{{ l[0] }}</code><p>{{ l[1] }}</p></li>{% endfor %}</ol></li>
 <li class="st st-3"><p class="st-h"><span class="st-n" aria-hidden="true">3</span> Expected output</p><p class="see">{{ b.see }}</p>
 {% if b.console %}<details class="console"><summary>Console excerpt from a completed run</summary><pre><code>{{ b.console | plain | safe }}</code></pre></details>{% endif %}
-{% if b.number == "06" %}<p>In RStudio, look in the Plots pane. See the <a href="#recovery-all-fires">overall trajectory</a> for the finished plot.</p>{% endif %}</li>
+{% if b.number == "06" %}<p>In RStudio, look in the Plots pane. See the <a href="#recovery-all-fires">overall trajectory</a> for the finished plot.</p>{% endif %}
+<div class="out-explained"><p class="lbl">How to read it</p><p>{{ b.out }}</p></div></li>
 <li class="st st-4"><p class="st-h"><span class="st-n" aria-hidden="true">4</span> Check your work</p><p>{{ b.check }}</p></li>
 </ol>
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>

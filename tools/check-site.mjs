@@ -113,8 +113,8 @@ PAGES.slice(1).forEach((page, i) => {
     if (JSON.stringify(headings) !== JSON.stringify(expected)) throw new Error("Recovery needs the five ordered stage headings");
     const blocks = [...content.matchAll(/<article class="blk run"[\s\S]*?<\/article>/g)].map(([block]) => block);
     if (blocks.length !== 10 || blocks.some((block) => !["What are we doing?", "Why are we doing it?",
-      "Run the code", "Expected output", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
-      throw new Error("Recovery needs a single complete exercise for each block");
+      "Run the code", "Code notes", 'class="explain"', "Expected output", "How to read it", "Check your work", "data-copy-text="].every((label) => block.includes(label))))
+      throw new Error("Recovery needs a single complete exercise with annotations for each block");
     if (content.includes('id="practical-2-verify"') || content.includes('id="practical-2-b11-run"'))
       throw new Error("Recovery should omit the Verify stage and its exercise");
     if (content.indexOf('id="full-practical-2"') < content.indexOf('id="practical-2-interpret"'))
