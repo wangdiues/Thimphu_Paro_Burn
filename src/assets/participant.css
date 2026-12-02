@@ -278,6 +278,7 @@ table.groups td:nth-child(3) a { white-space: nowrap; }
 .blk-notes dd:last-of-type { color: var(--ink); }
 pre.code { background: var(--code-bg); color: var(--code-ink); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; line-height: 1.55; font-size: .84rem; margin: .5rem 0; tab-size: 2; }
 pre.code ::selection { background: #3b6e5e; }
+textarea[data-copy-fallback]:not([hidden]) { display: block; box-sizing: border-box; width: 100%; color: var(--code-ink); background: var(--code-bg); padding: .65rem; resize: vertical; }
 .t-c { color: var(--code-c); font-style: italic; }
 .t-s { color: var(--code-s); }
 .t-k { color: var(--code-k); font-weight: 600; }

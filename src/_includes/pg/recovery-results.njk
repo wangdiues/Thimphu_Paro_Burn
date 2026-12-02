@@ -1,6 +1,7 @@
 {% import "pg/macros.njk" as m %}
-<h3>Results from the reference run</h3>
+<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
 <p>Across 21 mapped fires, the fitted relative NBR fell by <strong>0.145</strong> in the first post-fire composite. It moved toward the baseline over the next four years and remained <strong>0.085 below it</strong> at year 4. The number of fires contributing fell from <strong>20 to 6</strong> over the same period.</p>
+<p>The training fire was close to its baseline by year 3. The individual trajectories show how much this varied across fires.</p></div>
 <p>Relative NBR measures how the patch-minus-ring difference changed from its baseline at <i>t</i> = −1. Zero means the difference equals its baseline value. Negative values mean the patch-minus-ring difference is smaller than at baseline. Year 0 is the first post-fire annual composite used by the analysis.</p>
 <nav class="stage-toc" aria-label="Recovery results">
 <ol><li><a href="#recovery-one-fire">Training fire</a></li><li><a href="#recovery-all-fires">Overall trajectory</a></li><li><a href="#recovery-classes">Moderate and high change</a></li><li><a href="#recovery-diagnostics">Reference ring and follow-up</a></li><li><a href="#recovery-output-files">Output file guide</a></li></ol>
@@ -74,6 +75,3 @@
 </tbody>
 </table></div>
 <p>The two workshop PNGs sit directly in <code>figures/</code>. The three numbered research plots are exported with the same stems in <code>figures/png/</code>, <code>figures/jpg/</code> and <code>figures/pdf/</code>. Use the table and the source label under each figure to locate the original file.</p>
-
-<div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key finding</h3>
-<p>The average satellite signal moved toward baseline after its initial decline and was still below baseline at year 4. The training fire was close to its baseline by year 3, while other incident paths varied. Check the annual count, confidence interval and individual trajectories before drawing a conclusion for any one fire.</p></div>

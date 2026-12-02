@@ -1,0 +1,17 @@
+<h3>1. Where the samples are placed</h3>
+{{ m.figure(p.reference09.img, p.reference09.caption, p.reference09.source) }}
+<div class="tbl rtable"><table>
+<caption>Planned field points by sample and spectral-change class <span class="src">outputs/03-cbi-plan/process_data/fig_01_data.xlsx</span></caption>
+<thead><tr><th scope="col">Sample</th><th scope="col">Class</th><th scope="col">Points</th></tr></thead>
+<tbody>{% for row in fieldFireResults.counts %}<tr><td>{{ row.component }}</td><td>{{ row.stratum }}</td><td>{{ row.Freq }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p>Each class has 20 primary and 5 reserve calibration plots and 50 independently drawn accuracy points. Equal counts per class still give different design weights because the strata have different numbers of eligible pixels.</p>
+
+<h3>2. Time between the fire and the field visit</h3>
+{% for f in p.figures %}{{ m.figure(f.img, f.caption, f.source) }}{% endfor %}
+<div class="tbl rtable"><table>
+<caption>Months from ignition to the planned field visit <span class="src">outputs/03-cbi-plan/process_data/fig_02_data.xlsx</span></caption>
+<thead><tr><th scope="col">Sample</th><th scope="col">Points</th><th scope="col">Minimum</th><th scope="col">Median</th><th scope="col">Maximum</th></tr></thead>
+<tbody>{% for row in fieldFireResults.timing %}<tr><td>{{ row.component }}</td><td>{{ row.n }}</td><td>{{ row.min }}</td><td>{{ row.median }}</td><td>{{ row.max }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p>The calibration sites concentrate on recent fires. The wider age range in the accuracy sample helps explain why current field conditions may differ from conditions at the time of burning.</p>

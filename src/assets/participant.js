@@ -43,7 +43,13 @@
       await navigator.clipboard.writeText(text);
       status.textContent = "Copied. Paste it into RStudio.";
     } catch {
-      if (fallbackEl) {
+      if (fallbackEl instanceof HTMLTextAreaElement) {
+        fallbackEl.value = text;
+        fallbackEl.hidden = false;
+        fallbackEl.focus();
+        fallbackEl.select();
+        status.textContent = "Selected. Press Ctrl+C to copy.";
+      } else if (fallbackEl) {
         fallbackEl.closest("details")?.setAttribute("open", "");
         const range = document.createRange(); range.selectNodeContents(fallbackEl);
         const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
@@ -59,7 +65,9 @@
   }
   for (const button of document.querySelectorAll("[data-copy-text]")) {
     const status = button.parentElement.querySelector(".copy-status");
-    button.addEventListener("click", () => copy(button.dataset.copyText, status, button.closest(".blk")?.querySelector("pre.code code")));
+    const block = button.closest(".blk");
+    const fallback = block?.querySelector("[data-copy-fallback]") ?? block?.querySelector("pre.code code");
+    button.addEventListener("click", () => copy(button.dataset.copyText, status, fallback));
   }
 
   // Numbered markers: point at an explanation to light up its code line, and the other way round.

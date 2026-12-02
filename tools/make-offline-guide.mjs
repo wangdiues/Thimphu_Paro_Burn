@@ -1,11 +1,14 @@
 // Make the offline copy of the five workshop pages that ships in the ZIP: a guide/ folder with the pages, the
 // stylesheets, the scripts and the figures.
-//   node tools/make-offline-guide.mjs <output folder>      (after npm run build; the folder is replaced)
+//   node tools/make-offline-guide.mjs <output folder> [--version X.Y.Z]
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const out = process.argv[2];
 if (!out) throw new Error("Pass the output folder.");
+const versionFlag = process.argv.indexOf("--version");
+const version = versionFlag === -1 ? null : process.argv[versionFlag + 1];
+if (versionFlag !== -1 && !/^\d+\.\d+\.\d+$/.test(version ?? "")) throw new Error("Pass a workshop version such as 1.2.1.");
 const root = resolve("_site");
 const pages = ["index.html", "severity.html", "recovery.html", "cbi.html", "active-fire.html"];
 rmSync(out, { recursive: true, force: true });
@@ -15,8 +18,16 @@ for (const file of ["tokens.css", "theme.js", "participant.css", "participant.js
 for (const file of readdirSync(join(root, "assets", "participant")).filter((f) => /\.(png|jpg)$/.test(f)))
   copyFileSync(join(root, "assets", "participant", file), join(out, "assets", "participant", file));
 for (const page of pages) {
-  const html = readFileSync(join(root, page), "utf8").replace('<main id="main" class="doc">',
+  let html = readFileSync(join(root, page), "utf8").replace('<main id="main" class="doc">',
     '<main id="main" class="doc">\n<p class="aside">Offline copy of the workshop pages, opened from the project folder.</p>');
+  if (version) {
+    html = html.replace(/(RStudio practicals v)\d+\.\d+\.\d+/g, (_, prefix) => prefix + version)
+      .replace(/(RStudio practicals of the workshop \(v)\d+\.\d+\.\d+/g, (_, prefix) => prefix + version);
+    if (page === "index.html") {
+      html = html.replace(/<li>Download <a href="https:\/\/[^"]+\/releases\/download\/[^"]+">forest_fire_thimphu_paro_v[\d.]+\.zip<\/a>\.<\/li>/,
+        `<li>Use the files from your workshop package, <code>forest_fire_thimphu_paro_v${version}.zip</code>.</li>`);
+    }
+  }
   for (const [, link] of html.matchAll(/\b(?:href|src)="([^"#?]+)/g))
     if (!/^https:/.test(link) && !existsSync(join(out, link)) && !pages.includes(link))
       throw new Error(`Offline link not found in ${page}: ${link}`);

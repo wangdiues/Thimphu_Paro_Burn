@@ -1,0 +1,49 @@
+{% if p.number == participant.practicals.length %}
+<section id="wrap-up" data-section="wrap-up">
+<h2>Wrap-up</h2>
+<p class="howto">Read from this browser: your "I ran this block" ticks on pages 2 to 5. Nothing is sent anywhere.</p>
+<h3>Your progress</h3>
+<div class="tbl"><table class="progress">
+<thead><tr><th scope="col">Page</th><th scope="col" class="num">Analysis blocks</th></tr></thead>
+<tbody>
+{% for q in participant.practicals %}
+<tr data-practical="{{ q.number }}">
+<td><span class="row-name">{{ q.pageNo }}. {{ q.short }}</span><small>{{ q.title }}</small></td>
+<td class="num" data-count-ids="{% for b in q.blocks %}{% if b.number < "11" %}{{ q.anchor }}-b{{ b.number }} {% endif %}{% endfor %}">0 of 10</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+<p class="aside" data-progress-summary></p>
+
+<h3>Record of completion</h3>
+<p>Type your name and press <b>Print the record</b>; choose <b>Save as PDF</b> in the print dialog to keep a file. It lists the pages on which you ticked every block.</p>
+<p><label class="field">Your name <input type="text" id="record-name" autocomplete="name" maxlength="80"></label></p>
+<div class="record" id="record-card">
+<p class="record-k">Burn severity mapping workshop · Paro and Thimphu</p>
+<p class="record-t">Record of completion</p>
+<p class="record-name" data-record-name>Your name</p>
+<p>worked through the RStudio practicals of the workshop (v{{ participant.release.version }}):</p>
+<ul class="record-list" data-record-list><li>No page completed yet.</li></ul>
+<p class="record-date" data-record-date></p>
+<p class="record-note">Self-recorded from the workshop pages: counts come from the reader's own ticks.</p>
+</div>
+<p><button class="btn" type="button" data-print-record>Print the record</button></p>
+
+<h3>Feedback</h3>
+{% if feedback.url %}
+<p><a class="btn" href="{{ feedback.url }}">Open the feedback form</a></p>
+{% else %}
+<p>Answer these questions, press <b>Copy my answers</b> and send the text to your facilitator. Your draft is kept in this browser until you clear it.</p>
+{% endif %}
+<form class="fb" data-feedback{% if feedback.url %} hidden{% endif %}>
+{% for item in feedback.questions %}
+<div class="fb-q">
+{% if item.scale %}<fieldset><legend>{{ item.q }}</legend><div class="fb-scale">{% for n in [1, 2, 3, 4, 5] %}<label><input type="radio" name="{{ item.id }}" value="{{ n }}"><span>{{ n }}</span></label>{% endfor %}<small>1 = not useful, 5 = very useful</small></div></fieldset>
+{% elif item.options %}<fieldset><legend>{{ item.q }}</legend><div class="fb-scale">{% for o in item.options %}<label><input type="radio" name="{{ item.id }}" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div></fieldset>
+{% else %}<label for="fb-{{ item.id }}">{{ item.q }}</label><textarea id="fb-{{ item.id }}" name="{{ item.id }}" rows="3"></textarea>{% endif %}
+</div>
+{% endfor %}
+<p class="fb-actions"><button class="btn" type="button" data-fb-copy>Copy my answers</button> <button class="btn btn-ghost" type="button" data-fb-clear>Clear</button> <span class="copy-status" aria-live="polite"></span></p>
+</form>
+</section>
+{% endif %}

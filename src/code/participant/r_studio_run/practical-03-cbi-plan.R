@@ -42,12 +42,39 @@ if (!length(found)) {
 project_folder <- normalizePath(found[[1]], winslash = "/")
 message("Project folder: ", project_folder)
 
-# Block 03: (Optional) Repeat the field-design analysis ----
+# Block 03: Run the field-design analysis ----
 # What this does: re-runs scripts/04_cbi_field_plan.R, which rebuilds outputs/03-cbi-plan and data/derived/field_plan.
 # Why: it proves the plan can be reproduced. Under a minute; it reads the maps from practical 01.
-# What you should see: with rebuild <- FALSE, "Rebuild skipped". With TRUE, "Finished ... in x min".
-rebuild <- FALSE   # change to TRUE to repeat the full analysis
+# What you should see: Block 03 runs the analysis if any required result is missing. Otherwise it reports that existing results are available.
+result_paths <- c(
+  "data/derived/field_plan/A_calibration_plots.csv",
+  "data/derived/field_plan/B_accuracy_sample.csv",
+  "data/derived/results_field_plan.json",
+  "outputs/03-cbi-plan/process_data/02_B_accuracy_sample.xlsx"
+)
+rebuild <- !all(file.exists(file.path(project_folder, result_paths)))
 if (identical(Sys.getenv("FIRE_REBUILD"), "1")) rebuild <- TRUE   # set by the PowerShell runner
+if (rebuild) {
+  prerequisites <- c(
+    "data/derived/burn_severity_paro_thimphu.gpkg",
+    "data/inputs/dem_30m.tif",
+    "data/inputs/walk_time_to_road_h_100m.tif"
+  )
+  missing <- prerequisites[!file.exists(file.path(project_folder, prerequisites))]
+  if (length(missing))
+    stop("Missing inputs for field-design: complete Practical 01 and check the workshop files.\n",
+         paste(missing, collapse = "\n"), call. = FALSE)
+  severity <- file.path(project_folder, prerequisites[[1]])
+  if (!"incident_points" %in% sf::st_layers(severity)$name)
+    stop("CBI needs the incident_points layer from Practical 01.", call. = FALSE)
+  mapped <- sf::st_read(severity, "incident_points", quiet = TRUE)
+  mapped <- mapped[mapped$map_status %in% "Mapped", ]
+  if (!nrow(mapped)) stop("Complete Practical 01 to generate mapped fires for CBI.", call. = FALSE)
+  rasters <- paste0("data/derived/severity_rasters/", mapped$event_id, "_", mapped$sensor_used, "_severity.tif")
+  missing <- rasters[!file.exists(file.path(project_folder, rasters))]
+  if (length(missing))
+    stop("CBI needs Severity class rasters from Practical 01:\n", paste(missing, collapse = "\n"), call. = FALSE)
+}
 run_stage <- function(script) {
   old_dir <- setwd(project_folder)
   old_tz <- Sys.getenv("TZ", unset = NA_character_)
@@ -65,7 +92,7 @@ run_stage <- function(script) {
   invisible(TRUE)
 }
 if (rebuild) run_stage("scripts/04_cbi_field_plan.R") else
-  message("Rebuild skipped: using the reference results already in the project.")
+  message("Existing results are available. Set rebuild <- TRUE or FIRE_REBUILD=1 to run the analysis again.")
 
 # Block 04: Name the data files ----
 # What this does: builds the full path of every file this practical reads, starting from the project folder.
