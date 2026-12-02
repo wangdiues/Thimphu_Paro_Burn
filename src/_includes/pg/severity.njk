@@ -50,13 +50,22 @@
 {{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Learn how satellites identify burned forests and measure changes in vegetation after a fire.") }}
 
 <h3 id="{{ p.anchor }}-u1">1. Background and objectives</h3>
-<p>Forest fires in Paro and Thimphu mainly occur during the dry season (November–May). They affect blue pine, chir pine, broadleaf and mixed conifer forests, as well as grassland and scrub.</p>
-<p>The Department of Forests and Park Services (DoFPS) records fire locations, dates and estimated burned areas. Satellite images can help verify these records and identify vegetation changes caused by fire.</p>
+{{ m.background(1) }}
 <p><b>This practical addresses two questions:</b></p>
 <ol>
-<li>Can Landsat and Sentinel-2 satellites detect reported forest fires?</li>
-<li>How much did vegetation change after the fires?</li>
+<li>Can Landsat and Sentinel-2 satellites detect reported forest fires? And how do we know a detection is real and not noise?</li>
+<li>How much did vegetation change after the fires, and how sensitive are the maps to the analysis choices?</li>
 </ol>
+<h4>Fire intensity, fire severity and burn severity</h4>
+<p>These three terms are often mixed up:</p>
+<div class="tbl"><table class="params">
+<thead><tr><th scope="col">Term</th><th scope="col">Meaning</th><th scope="col">How it is measured</th></tr></thead>
+<tbody>
+<tr><th scope="row">Fire intensity</th><td>How much energy the fire releases while burning</td><td>Flame length, heat (for example the fire radiative power seen by thermal satellites)</td></tr>
+<tr><th scope="row">Fire severity</th><td>How much the fire changed the vegetation and soil right after burning</td><td>Field scores such as the Composite Burn Index (CBI), satellite change indices</td></tr>
+<tr><th scope="row">Burn severity</th><td>Fire severity plus the first response afterwards (tree death, resprouting)</td><td>The same, usually measured about a year after the fire</td></tr>
+</tbody></table></div>
+<p>Satellites measure <b>spectral change</b>: how much the light reflected from the land changed. Spectral change becomes severity only after it is matched to field measurements such as CBI plots (Practical 03). That has not been done yet, so this practical calls its classes <b>spectral-change classes</b>, not severity classes.</p>
 
 <h3 id="{{ p.anchor }}-u2">2. How satellites detect burned areas</h3>
 <p>Satellites measure sunlight reflected from the Earth's surface. Different surfaces reflect light differently.</p>
@@ -67,8 +76,6 @@
 <tr><td>Shortwave infrared (SWIR2)</td><td>Low</td><td>High</td></tr>
 </tbody></table></div>
 <p class="note"><b>Key concept:</b> Fire generally reduces NIR reflectance and increases SWIR2 reflectance. Satellites use these changes to identify possible burned areas.</p>
-<p>Satellites measure spectral change, not fire intensity directly. Without field validation, the results should be described as <b>spectral-change classes</b> rather than confirmed burn-severity classes.</p>
-
 <h3 id="{{ p.anchor }}-u3">3. Understanding vegetation and burn indices</h3>
 <p>Spectral indices combine satellite bands to measure vegetation conditions and changes.</p>
 <h4>NDVI — Measures vegetation greenness</h4>
