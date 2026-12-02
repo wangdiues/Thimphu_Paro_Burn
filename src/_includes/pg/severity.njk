@@ -250,7 +250,7 @@
 {% endfor %}
 
 <div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires</h3></div>
-<p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes; do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
+<p class="note"><b>Block 03 runs the full analysis.</b> The project contains raw inputs only, so the first time you run <code>practical-01-severity.R</code>, Block 03 processes all 53 fires with both satellites. This takes about 15 minutes and up to 5 GB of memory: close your browser and other programs first, and do not close RStudio while it runs. After that, the block skips the analysis unless you set <code>rebuild &lt;- TRUE</code>.</p>
 </section>
 
 {#- 04 GENERATE -#}
