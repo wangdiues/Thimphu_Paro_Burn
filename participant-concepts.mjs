@@ -42,7 +42,8 @@ export function teachingImages(images) {
   const picture = (name, row) => {
     const m = images[name];
     if (!m) throw new Error("No entry in images.json for " + name);
-    const width = Math.min(m.w, m.max ?? m.w);
+    // Display size: at most 640 px wide and 400 px tall (click to enlarge), never wider than the image itself.
+    const width = Math.min(m.w, m.max ?? m.w, 640, Math.round(400 * m.w / m.h));
     const side = !row && width < 400;   // small images: caption beside the picture, not squeezed under it
     const style = row ? `flex-grow:${(m.w / m.h).toFixed(3)}` : side ? `--side:${width}px` : `max-width:${width}px`;
     return `<figure class="fig${side ? " fig-side" : ""}" style="${style}"><a href="assets/participant/${m.img}" class="zoom"><img src="assets/participant/${m.img}" alt="${esc(m.alt)}" width="${m.w}" height="${m.h}" loading="lazy"></a>` +
@@ -50,7 +51,10 @@ export function teachingImages(images) {
   };
   return (names) => {
     const list = names.trim().split(/\s+/);
-    return list.length === 1 ? picture(list[0], false) : `<div class="fig-row">${list.map((n) => picture(n, true)).join("")}</div>`;
+    if (list.length === 1) return picture(list[0], false);
+    // Side by side: images at most 260 px tall, so the row is no wider than that height allows.
+    const ratio = list.reduce((sum, n) => sum + (images[n] ? images[n].w / images[n].h : 1), 0);
+    return `<div class="fig-row" style="max-width:min(var(--wide), ${Math.round(260 * ratio + 16 * (list.length - 1))}px)">${list.map((n) => picture(n, true)).join("")}</div>`;
   };
 }
 
