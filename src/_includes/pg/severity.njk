@@ -51,8 +51,7 @@
 
 <h3 id="{{ p.anchor }}-u1">1. Background and objectives</h3>
 {{ m.background(1) }}
-{{ "forest_fire_paro forest_fire_thimphu" | teach | safe }}
-{{ "thimphu_pine_forest" | teach | safe }}
+{{ "forest_fire_paro forest_fire_thimphu thimphu_pine_forest" | teach | safe }}
 <p><b>This practical addresses two questions:</b></p>
 <ol>
 <li>Can Landsat and Sentinel-2 satellites detect reported forest fires? And how do we know a detection is real and not noise?</li>
@@ -68,16 +67,13 @@
 <tr><th scope="row">Burn severity</th><td>Fire severity plus the first response afterwards (tree death, resprouting)</td><td>The same, usually measured about a year after the fire</td></tr>
 </tbody></table></div>
 <p>Satellites measure <b>spectral change</b>: how much the light reflected from the land changed. Spectral change becomes severity only after it is matched to field measurements such as CBI plots (Practical 03). That has not been done yet, so this practical calls its classes <b>spectral-change classes</b>, not severity classes.</p>
-{{ "fire_intensity_ecological_severity" | teach | safe }}
+{{ "fire_intensity_ecological_severity field_severity_illustrations" | teach | safe }}
 {{ "ground_fire surface_fire crown_fire" | teach | safe }}
-{{ "field_severity_illustrations" | teach | safe }}
 {{ "burn_severity_field_landscape high_severity_field" | teach | safe }}
 {{ "soil_low_ground_cover soil_moderate_ground_cover soil_high_ground_cover" | teach | safe }}
-{{ "soil_low_ash soil_moderate_ash soil_high_ash" | teach | safe }}
 
 <h3 id="{{ p.anchor }}-u2">2. How satellites detect burned areas</h3>
 <p>Satellites measure sunlight reflected from the Earth's surface. Different surfaces reflect light differently.</p>
-{{ "electromagnetic_spectrum" | teach | safe }}
 <div class="tbl"><table><thead><tr><th scope="col">Satellite band</th><th scope="col">Healthy vegetation</th><th scope="col">Burned surface</th></tr></thead>
 <tbody>
 <tr><td>Red</td><td>Low</td><td>Higher</td></tr>
@@ -85,7 +81,7 @@
 <tr><td>Shortwave infrared (SWIR2)</td><td>Low</td><td>High</td></tr>
 </tbody></table></div>
 <p class="note"><b>Key concept:</b> Fire generally reduces NIR reflectance and increases SWIR2 reflectance. Satellites use these changes to identify possible burned areas.</p>
-{{ "spectral_reflectance fire_material_reflectance_schematic" | teach | safe }}
+{{ "electromagnetic_spectrum fire_material_reflectance_schematic" | teach | safe }}
 {{ "true_colour_florida false_colour_florida" | teach | safe }}
 <h3 id="{{ p.anchor }}-u3">3. Understanding vegetation and burn indices</h3>
 <p>Spectral indices combine satellite bands to measure vegetation conditions and changes.</p>
@@ -130,12 +126,9 @@
 <tr><td>Landsat</td><td class="num">30 m</td></tr>
 <tr><td>Sentinel-2</td><td class="num">20 m</td></tr>
 </tbody></table></div>
-{{ "landsat_9_satellite sentinel_2_satellite" | teach | safe }}
-{{ "landsat_8_bands" | teach | safe }}
-{{ "sentinel2_msi_band_resolution" | teach | safe }}
+{{ "landsat_8_bands sentinel2_msi_band_resolution" | teach | safe }}
 <p>Clouds can make satellite images difficult to use, particularly during the rainy season. Therefore, the analysis combines multiple cloud-free images into a <b>composite</b> using their median values.</p>
-{{ "cloud_mask" | teach | safe }}
-{{ "clear_observation_median_composite" | teach | safe }}
+{{ "cloud_mask clear_observation_median_composite" | teach | safe }}
 <p>Two main periods are compared:</p>
 <div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Period</th><th scope="col">Purpose</th></tr></thead>
 <tbody>
@@ -168,13 +161,10 @@
 <li><b>Jaccard index:</b> Measures agreement between Landsat and Sentinel-2 maps.</li>
 <li><b>Moran’s I:</b> Checks whether the model’s leftover errors still cluster in space.</li>
 </ul>
-{{ "thermal_fire_detection" | teach | safe }}
-{{ "modis_burned_area" | teach | safe }}
-{{ "logistic_probability_and_odds" | teach | safe }}
+{{ "modis_burned_area logistic_probability_and_odds" | teach | safe }}
 <p class="formula">Jaccard = area of overlap / total combined area</p>
 <p>A value closer to 1 indicates greater agreement between the maps.</p>
-{{ "jaccard_overlap_grid" | teach | safe }}
-{{ "morans_i_scatterplot" | teach | safe }}
+{{ "jaccard_overlap_grid morans_i_scatterplot" | teach | safe }}
 <div class="assume"><h4>Important limitations</h4>
 <ul>
 <li>Small fires may not be detected by satellites.</li>

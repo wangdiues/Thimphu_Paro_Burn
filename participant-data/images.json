@@ -82,7 +82,7 @@
   "soil_low_ground_cover": {
     "img": "burn_soil_low_ground_cover.jpg",
     "alt": "Ground with most organic cover remaining",
-    "caption": "Low soil burn severity: the organic surface cover is still visible.",
+    "caption": "Low soil burn severity: the organic surface cover is still visible. These USDA classes describe soil burn severity, a different field method from CBI.",
     "credit": "Parsons et al. (2010), Field guide for mapping post-fire soil burn severity, USDA Forest Service",
     "w": 465,
     "h": 349
@@ -103,30 +103,6 @@
     "w": 465,
     "h": 349
   },
-  "soil_low_ash": {
-    "img": "burn_soil_low_ash.jpg",
-    "alt": "Thin dark ash on the ground",
-    "caption": "Low soil burn severity in the ash series: thin black ash.",
-    "credit": "Parsons et al. (2010), USDA Forest Service",
-    "w": 470,
-    "h": 369
-  },
-  "soil_moderate_ash": {
-    "img": "burn_soil_moderate_ash.jpg",
-    "alt": "Patchy black and grey ash over litter",
-    "caption": "Moderate: patchy black-to-grey ash over litter you can still recognise.",
-    "credit": "Parsons et al. (2010), USDA Forest Service",
-    "w": 469,
-    "h": 413
-  },
-  "soil_high_ash": {
-    "img": "burn_soil_high_ash.jpg",
-    "alt": "Powdery grey and white ash",
-    "caption": "High: powdery grey or white ash where the organic layer burned away.",
-    "credit": "Parsons et al. (2010), USDA Forest Service",
-    "w": 468,
-    "h": 315
-  },
   "electromagnetic_spectrum": {
     "img": "burn_electromagnetic_spectrum.jpg",
     "alt": "The electromagnetic spectrum from radio waves to gamma rays",
@@ -134,14 +110,6 @@
     "credit": "NASA Science",
     "w": 1600,
     "h": 900
-  },
-  "spectral_reflectance": {
-    "img": "burn_spectral_reflectance.png",
-    "alt": "Reflectance curves of dry grass, asphalt and fresh basalt from 0.4 to 2.5 µm",
-    "caption": "Each surface reflects a different share of light at each wavelength: here dry grass, asphalt and fresh basalt. These curves are a surface's spectral signature.",
-    "credit": "NASA Earth Observatory",
-    "w": 470,
-    "h": 203
   },
   "fire_material_reflectance_schematic": {
     "img": "burn_fire_material_reflectance_schematic.png",
@@ -199,26 +167,10 @@
     "w": 1600,
     "h": 950
   },
-  "landsat_9_satellite": {
-    "img": "burn_landsat_9_satellite.jpg",
-    "alt": "Artist's view of the Landsat 9 satellite in orbit",
-    "caption": "Landsat 9 in orbit (artist's rendering).",
-    "credit": "NASA Landsat 9 mission",
-    "w": 1600,
-    "h": 900
-  },
-  "sentinel_2_satellite": {
-    "img": "burn_sentinel_2_satellite.jpg",
-    "alt": "Artist's view of the Sentinel-2 satellite in orbit",
-    "caption": "Sentinel-2 in orbit (artist's view).",
-    "credit": "ESA/ATG medialab",
-    "w": 1600,
-    "h": 900
-  },
   "cloud_mask": {
     "img": "burn_cloud_mask.jpg",
     "alt": "Sentinel-2 image with clouds and their shadows masked",
-    "caption": "Clouds and their shadows detected and masked in a Sentinel-2 image.",
+    "caption": "Clouds and their shadows detected and masked in a Sentinel-2 image. This example uses the s2cloudless method; the workshop composites mask with the Sentinel-2 scene classification (SCL) and the Landsat QA_PIXEL band.",
     "credit": "Google Earth Engine community tutorial, Copernicus Sentinel data",
     "w": 1366,
     "h": 768
@@ -280,14 +232,6 @@
     "w": 1600,
     "h": 950
   },
-  "thermal_fire_detection": {
-    "img": "burn_thermal_fire_detection.jpg",
-    "alt": "Thermal satellite image of the Niger Delta with gas flares as bright spots",
-    "caption": "Gas flares in the Niger Delta show as bright spots in a thermal band. Active-fire products such as FIRMS find burning fires by the same principle: pixels much hotter than their surroundings.",
-    "credit": "NASA Earth Observatory",
-    "w": 720,
-    "h": 480
-  },
   "nasa_firms_active_fire": {
     "img": "burn_nasa_firms_active_fire.jpg",
     "alt": "Map of MODIS fire detections and smoke plumes",
@@ -332,7 +276,7 @@
   "morans_i_scatterplot": {
     "img": "burn_morans_i_scatterplot.png",
     "alt": "Moran scatterplot of a variable against its spatial lag",
-    "caption": "A Moran scatterplot: each area's value against the average of its neighbours. The slope is Moran's I.",
+    "caption": "A Moran scatterplot: each area's value against the average of its neighbours; the slope is Moran's I. The example data are UK referendum vote shares, not fire data; the idea is the same for burned-patch residuals.",
     "credit": "Rey, Arribas-Bel and Wolf, Geographic Data Science with Python",
     "w": 531,
     "h": 525,
@@ -405,7 +349,7 @@
   "cbi_plot_locations": {
     "img": "burn_cbi_plot_locations.jpg",
     "alt": "Map of CBI plot locations across the United States",
-    "caption": "CBI field plots in the United States: thousands of plots support severity maps there; Bhutan has none yet.",
+    "caption": "CBI field plots across the United States, which support severity maps there. Bhutan has no measured CBI plots yet.",
     "credit": "USGS and USDA Forest Service Burn Severity Portal",
     "w": 1600,
     "h": 889,

@@ -42,10 +42,10 @@ export function teachingImages(images) {
   const picture = (name, row) => {
     const m = images[name];
     if (!m) throw new Error("No entry in images.json for " + name);
-    // Display size: small thumbnails, at most 360 px wide and 240 px tall (click to enlarge), never wider than the image itself.
-    const width = Math.min(m.w, m.max ?? m.w, 360, Math.round(240 * m.w / m.h));
+    // Single images: one consistent thumbnail box, at most 320 px wide and 220 px tall (click to enlarge), never wider than the image itself.
+    const width = Math.min(m.w, m.max ?? m.w, 320, Math.round(220 * m.w / m.h));
     const side = !row && width < 400;   // small images: caption beside the picture, not squeezed under it
-    const style = row ? `flex-grow:${(m.w / m.h).toFixed(3)}` : side ? `--side:${width}px` : `max-width:${width}px`;
+    const style = row ? `flex-grow:${(m.w / m.h).toFixed(3)};--w:${m.w}px` : side ? `--side:${width}px` : `max-width:${width}px`;
     return `<figure class="fig${side ? " fig-side" : ""}" style="${style}"><a href="assets/participant/${m.img}" class="zoom"><img src="assets/participant/${m.img}" alt="${esc(m.alt)}" width="${m.w}" height="${m.h}" loading="lazy"></a>` +
       `<figcaption>${esc(m.caption)} <span class="src">Source: ${esc(m.credit)}</span></figcaption></figure>`;
   };
