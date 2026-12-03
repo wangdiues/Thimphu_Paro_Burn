@@ -232,6 +232,12 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
 .fig figcaption { overflow-wrap: anywhere; font-size: .9rem; color: var(--dim); margin-top: .55rem; max-width: var(--wide); line-height: 1.5; }
 .fig .src { display: block; font: .8rem var(--mono); margin-top: .25rem; }
 .fig-own { max-width: 38rem; margin-left: 3.2rem; }
+.fig-grid { display: grid; gap: 1rem; margin: 1.6rem 0 2rem; max-width: var(--wide); align-items: start; }
+.fig-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fig-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fig-grid .fig { margin: 0; }
+.fig-grid .fig figcaption { font-size: .85rem; }
+@media (max-width: 700px) { .fig-grid-2, .fig-grid-3 { grid-template-columns: 1fr; } }
 .tbl { overflow-x: auto; max-width: var(--wide); margin: 1rem 0 1.5rem; }
 @media (max-width: 34rem) { table.groups, table.groups tbody, table.groups tr, table.groups td { display: block; width: 100%; } table.groups thead { display: none; } table.groups tr { border-bottom: 1px solid var(--line); padding: .5rem 0; } table.groups td { border: 0; padding: .2rem 0; } }
 table { border-collapse: collapse; width: 100%; font-size: .95rem; }

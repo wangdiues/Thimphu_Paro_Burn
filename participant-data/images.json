@@ -1,0 +1,308 @@
+{
+  "forest_fire_paro": {
+    "img": "burn_forest_fire_paro.jpg",
+    "alt": "Forest fire burning on a forested slope in Tsento Gewog, Paro",
+    "caption": "The 2025 forest fire in Tsento Gewog, Paro, which burned for more than a month.",
+    "credit": "The Bhutanese (thebhutanese.bt)"
+  },
+  "forest_fire_thimphu": {
+    "img": "burn_forest_fire_thimphu.jpg",
+    "alt": "Smoke rising from a forest fire on a hillside in Thimphu",
+    "caption": "One of the forest fires in Thimphu in January 2025.",
+    "credit": "The Bhutanese (thebhutanese.bt)"
+  },
+  "thimphu_pine_forest": {
+    "img": "burn_thimphu_pine_forest.jpg",
+    "alt": "Pine forest on the slopes around Thimphu",
+    "caption": "Pine forest in Thimphu: the needle litter and grass beneath the trees are the fuel for most surface fires here.",
+    "credit": "Nina R (Flickr), via Wikimedia Commons, CC BY 2.0"
+  },
+  "fire_intensity_ecological_severity": {
+    "img": "burn_fire_intensity_ecological_severity.png",
+    "alt": "Diagram separating fire intensity from fire severity",
+    "caption": "Fire intensity is the energy released while the fire burns; fire severity is the change it leaves in vegetation and soil.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "ground_fire": {
+    "img": "burn_ground_fire.jpg",
+    "alt": "Drawing of a ground fire burning below the surface",
+    "caption": "Ground fire: burns organic matter below the surface, such as duff and roots.",
+    "credit": "Ontario Ministry of Natural Resources, Wildland fire behaviour"
+  },
+  "surface_fire": {
+    "img": "burn_surface_fire.jpg",
+    "alt": "Drawing of a surface fire in litter and shrubs",
+    "caption": "Surface fire: spreads through litter, herbs and shrubs near the ground. Most fires in Paro and Thimphu are of this kind.",
+    "credit": "Ontario Ministry of Natural Resources, Wildland fire behaviour"
+  },
+  "crown_fire": {
+    "img": "burn_crown_fire.jpg",
+    "alt": "Drawing of a crown fire in tree crowns",
+    "caption": "Crown fire: spreads through the crowns of the trees.",
+    "credit": "Ontario Ministry of Natural Resources, Wildland fire behaviour"
+  },
+  "field_severity_illustrations": {
+    "img": "burn_field_severity_illustrations.png",
+    "alt": "Three schematic scenes of low, moderate and high fire effects",
+    "caption": "Low, moderate and high fire effects in the field. Schematic scenes without CBI scores; they are not Bhutanese observations.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "burn_severity_field_landscape": {
+    "img": "burn_burn_severity_field_landscape.jpg",
+    "alt": "Burned landscape photograph with areas marked for discussion",
+    "caption": "A burned landscape with candidate low, moderate and high severity areas marked with question marks. Which is which, and why?",
+    "credit": "Key and Benson (2006), FIREMON Landscape Assessment, USDA Forest Service"
+  },
+  "high_severity_field": {
+    "img": "burn_high_severity_field.jpg",
+    "alt": "Two researchers standing among dead trees in a severely burned forest",
+    "caption": "A high-severity burn: the 2015 Pelican Lakes fire in central British Columbia, Canada, with researchers Sarah Smith-Tripp and Lukas Olson.",
+    "credit": "NASA Science, Understanding forests after fire with Landsat and lidar"
+  },
+  "soil_low_ground_cover": {
+    "img": "burn_soil_low_ground_cover.jpg",
+    "alt": "Ground with most organic cover remaining",
+    "caption": "Low soil burn severity: the organic surface cover is still visible.",
+    "credit": "Parsons et al. (2010), Field guide for mapping post-fire soil burn severity, USDA Forest Service"
+  },
+  "soil_moderate_ground_cover": {
+    "img": "burn_soil_moderate_ground_cover.jpg",
+    "alt": "Ground with organic cover partly burned",
+    "caption": "Moderate: the organic cover is partly consumed and more bare soil shows.",
+    "credit": "Parsons et al. (2010), USDA Forest Service"
+  },
+  "soil_high_ground_cover": {
+    "img": "burn_soil_high_ground_cover.jpg",
+    "alt": "Ground with little organic cover left",
+    "caption": "High: little organic cover remains; ash or mineral soil is exposed.",
+    "credit": "Parsons et al. (2010), USDA Forest Service"
+  },
+  "soil_low_ash": {
+    "img": "burn_soil_low_ash.jpg",
+    "alt": "Thin dark ash on the ground",
+    "caption": "Low soil burn severity in the ash series: thin black ash.",
+    "credit": "Parsons et al. (2010), USDA Forest Service"
+  },
+  "soil_moderate_ash": {
+    "img": "burn_soil_moderate_ash.jpg",
+    "alt": "Patchy black and grey ash over litter",
+    "caption": "Moderate: patchy black-to-grey ash over litter you can still recognise.",
+    "credit": "Parsons et al. (2010), USDA Forest Service"
+  },
+  "soil_high_ash": {
+    "img": "burn_soil_high_ash.jpg",
+    "alt": "Powdery grey and white ash",
+    "caption": "High: powdery grey or white ash where the organic layer burned away.",
+    "credit": "Parsons et al. (2010), USDA Forest Service"
+  },
+  "electromagnetic_spectrum": {
+    "img": "burn_electromagnetic_spectrum.jpg",
+    "alt": "The electromagnetic spectrum from radio waves to gamma rays",
+    "caption": "The electromagnetic spectrum. Fire mapping uses a narrow part of it: visible light, near infrared and shortwave infrared.",
+    "credit": "NASA Science"
+  },
+  "spectral_reflectance": {
+    "img": "burn_spectral_reflectance.png",
+    "alt": "Reflectance curves of several surface materials across wavelengths",
+    "caption": "Different surfaces reflect different amounts of light at each wavelength. Healthy vegetation is bright in the near infrared.",
+    "credit": "NASA Earth Observatory"
+  },
+  "fire_material_reflectance_schematic": {
+    "img": "burn_fire_material_reflectance_schematic.png",
+    "alt": "Schematic reflectance curves for green and scorched vegetation, soil, ash, char and water",
+    "caption": "Schematic reflectance of green and scorched vegetation, soil, pale ash, dark char and water. The curves are qualitative, not measured.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "true_colour_florida": {
+    "img": "burn_true_colour_florida.jpg",
+    "alt": "Natural-colour satellite image of Florida",
+    "caption": "Natural colour (Landsat 7, Florida): red, green and blue shown as they are.",
+    "credit": "NASA Earth Observatory"
+  },
+  "false_colour_florida": {
+    "img": "burn_false_colour_florida.jpg",
+    "alt": "False-colour satellite image of the same Florida scene",
+    "caption": "False colour of the same scene: shortwave infrared, near infrared and green reveal what natural colour hides.",
+    "credit": "NASA Earth Observatory"
+  },
+  "sand_fire_smoke": {
+    "img": "burn_sand_fire_smoke.jpg",
+    "alt": "Natural-colour satellite image with smoke over a fire",
+    "caption": "The 2016 Sand Fire, California, in natural colour (Landsat 8): smoke hides the burned ground.",
+    "credit": "NASA Earth Observatory, using USGS Landsat data"
+  },
+  "sand_fire_swir": {
+    "img": "burn_sand_fire_swir.jpg",
+    "alt": "Shortwave-infrared satellite image of the same fire showing the burn scar",
+    "caption": "The same scene in shortwave infrared: it sees through the smoke and shows the burn scar.",
+    "credit": "NASA Earth Observatory, using USGS Landsat data"
+  },
+  "landsat_8_bands": {
+    "img": "burn_landsat_8_bands.jpg",
+    "alt": "Chart of Landsat 8 band wavelengths",
+    "caption": "Landsat 8 band designations. The workshop uses the red, near-infrared and shortwave-infrared bands.",
+    "credit": "USGS Landsat Missions"
+  },
+  "sentinel2_msi_band_resolution": {
+    "img": "burn_sentinel2_msi_band_resolution.png",
+    "alt": "Chart of the 13 Sentinel-2 bands grouped by pixel size",
+    "caption": "The 13 Sentinel-2 MSI bands by native resolution, with the workshop's B4, B8A and B12 highlighted.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "landsat_9_satellite": {
+    "img": "burn_landsat_9_satellite.jpg",
+    "alt": "Artist's view of the Landsat 9 satellite in orbit",
+    "caption": "Landsat 9 in orbit (artist's rendering).",
+    "credit": "NASA Landsat 9 mission"
+  },
+  "sentinel_2_satellite": {
+    "img": "burn_sentinel_2_satellite.jpg",
+    "alt": "Artist's view of the Sentinel-2 satellite in orbit",
+    "caption": "Sentinel-2 in orbit (artist's view).",
+    "credit": "ESA/ATG medialab"
+  },
+  "cloud_mask": {
+    "img": "burn_cloud_mask.jpg",
+    "alt": "Sentinel-2 image with clouds and their shadows masked",
+    "caption": "Clouds and their shadows detected and masked in a Sentinel-2 image.",
+    "credit": "Google Earth Engine community tutorial, Copernicus Sentinel data"
+  },
+  "clear_observation_median_composite": {
+    "img": "burn_clear_observation_median_composite.png",
+    "alt": "Three images combined pixel by pixel into a median composite",
+    "caption": "Three masked acquisitions combine into a per-pixel median composite and a count of clear observations; one pixel has none.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "ndvi_red_nir_worked_grid": {
+    "img": "burn_ndvi_red_nir_worked_grid.png",
+    "alt": "Worked grids of red, near-infrared and NDVI values",
+    "caption": "Red and near-infrared grids give NDVI pixel by pixel. Low NDVI can have several causes.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "landsat_nbr_example": {
+    "img": "burn_landsat_nbr_example.jpg",
+    "alt": "Landsat image beside its Normalized Burn Ratio",
+    "caption": "Landsat surface reflectance and the NBR calculated from its near- and shortwave-infrared bands.",
+    "credit": "USGS Landsat Missions"
+  },
+  "reference_ring_correction": {
+    "img": "burn_reference_ring_correction.png",
+    "alt": "Fire patch surrounded by a 2 to 5 km reference ring",
+    "caption": "The 2–5 km reference ring gives the background change (median dNBR +0.052 in this worked example), which is subtracted from the fire. The geometry is schematic.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "rbr_dnbr_rdnbr": {
+    "img": "burn_rbr_dnbr_rdnbr.jpg",
+    "alt": "Maps comparing dNBR, RdNBR and RBR for the same fires",
+    "caption": "dNBR, RdNBR and RBR compared on the same fires, from the study that introduced RBR.",
+    "credit": "Parks, Dillon and Miller (2014), Remote Sensing 6: 1827, CC BY 3.0"
+  },
+  "terrain_illumination_season_windows": {
+    "img": "burn_terrain_illumination_season_windows.png",
+    "alt": "Diagram of slope illumination and matching image seasons",
+    "caption": "Sun angle changes with the season, so slopes look brighter or darker. Season-matched windows avoid this; adjacent windows do not. Geometry is schematic.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "burn_patch_search_growth_placebos": {
+    "img": "burn_burn_patch_search_growth_placebos.png",
+    "alt": "Diagram of seed pixels, patch growth, search circle and placebo zones",
+    "caption": "From pixels to a patch: strict seed threshold, connected growth, size rule, search circle, and the placebo zones that test for noise.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "thermal_fire_detection": {
+    "img": "burn_thermal_fire_detection.jpg",
+    "alt": "Satellite thermal image with hot fire pixels glowing",
+    "caption": "Active fires seen as hot spots in a thermal band (VIIRS M13).",
+    "credit": "NASA Earth Observatory"
+  },
+  "nasa_firms_active_fire": {
+    "img": "burn_nasa_firms_active_fire.jpg",
+    "alt": "Map of MODIS fire detections and smoke plumes",
+    "caption": "NASA FIRMS showing Terra MODIS fire detections and smoke in the eastern Mediterranean, 29 July 2021. (FIRMS here is NASA's Fire Information for Resource Management System, not DoFPS's system.)",
+    "credit": "NASA Earthdata"
+  },
+  "modis_burned_area": {
+    "img": "burn_modis_burned_area.png",
+    "alt": "Map of MODIS monthly burned area",
+    "caption": "The MODIS monthly burned-area product: each mapped cell has an estimated burn date.",
+    "credit": "NASA MODIS MCD64A1 v6.1, rendered by Google Earth Engine"
+  },
+  "fire_radiative_power_vs_extent": {
+    "img": "burn_fire_radiative_power_vs_extent.png",
+    "alt": "Diagram contrasting fire radiative power with burned area",
+    "caption": "Fire radiative power (MW, one instant, one pixel) is not burned area (ha, the whole fire).",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "logistic_probability_and_odds": {
+    "img": "burn_logistic_probability_and_odds.png",
+    "alt": "Worked example of probability, odds and odds ratio",
+    "caption": "Probabilities 0.20 and 0.50 are odds of 0.25 and 1.0, so the odds ratio is 4.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "jaccard_overlap_grid": {
+    "img": "burn_jaccard_overlap_grid.png",
+    "alt": "Two overlapping grids of cells",
+    "caption": "Two maps share 4 cells out of 10 in their union: Jaccard = 4 / 10 = 0.40.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "morans_i_scatterplot": {
+    "img": "burn_morans_i_scatterplot.png",
+    "alt": "Moran scatterplot of a variable against its spatial lag",
+    "caption": "A Moran scatterplot: each area's value against the average of its neighbours. The slope is Moran's I.",
+    "credit": "Rey, Arribas-Bel and Wolf, Geographic Data Science with Python"
+  },
+  "multiple_testing_holm_bh": {
+    "img": "burn_multiple_testing_holm_bh.png",
+    "alt": "Chart comparing raw, Holm and Benjamini-Hochberg p-values",
+    "caption": "The same p-values before and after Holm and Benjamini–Hochberg adjustment.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "conceptual_fire_recovery": {
+    "img": "burn_conceptual_fire_recovery.png",
+    "alt": "Curve of plant productivity falling at the fire and recovering after",
+    "caption": "Productivity drops at the fire and recovers over the years; the initial, extended and later assessment periods. Illustrative.",
+    "credit": "Key and Benson (2006), FIREMON Landscape Assessment, USDA Forest Service"
+  },
+  "post_fire_ecological_recovery_sequence": {
+    "img": "burn_post_fire_ecological_recovery_sequence.png",
+    "alt": "Sequence of drawings from burned ground to regrown forest",
+    "caption": "Regrowth after fire, linking spectral greening to cover, structure and species seen in the field. Illustrative.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "fire_to_regeneration": {
+    "img": "burn_fire_to_regeneration.jpg",
+    "alt": "New green shoots growing in a burned forest",
+    "caption": "New growth in a fire-adapted forest (Canada). Illustrative.",
+    "credit": "Ontario Ministry of Natural Resources, Wildland fire behaviour"
+  },
+  "field_cbi_and_satellite_pixel_support": {
+    "img": "burn_field_cbi_and_satellite_pixel_support.png",
+    "alt": "A 30 m CBI plot drawn over Sentinel-2 and Landsat pixel grids",
+    "caption": "A 30 m CBI plot against 10–20 m Sentinel-2 and 30 m Landsat pixels: plots rarely line up with one pixel.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "independent_calibration_accuracy_sampling": {
+    "img": "burn_independent_calibration_accuracy_sampling.png",
+    "alt": "Diagram of separate calibration and accuracy samples",
+    "caption": "Calibration plots and accuracy plots are different samples; accuracy plots are random within strata and weighted by area.",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "cbi_plot_layout_and_strata": {
+    "img": "burn_cbi_plot_layout_and_strata.png",
+    "alt": "Plan of a circular 30 m CBI plot and its five strata",
+    "caption": "A 30 m CBI plot and the five strata scored (Key and Benson).",
+    "credit": "Workshop graphic made for this guide"
+  },
+  "cbi_field_assessment": {
+    "img": "burn_cbi_field_assessment.jpg",
+    "alt": "Field crew assessing burned vegetation and soil",
+    "caption": "Scoring fire effects on vegetation and soil in a CBI plot.",
+    "credit": "USGS and USDA Forest Service Burn Severity Portal"
+  },
+  "cbi_plot_locations": {
+    "img": "burn_cbi_plot_locations.jpg",
+    "alt": "Map of CBI plot locations across the United States",
+    "caption": "CBI field plots in the United States: thousands of plots support severity maps there; Bhutan has none yet.",
+    "credit": "USGS and USDA Forest Service Burn Severity Portal"
+  }
+}
