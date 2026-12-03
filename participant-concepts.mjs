@@ -42,9 +42,9 @@ export function teachingImages(images) {
   const picture = (name, row) => {
     const m = images[name];
     if (!m) throw new Error("No entry in images.json for " + name);
-    // Single images: one consistent box, at most 480 px wide and 320 px tall (click to enlarge), never wider than the image itself.
-    const width = Math.min(m.w, m.max ?? m.w, 480, Math.round(320 * m.w / m.h));
-    const side = !row && width <= 480;   // small images: caption beside the picture, not squeezed under it
+    // Single images: one consistent box, at most 560 px wide and 370 px tall (click to enlarge), never wider than the image itself.
+    const width = Math.min(m.w, m.max ?? m.w, 560, Math.round(370 * m.w / m.h));
+    const side = !row && width <= 560;   // small images: caption beside the picture, not squeezed under it
     const style = row ? `flex-grow:${(m.w / m.h).toFixed(3)};--w:${m.w}px` : side ? `--side:${width}px` : `max-width:${width}px`;
     return `<figure class="fig${side ? " fig-side" : ""}" style="${style}"><a href="assets/participant/${m.img}" class="zoom"><img src="assets/participant/${m.img}" alt="${esc(m.alt)}" width="${m.w}" height="${m.h}" loading="lazy"></a>` +
       `<figcaption>${esc(m.caption)} <span class="src">Source: ${esc(m.credit)}</span></figcaption></figure>`;
@@ -52,9 +52,9 @@ export function teachingImages(images) {
   return (names) => {
     const list = names.trim().split(/\s+/);
     if (list.length === 1) return picture(list[0], false);
-    // Side by side: images at most 200 px tall, so the row is no wider than that height allows.
+    // Side by side: images at most 230 px tall, so the row is no wider than that height allows.
     const ratio = list.reduce((sum, n) => sum + (images[n] ? images[n].w / images[n].h : 1), 0);
-    return `<div class="fig-row" style="max-width:min(var(--wide), ${Math.round(200 * ratio + 16 * (list.length - 1))}px)">${list.map((n) => picture(n, true)).join("")}</div>`;
+    return `<div class="fig-row" style="max-width:min(var(--wide), ${Math.round(230 * ratio + 16 * (list.length - 1))}px)">${list.map((n) => picture(n, true)).join("")}</div>`;
   };
 }
 
