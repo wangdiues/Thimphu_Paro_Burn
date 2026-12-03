@@ -37,15 +37,20 @@ export function conceptsGuide(markdown, caption) {
 // Used by [[img a b]] in concepts.md and by the "teach" filter in the page templates.
 export function teachingImages(images) {
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const picture = (name) => {
+  // A single image is never shown wider than its own pixels (or its "max"); images side by side share one
+  // height (each figure grows in proportion to its aspect ratio), so nothing is cropped or stretched.
+  const picture = (name, row) => {
     const m = images[name];
     if (!m) throw new Error("No entry in images.json for " + name);
-    return `<figure class="fig"><a href="assets/participant/${m.img}" class="zoom"><img src="assets/participant/${m.img}" alt="${esc(m.alt)}" loading="lazy"></a>` +
+    const width = Math.min(m.w, m.max ?? m.w);
+    const side = !row && width < 400;   // small images: caption beside the picture, not squeezed under it
+    const style = row ? `flex-grow:${(m.w / m.h).toFixed(3)}` : side ? `--side:${width}px` : `max-width:${width}px`;
+    return `<figure class="fig${side ? " fig-side" : ""}" style="${style}"><a href="assets/participant/${m.img}" class="zoom"><img src="assets/participant/${m.img}" alt="${esc(m.alt)}" width="${m.w}" height="${m.h}" loading="lazy"></a>` +
       `<figcaption>${esc(m.caption)} <span class="src">Source: ${esc(m.credit)}</span></figcaption></figure>`;
   };
   return (names) => {
     const list = names.trim().split(/\s+/);
-    return list.length === 1 ? picture(list[0]) : `<div class="fig-grid fig-grid-${Math.min(list.length, 3)}">${list.map(picture).join("")}</div>`;
+    return list.length === 1 ? picture(list[0], false) : `<div class="fig-row">${list.map((n) => picture(n, true)).join("")}</div>`;
   };
 }
 
