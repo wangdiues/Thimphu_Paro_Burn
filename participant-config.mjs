@@ -4,7 +4,7 @@
 // (participant-data/block_outputs.json, made by scripts/capture_block_outputs.R in the package).
 import { practicals, groups, release, manuscript } from "./participant.mjs";
 import { concepts, practicalOutputs, recoveryNotes } from "./participant-notes.mjs";
-import { conceptSections, onlyHere } from "./participant-concepts.mjs";
+import { conceptSections, onlyHere, teachingImages } from "./participant-concepts.mjs";
 import { learning, glossary, feedback } from "./participant-learning.mjs";
 import { stages, newBlocks, newOutputs } from "./participant-stages.mjs";
 import { dataSources } from "./participant-sources.mjs";
@@ -128,7 +128,9 @@ export function participantConfig(config, read) {
   };
 
   // The five pages and the concept-note sections each one shows (participant-data/concepts.md, "## N.M").
-  const sections = conceptSections(read("./participant-data/concepts.md"), caption);
+  const teach = teachingImages(JSON.parse(read("./participant-data/images.json")));
+  config.addFilter("teach", teach);
+  const sections = conceptSections(read("./participant-data/concepts.md"), caption, teach);
   const PAGES = {
     p1: { slug: "severity", short: "Severity", sections: ["2-4", "2-5", "2-6", "2-7", "2-8", "2-9", "2-10", "3-1", "3-2", "3-3", "3-4", "3-5", "3-6", "3-9", "4-4", "4-5"] },
     p2: { slug: "recovery", short: "Recovery", sections: ["3-7", "3-8", "4-3"] },
@@ -196,6 +198,7 @@ export function participantConfig(config, read) {
   config.addGlobalData("feedback", feedback);
   config.addFilter("caption", caption);
   config.addWatchTarget("participant-data/concepts.md");
+  config.addWatchTarget("participant-data/images.json");
   // The guide pages, in reading order (used by the contents rail and the previous / next links).
   config.addGlobalData("guidePages", [
     { url: "index.html", n: 1, title: "Setup", sub: "Install R, download and check the project" },
