@@ -31,7 +31,7 @@
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
 
-{{ m.guidePhotos([["recovery_before", "Before fire", "Continuous green forest canopy"], ["recovery_after", "After fire", "Standing burned trees and exposed ground"], ["recovery_regrowth", "Recovery", "Green vegetation returning below standing dead trees"]]) }}
+{{ m.guidePhotos([["recovery_before", "Before fire", "Continuous green forest canopy"], ["recovery_after", "After fire", "Standing burned trees and exposed ground"]]) }}
 <p class="aside">Illustrative photographs showing different locations.</p>
 
 <h3>1. Background and objectives</h3>
@@ -80,7 +80,6 @@
 <p>This practical uses annual Landsat NBR composites from 2012 to 2025.</p>
 <p>Each composite represents the median NBR of available clear satellite observations for that year. A corresponding observation-count layer indicates how many valid observations contribute to each pixel.</p>
 <p>Annual composites allow us to follow spectral changes at the same location over multiple years.</p>
-{{ "clear_observation_median_composite" | teach | safe }}
 <h4>Worked example with one pixel</h4>
 <div class="tbl"><table><thead><tr><th scope="col">Observation</th><th scope="col">NBR</th></tr></thead>
 <tbody><tr><th scope="row">February</th><td>0.42</td></tr>
