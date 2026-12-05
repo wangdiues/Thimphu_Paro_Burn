@@ -1,0 +1,32 @@
+{% macro practicalIntro(p, title, summary, image, alt, duration = "") %}
+<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<div class="guide-masthead">
+  <div class="guide-masthead-copy">
+    <p class="p-kicker">Page {{ p.pageNo }} of 5 · RStudio Practical 0{{ p.number }}</p>
+    <h1>{{ title }}</h1>
+    <p class="guide-masthead-lead">{{ summary }}</p>
+    <div class="guide-masthead-actions">
+      <a href="#{{ p.anchor }}-understand">Start with the basics</a>
+      <a href="#{{ p.anchor }}-execute">Go to the R blocks</a>
+    </div>
+    <p class="guide-masthead-time">{% if duration %}{{ duration }} · {% endif %}{{ p.blocks.length }} R blocks</p>
+  </div>
+  <div class="guide-masthead-media"><img src="assets/participant/{{ image }}" alt="{{ alt }}" fetchpriority="high"></div>
+</div>
+<ol class="stage-map" aria-label="The five stages of this practical">
+{% for stage in [
+  ["understand", "Understand", "Learn the science behind the practical."],
+  ["learn", "Learn", "Check the data, settings and methods."],
+  ["execute", "Execute", "Run the analysis in RStudio."],
+  ["generate", "Generate", "Save and verify your outputs."],
+  ["interpret", "Interpret", "Read the results and explain what they mean."]
+] %}
+<li><a href="#{{ p.anchor }}-{{ stage[0] }}"><b aria-hidden="true">0{{ loop.index }}</b><span>{{ stage[1] }}<small>{{ stage[2] }}</small></span></a></li>
+{% endfor %}
+</ol>
+<div class="guide-masthead-outcomes">
+<h2>By the end of this page you can</h2>
+<ol>{% for outcome in p.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ol>
+</div>
+</header>
+{% endmacro %}

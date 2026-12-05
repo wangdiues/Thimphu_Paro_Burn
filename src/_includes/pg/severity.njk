@@ -1,5 +1,6 @@
 {#- Practical 01 follows the five-stage all-fires workshop sequence. -#}
 {% import "pg/macros.njk" as m %}
+{% import "pg/practical-intro.njk" as cover %}
 {%- set o = p.outline -%}
 {%- set st = p.stage -%}
 {%- set c = p.concept -%}
@@ -25,25 +26,8 @@
 </article>
 {% endmacro %}
 
-<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
-<div class="sev-cover">
-<div class="sev-plate">
-<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including a 15-minute analysis run</span></p>
-<h1>Burn Severity Mapping</h1>
-<p class="lead">{{ p.title }}. {{ p.purpose }}</p>
-</div>
-<img class="guide-intro-image" src="assets/participant/hero_severity.jpg" alt="Flames and smoke spreading across a forested hillside" fetchpriority="high">
-<div class="sev-outcomes">
-<h2 class="lbl">By the end of this page you can</h2>
-<ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol>
-</div>
-</div>
-<ol class="stage-map" aria-label="The five stages of this page">
-{% for s in [["understand", "Understand", "Understand the science"], ["learn", "Learn", "Understand the analysis"], ["execute", "Execute", "Run the R code"], ["generate", "Generate", "Produce actual results"], ["interpret", "Interpret", "Apply the findings"]] %}
-<li><a href="#{{ p.anchor }}-{{ s[0] }}"><b>0{{ loop.index }}</b><span>{{ s[1] }}<small>{{ s[2] }}</small></span></a></li>
-{% endfor %}
-</ol>
-</header>
+{% set duration = "About 2½ hours, including a 15-minute analysis run" %}
+{{ cover.practicalIntro(p, "Burn Severity Mapping", p.title + ". " + p.purpose, "hero_severity.jpg", "Flames and smoke spreading across a forested hillside", duration) }}
 
 {#- 01 UNDERSTAND -#}
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
