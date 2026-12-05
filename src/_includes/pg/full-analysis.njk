@@ -9,10 +9,9 @@
 {% endif %}
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
-{{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", p.purpose) }}
+{{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", "Learn how field CBI plots and an independent accuracy sample turn spectral change into measured severity." if cbi else "Learn how thermal satellites detect fires while they burn, and how their record compares with the DoFPS reports.") }}
 {% if cbi %}
 <h3 id="{{ p.anchor }}-u1">1. Spectral change versus burn severity</h3>
-{{ m.guidePhotos([["cbi_before", "Before fire", "Forest with intact canopy"], ["cbi_after", "After fire", "Forest with scorched canopy"]]) }}
 <p>Practical 01 mapped <b>spectral-change classes</b>: how much the light reflected from the land changed. Before those classes can be called fire severity, they must be matched to what the fire did on the ground. The <b>Composite Burn Index (CBI)</b> is the field score that measures this. Before the mapped area can be reported with a known error, the map must also be checked at points chosen independently of it.</p>
 <p><b>This practical addresses two questions:</b></p>
 <ol>
@@ -22,8 +21,7 @@
 <p class="note"><strong>Main objective.</strong> Design the fieldwork, ready to take into the field as GPS points and blank forms, that will turn spectral change into measured severity and test the map’s accuracy.</p>
 {% else %}
 <h3 id="{{ p.anchor }}-u1">1. Active fire detection versus burn severity</h3>
-{{ m.guidePhotos([["fire_firms_map", "Satellite detections", "FIRMS map with active-fire detections"], ["fire_ground_report", "Ground observations", "Flames observed from ground level"]]) }}
-{{ m.guidePhotos([["fire_aerial_smoke", "During fire", "Smoke and glowing fire fronts seen from above"], ["fire_aerial_scar", "After fire", "Aerial view of the boundary between green forest and burned trees"]]) }}
+{{ m.guidePhotos([["fire_firms_map", "Satellite detections", "FIRMS map with active-fire detections"], ["fire_aerial_scar", "After fire", "Aerial view of the boundary between green forest and burned trees"]]) }}
 <p>Practical 01 compared images taken before and after a fire to look for spectral change. NASA’s <b>FIRMS</b> active-fire service picks up heat during an overpass while a fire is burning. MODIS and VIIRS flag pixels that are unusually hot compared with their surroundings.</p>
 <p><b>This practical addresses three questions:</b></p>
 <ol>
