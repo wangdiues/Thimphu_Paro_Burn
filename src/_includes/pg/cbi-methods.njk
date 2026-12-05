@@ -1,0 +1,23 @@
+<h4>Sample A · Calibrate with field CBI</h4>
+<p>Collect CBI in the field, match scores to satellite RBR, fit the calibration relationship, and estimate local class boundaries. The workshop prepares the design. Bhutan-specific thresholds require the field measurements.</p>
+<h4>Sample B · Estimate map accuracy and area</h4>
+<p>Within each mapped stratum, equal-probability sampling gives inclusion probability <i>p</i> = sample size / population size. A point’s design weight is 1 / <i>p</i>.</p>
+<form class="guide-example" data-example="weights" aria-labelledby="cbi-weights-example">
+<h5 id="cbi-weights-example">Interactive inclusion probability calculator</h5>
+<div class="guide-fields">
+{{ m.exampleNumber("population", "Population units", 10000, 1, 1000000000, 1) }}
+{{ m.exampleNumber("sample", "Sampled points", 50, 1, 1000000000, 1) }}
+</div>
+<output aria-live="polite">Inclusion probability 0.50% · Design weight 200.00</output>
+<button type="reset">Reset example</button>
+</form>
+<p>If 40 of 50 points mapped as High are confirmed as High, the estimated user’s accuracy for that stratum is <strong>80%</strong>. Estimate adjusted area by multiplying each mapped stratum’s area by its estimated proportion in the target reference class, then summing the contributions.</p>
+<div class="tbl"><table>
+<caption>Hypothetical error-adjusted High area</caption>
+<thead><tr><th scope="col">Mapped class</th><th scope="col">Mapped area</th><th scope="col">Reference High</th><th scope="col">Contribution</th></tr></thead>
+<tbody><tr><th scope="row">No change</th><td>400 ha</td><td>0%</td><td>0 ha</td></tr>
+<tr><th scope="row">Low</th><td>200 ha</td><td>2%</td><td>4 ha</td></tr>
+<tr><th scope="row">Moderate</th><td>300 ha</td><td>10%</td><td>30 ha</td></tr>
+<tr><th scope="row">High</th><td>100 ha</td><td>80%</td><td>80 ha</td></tr></tbody>
+<tfoot><tr><th scope="row" colspan="3">Adjusted High area</th><td>114 ha</td></tr></tfoot>
+</table></div>

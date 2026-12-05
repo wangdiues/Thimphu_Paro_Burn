@@ -2,9 +2,8 @@
 {% set st = p.stage %}
 {% set cbi = p.number == 3 %}
 {% set stages = [["Understand", "Understand the science"], ["Learn", "Understand the analysis"], ["Execute", "Run the R code"], ["Generate", "Produce actual results"], ["Interpret", "Apply the findings"]] %}
-<header class="intro sev-hero severity-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <div class="sev-cover">
-<img class="severity-cover-photo" src="assets/participant/{% if cbi %}p03_fig_01_field_design_map.png{% else %}p04_fig_03_af2019_01_s2_20190224.jpg{% endif %}" alt="" fetchpriority="high">
 <div class="sev-plate">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 0{{ p.number }}</p>
 <h1>{% if cbi %}Composite Burn Index and Field Sampling{% else %}Active Fire Detection{% endif %}</h1>
@@ -19,8 +18,9 @@
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", p.purpose) }}
-<h3 id="{{ p.anchor }}-u1">Background and objectives</h3>
 {% if cbi %}
+<h3 id="{{ p.anchor }}-u1">1. Spectral change versus burn severity</h3>
+{{ m.guidePhotos([["cbi_before", "Before fire", "Forest with intact canopy"], ["cbi_after", "After fire", "Forest with scorched canopy"]]) }}
 <p>Practical 01 mapped <b>spectral-change classes</b>: how much the light reflected from the land changed. Before those classes can be called fire severity, they must be matched to what the fire did on the ground. The <b>Composite Burn Index (CBI)</b> is the field score that measures this. Before the mapped area can be reported with a known error, the map must also be checked at points chosen independently of it.</p>
 <p><b>This practical addresses two questions:</b></p>
 <ol>
@@ -29,7 +29,10 @@
 </ol>
 <p class="note"><strong>Main objective.</strong> Design the fieldwork, ready to take into the field as GPS points and blank forms, that will turn spectral change into measured severity and test the map’s accuracy.</p>
 {% else %}
-<p>Practical 01 looked for each fire after it had burned, by comparing images taken before and after. A second, independent record comes from satellites that look for heat while a fire is burning. NASA’s <b>FIRMS</b> active-fire service combines the MODIS (1 km) and VIIRS (375 m) thermal sensors, which flag pixels much hotter than their surroundings. These detections measure <b>fire intensity</b>, the energy released while burning, not fire severity. They also miss many small surface fires.</p>
+<h3 id="{{ p.anchor }}-u1">1. Active fire detection versus burn severity</h3>
+{{ m.guidePhotos([["fire_firms_map", "Satellite detections", "FIRMS map with active-fire detections"], ["fire_ground_report", "Ground observations", "Flames observed from ground level"]]) }}
+{{ m.guidePhotos([["fire_aerial_smoke", "During fire", "Smoke and glowing fire fronts seen from above"], ["fire_aerial_scar", "After fire", "Aerial view of the boundary between green forest and burned trees"]]) }}
+<p>Practical 01 compared images taken before and after a fire to look for spectral change. NASA’s <b>FIRMS</b> active-fire service picks up heat during an overpass while a fire is burning. MODIS and VIIRS flag pixels that are unusually hot compared with their surroundings.</p>
 <p><b>This practical addresses three questions:</b></p>
 <ol>
 <li>How many fire events do the thermal sensors detect in Paro and Thimphu, and how many of them match a DoFPS report?</li>
@@ -38,15 +41,12 @@
 </ol>
 <p class="note"><strong>Main objective.</strong> Compare two independent fire records, the satellites’ thermal detections and the DoFPS reports, and build a catalogue of the fires seen while burning.</p>
 {% endif %}
-{{ p.concepts | safe }}
 {% if cbi %}
-<h3 id="cbi-homogeneous">Calibration plots on the class map</h3>
-{{ m.figure("own_concepts__c03_05_plots_on_map.png", "Field design example. Planned calibration plots sit in neighbourhoods dominated by the same spectral-change class. A small GPS error is less likely to move a plot into another class. The independent accuracy sample is drawn separately.", "Project data · Practical 03") }}
+{% include "pg/cbi-science.njk" %}
 {% else %}
-<h3 id="active-fire-example">Smoke and flames in a Sentinel-2 scene</h3>
-{{ m.figure("p04_fig_03_af2019_01_s2_20190224.jpg", "Sentinel-2 view of AF2019_01 on 24 February 2019. Look for smoke in the true-colour panel and the bright fire front in the SWIR false-colour panel.", "Project data · outputs/04-active-fire/images") }}
+{% include "pg/active-fire-science.njk" %}
 {% endif %}
-<div class="assume"><h3>Assumptions and limitations</h3>
+<div class="assume"><h3>{% if cbi %}7.{% else %}11.{% endif %} Assumptions and limitations</h3>
 <ul>{% for a in st.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
 <p>{% if cbi %}The maps give spectral-change strata. Field observations are required to calibrate severity and estimate map accuracy.{% else %}FIRMS detections and incident reports capture different parts of the fire record. A clear scene during a fire is needed to document visible smoke or flames.{% endif %}</p></div>
 </section>
@@ -57,6 +57,7 @@
 <ol class="method">{% for s in p.method %}<li>{{ s }}</li>{% endfor %}</ol>
 {% if cbi %}
 {{ m.figure("p03_cbi_workflow.png", "Field design schematic. Severity classes feed two sampling designs. Sample A filters for accessible homogeneous neighbourhoods. Sample B draws a probability sample within each class and records the inclusion probabilities.") }}
+{% include "pg/cbi-methods.njk" %}
 {% else %}
 {{ m.figure("p04_active_fire_workflow.png", "Active-fire workflow schematic. Group FIRMS detections, match DoFPS reports, review archived satellite scenes, and catalogue images with visible smoke or flames.") }}
 {% endif %}
@@ -76,10 +77,16 @@
 <p>The analysis reads GeoTIFF rasters and the Severity GeoPackage. It derives slope from the DEM and aligns slope and walking time to the class raster. The teaching GeoPackage exports point coordinates in WGS 84 (EPSG:4326).</p>
 {% else %}
 <p>FIRMS and DoFPS tables use WGS 84 longitude and latitude. Map preparation transforms detections, boundaries and reference points to UTM zone 45N (EPSG:32645). Scenes are supplied as GeoTIFFs with JSON metadata. The teaching event layer exports WGS 84 coordinates.</p>
+{{ m.guideFigure("fire_projected_distance", "A right triangle has legs of 1,200 and 900 metres and a diagonal of 1,500 metres.", "Worked distance example on a projected grid. These detections meet the spatial grouping threshold.") }}
 {% endif %}
 <h3>4. Analysis settings and thresholds</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Role</th></tr></thead>
 <tbody>{% for r in st.parameters %}<tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+{% if cbi %}
+{{ m.guideFigure("cbi_slope_screen", "Three slopes: 15 degrees passes, 40 degrees is at the limit, and 55 degrees is excluded.", "40° is the design cutoff, about an 84% grade. Assess access and safety in the field.") }}
+{{ m.guideFigure("cbi_plot_spacing", "Three plot centres separated by 90 metres and a fourth candidate too close to its neighbour.", "Calibration plots are separated by at least 90 m to improve spatial coverage.") }}
+{{ m.guideFigure("cbi_reference_buffer", "Candidate reference points lie between 100 and 500 metres from a mapped burn.", "The 100–500 m buffer supplies candidate No-change sites. Verify their condition during fieldwork.") }}
+{% endif %}
 <h3>5. R packages and functions</h3>
 <div class="tbl"><table class="params"><thead><tr><th scope="col">Function</th><th scope="col">Package</th><th scope="col">What it does here</th></tr></thead>
 <tbody>{% for r in st.functions %}<tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
@@ -125,6 +132,16 @@
 {% if cbi %}<li>How can GPS error affect a calibration plot on the edge of a spectral-change class?</li>
 {% else %}<li>What did the coordinate error for 2025_ID353 change about which analysis could include it?</li>{% endif %}</ol>
 <p>Use the figures and tables above to support your answers.</p></div>
+{% if not cbi %}
+<h3>Quick knowledge check</h3>
+<div class="guide-questions">
+<details><summary>Does a 375 m VIIRS hotspot mean the entire pixel burned?</summary><p>No. A smaller active fire can trigger the detection.</p></details>
+<details><summary>Can two detections 1.2 km and one day apart be grouped directly?</summary><p>Yes. Both distance and time fall within the grouping thresholds.</p></details>
+<details><summary>Does a DoFPS report 2 km away match if the dates do not overlap?</summary><p>No. A match requires both spatial proximity and date overlap.</p></details>
+<details><summary>Does higher FRP automatically indicate greater burn severity?</summary><p>No. FRP measures radiant energy at an observation time. Severity is assessed from changes to vegetation and soil.</p></details>
+<details><summary>Are all 117 FIRMS-only events confirmed unreported forest fires?</summary><p>No. Other burning, thermal anomalies and differences in locations or dates can contribute to unmatched events.</p></details>
+</div>
+{% endif %}
 </section>
 
 <section aria-labelledby="{{ p.anchor }}-script">
