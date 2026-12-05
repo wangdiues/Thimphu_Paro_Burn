@@ -1007,6 +1007,24 @@ table.params code { background: none; padding: 0; }
   .guide-intro.severity-hero .sev-plate .p-kicker span { color: var(--dim); }
   .doc:has(.guide-intro) .stage-head { background: var(--panel); border-color: var(--line); border-radius: 8px; box-shadow: none; }
 }
+.guide-intro-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+@container (min-width: 42rem) {
+  .guide-intro.severity-hero .sev-cover {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+  }
+  .guide-intro .sev-outcomes { grid-column: 1 / -1; }
+}
+@media print {
+  .guide-intro-image { width: min(100%, 28rem); margin-block: .5rem; }
+}
+
 table.fits tr.is-here > * { background: var(--tint-rust); }
 table.fits .here-tag { display: inline-block; margin-left: .35em; padding: 0 .4em; border-radius: .6em; font-size: .75em; font-weight: 600; background: var(--rust); color: var(--paper); }
 table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
