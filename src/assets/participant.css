@@ -984,31 +984,30 @@ table.params code { background: none; padding: 0; }
 
 .guide-masthead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem);
-  align-items: center;
-  gap: clamp(.8rem, 2.5cqi, 1.5rem);
-  padding: clamp(.85rem, 2.1cqi, 1.25rem);
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  min-height: clamp(20rem, 42cqi, 24rem);
+  overflow: hidden;
   background: #112c24;
   color: #fff;
   border-radius: 12px;
 }
-.guide-masthead-copy { min-width: 0; }
+.guide-masthead-copy { min-width: 0; align-self: center; padding: clamp(1rem, 3.1cqi, 1.8rem); }
 .guide-masthead-copy .p-kicker {
   color: #acd1c2;
-  margin: 0 0 .4rem;
-  font-size: .75rem;
+  margin: 0 0 .6rem;
+  font-size: .8rem;
   text-transform: uppercase;
   letter-spacing: .07em;
 }
 .guide-masthead-copy h1 {
   max-width: none;
-  margin: 0 0 .45rem;
-  font-size: clamp(1.65rem, 4cqi, 2.4rem);
+  margin: 0 0 .7rem;
+  font-size: clamp(1.85rem, 4.85cqi, 2.95rem);
   text-wrap: initial;
 }
-.guide-masthead-lead { color: #e2ede7; margin: 0; font-size: .92rem; line-height: 1.5; }
+.guide-masthead-lead { color: #e2ede7; margin: 0; font-size: 1rem; line-height: 1.5; }
 .guide-masthead-lead .gl { color: inherit; text-decoration-color: #acd1c2; }
-.guide-masthead-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .65rem; }
+.guide-masthead-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .85rem; }
 .guide-masthead-actions a {
   display: inline-flex;
   align-items: center;
@@ -1025,13 +1024,15 @@ table.params code { background: none; padding: 0; }
 .guide-masthead-actions a:first-child { background: #dceee4; color: #112c24; }
 .guide-masthead-actions a:hover { text-decoration: underline; }
 .guide-masthead-actions a:focus-visible { outline-color: #ffcb88; }
-.guide-masthead-time { margin: .55rem 0 0; color: #e2ede7; font-size: .78rem; }
+.guide-masthead-time { margin: .75rem 0 0; color: #e2ede7; font-size: .85rem; }
+.guide-masthead-media { position: relative; }
 .guide-masthead-media img {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
+  height: 100%;
+  position: absolute;
+  inset: 0;
   object-fit: cover;
-  border-radius: 6px;
 }
 
 .doc .guide-intro .stage-map { margin-top: 1rem; }
@@ -1063,8 +1064,8 @@ table.params code { background: none; padding: 0; }
 .guide-masthead-outcomes li + li { margin-top: .25rem; }
 
 @container (max-width: 42rem) {
-  .guide-masthead { grid-template-columns: minmax(0, 1fr); }
-  .guide-masthead-media { width: min(100%, 10rem); }
+  .guide-masthead { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .guide-masthead-media { height: clamp(8rem, 39cqi, 13rem); }
 }
 @media screen {
   .doc:has(.guide-intro) .stage-head {
@@ -1076,7 +1077,7 @@ table.params code { background: none; padding: 0; }
   }
 }
 @media print {
-  .guide-masthead { background: transparent; color: var(--ink); }
+  .guide-masthead { min-height: 0; background: transparent; color: var(--ink); }
   .guide-masthead-copy { padding: 0 .75rem 0 0; }
   .guide-masthead :is(.p-kicker, .guide-masthead-lead, .guide-masthead-time) { color: inherit; }
   .guide-masthead-actions { display: none; }
