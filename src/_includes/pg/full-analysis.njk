@@ -9,6 +9,11 @@
 <h1>{% if cbi %}Composite Burn Index and Field Sampling{% else %}Active Fire Detection{% endif %}</h1>
 <p class="lead">{{ p.purpose }}</p>
 </div>
+{% if cbi %}
+<img class="guide-intro-image" src="assets/participant/guide_cbi_team.jpg" alt="A field team examining ground and vegetation in a burned forest" fetchpriority="high">
+{% else %}
+<img class="guide-intro-image" src="assets/participant/guide_fire_aerial_smoke.jpg" alt="Smoke and glowing fire fronts visible from above" fetchpriority="high">
+{% endif %}
 <div class="sev-outcomes"><h2 class="lbl">By the end of this page you can</h2><ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
 </div>
 <ol class="stage-map" aria-label="The five stages of this page">
