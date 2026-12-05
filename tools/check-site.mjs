@@ -19,10 +19,12 @@ const text = (name) => readFileSync(resolve(root, name), "utf8");
 if (!offline && !/url=index\.html/.test(text("participant-guide.html"))) throw new Error("participant-guide.html must redirect to index.html");
 
 // Only workshop files are published.
+const DOWNLOAD = /^assets\/participant\/downloads\/p0[1-4]\/[A-Za-z0-9_.-]+\.(xlsx|pdf|gpkg|json|md|csv|gpx|kml)$/;
 for (const f of files) {
   if (PAGES.includes(f) || f === "participant-guide.html") continue;
   if (/^assets\/(tokens|participant)\.css$/.test(f) || /^assets\/(theme|participant)\.js$/.test(f)) continue;
   if (/^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(f)) continue;
+  if (DOWNLOAD.test(f) && statSync(resolve(root, f)).size < 100 * 1024 * 1024) continue;   // teaching-card downloads (GitHub limit 100 MB)
   throw new Error("Unexpected published file: " + f);
 }
 
@@ -39,7 +41,7 @@ for (const page of PAGES) {
   for (const [, link] of content.matchAll(/\bhref="([^"]+)"/g)) {
     if (link.startsWith("#")) { if (link.length > 1 && !ids.has(link.slice(1))) throw new Error(`Broken in-page link in ${page}: ${link}`); continue; }
     if (link.startsWith("https://")) { if (!ALLOWED_EXTERNAL.some((re) => re.test(link)) && !(page === "index.html" && dataSourceLinks.includes(link))) throw new Error(`Link not allowed in ${page}: ${link}`); continue; }
-    if (link.startsWith("assets/")) { if (!/^assets\/(tokens|participant)\.css\?v=[\d.]+$|^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(link) || !existsSync(resolve(root, link.split("?")[0]))) throw new Error(`Bad asset link in ${page}: ${link}`); continue; }
+    if (link.startsWith("assets/")) { if (!(/^assets\/(tokens|participant)\.css\?v=[\d.]+$|^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(link) || DOWNLOAD.test(link)) || !existsSync(resolve(root, link.split("?")[0]))) throw new Error(`Bad asset link in ${page}: ${link}`); continue; }
     if (!PAGES.includes(link)) throw new Error(`Link not allowed in ${page}: ${link}`);
   }
   for (const [, src] of content.matchAll(/\bsrc="([^"]+)"/g))
@@ -102,6 +104,24 @@ PAGES.slice(1).forEach((page, i) => {
   const blocks = [...content.matchAll(/<article class="blk[^"]*"[\s\S]*?<\/article>/g)].map(([block])=>block);
   const exercises = blocks.filter(block=>!block.includes('class="blk is-extra"'));
   const expected = code.split(/(?=^# Block \d{2}:)/m).slice(1).map((block) => block.trimEnd() + "\n");
+  // Stepwise practicals: one seven-part teaching card per block; the last (Verify) sits in Generate, the others in Execute.
+  if (blocks.some((block) => block.startsWith('<article class="blk teach"'))) {
+    if (exercises.length !== expected.length) throw new Error(`${page} needs one teaching card per block (${expected.length})`);
+    payloads[practical] = exercises.map((block, k) => {
+      const number = String(k + 1).padStart(2, "0");
+      const pos = content.indexOf(block);
+      const start = k < exercises.length - 1 ? 2 : 3;
+      if (parsePayload(block) !== expected[k] || !block.includes(`id="${id}-b${number}"`) || pos <= stage[start] || pos >= stage[start + 1])
+        throw new Error(`${page} card ${number} has an incorrect clipboard payload or placement`);
+      const parts = [...block.matchAll(/<li class="st st-\d">(?:<div class="code-head">)?<p class="st-h"><span class="st-n">([A-G])<\/span> ([^<]+)<\/p>/g)];
+      if (parts.map((m) => m[1]).join("") !== "ABCDEFG" ||
+          parts.map((m) => m[2].trim()).join("|") !== "Concept|Functions used|Run the code|Console|Look at the result|What it means|Check")
+        throw new Error(`${page} card ${number} needs the seven parts A Concept to G Check`);
+      if (/<div class="meaning">\s*<\/div>|<dl class="fn">\s*<\/dl>/.test(block)) throw new Error(`${page} card ${number} has an empty part`);
+      return expected[k];
+    });
+    return;
+  }
   if (exercises.length !== 11 || expected.length !== 11) throw new Error(`${page} needs 11 exercise cards`);
   payloads[practical] = exercises.map((block, k) => {
     const anchor = `${id}-b${String(k+1).padStart(2,"0")}${n===2?"-run":""}`;

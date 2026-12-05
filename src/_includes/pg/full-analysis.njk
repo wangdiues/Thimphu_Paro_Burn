@@ -94,6 +94,9 @@
 <p>{% if cbi %}Two field samples, a design-weight table, a sample-size chart, and a map layer of all planned points.{% else %}A comparison of the two fire records, a catalogue of images with visible fire, an FRP chart, and a map layer of the located events.{% endif %}</p>
 </section>
 
+{% if p.teach %}
+{% include "pg/teach-run.njk" %}
+{% else %}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ m.stageHead("03", "EXECUTE", "Perform the analysis", "Run Blocks 01–09 in order in the same RStudio session.") }}
 {{ m.makeScript(p) }}
@@ -117,6 +120,8 @@
 {{ m.block(p.blocks[10], p.anchor, "practical", 11, 11, p.file) }}
 <p>Open <code>teaching_outputs/{{ p.folder }}_verify.csv</code> to see which checks matched. Use any <code>DIFFERS</code> row to identify the result to investigate.</p>
 </section>
+
+{% endif %}
 
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
 {{ m.stageHead("05", "INTERPRET", "Understand the findings", "Use the figures and tables to explain the results and their limitations.") }}

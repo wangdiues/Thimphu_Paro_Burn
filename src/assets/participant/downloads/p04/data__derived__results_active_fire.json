@@ -1,0 +1,137 @@
+{
+  "firms_detections": 637,
+  "firms_by_sensor": {
+    "MODIS": 89,
+    "VIIRS NOAA-20": 227,
+    "VIIRS S-NPP": 321
+  },
+  "firms_years": "2017–2026",
+  "firms_events": 130,
+  "events_matched": 13,
+  "records_matched": 14,
+  "events_firms_only": 117,
+  "dofps_records": 56,
+  "dofps_supplemental_2026": 3,
+  "dofps_only": 42,
+  "share_firms_matched": 0.1,
+  "share_dofps_matched": 0.25,
+  "median_area_matched_ha": 31.855,
+  "median_area_unmatched_ha": 0.365,
+  "firms_only_ge10_detections": 7,
+  "dates_inspected": 52,
+  "mosaics_checked": 43,
+  "scenes_downloaded": 12,
+  "images_shown": 9,
+  "fires_kept": 8,
+  "fires_skipped": ["2025_ID317", "2023_ID87", "2024_ID258", "2024_ID260", "2025_ID295", "2025_ID341", "2024_ID184", "AF2025_04", "AF2023_01", "AF2019_12", "AF2025_09"],
+  "evidence_best": {
+    "Smoke and active burning": 5,
+    "Smoke": 1,
+    "Active burning (SWIR)": 2
+  },
+  "fires_no_dofps": ["AF2023_08", "AF2025_02", "AF2018_08"],
+  "fires_no_dofps_gewog": ["Chang", "Soe", "Lamgong"],
+  "fires_mapped": ["2019_R00015", "2025_ID351", "2021_R00034", "2025_ID359"],
+  "excluded_incident": "2025_ID353",
+  "excluded_area_ha": 405.08,
+  "timing_gap": {
+    "label": "2025_ID351",
+    "image": "2025-02-23",
+    "satellite": "Landsat 9 OLI",
+    "evidence": "Active burning (SWIR)",
+    "first_firms": "2025-03-04",
+    "days": 9
+  },
+  "days_after_start_range": [1, 6],
+  "table": [
+    {
+      "fire": "2019_R00015",
+      "gewog": "Mewang, Thimphu",
+      "dofps": "yes",
+      "image": "Sentinel-2A MSI 2019-02-24",
+      "day": 2,
+      "evidence": "Smoke and active burning",
+      "frp_sum": 5562.9,
+      "reported_ha": 323.2,
+      "mapped_ha": 307.5,
+      "severity": "Mapped"
+    },
+    {
+      "fire": "AF2023_08",
+      "gewog": "Chang, Thimphu",
+      "dofps": "none",
+      "image": "Sentinel-2A MSI 2023-02-23",
+      "day": 1,
+      "evidence": "Active burning (SWIR)",
+      "frp_sum": 5014.4,
+      "severity": "no DoFPS record"
+    },
+    {
+      "fire": "2025_ID353",
+      "gewog": "Shaba, Paro",
+      "dofps": "yes",
+      "image": "Sentinel-2A MSI 2025-04-05",
+      "day": 1,
+      "evidence": "Smoke and active burning",
+      "frp_sum": 2623.6,
+      "reported_ha": 405.08,
+      "severity": "not in severity analysis"
+    },
+    {
+      "fire": "2025_ID351",
+      "gewog": "Tsento, Paro",
+      "dofps": "yes",
+      "image": "Sentinel-2B MSI 2025-02-27",
+      "day": 6,
+      "evidence": "Smoke",
+      "frp_sum": 732.3,
+      "reported_ha": 322.02,
+      "mapped_ha": 92.2,
+      "severity": "Mapped"
+    },
+    {
+      "fire": "AF2025_02",
+      "gewog": "Soe, Thimphu",
+      "dofps": "none",
+      "image": "Landsat 8 OLI 2025-01-05",
+      "day": 1,
+      "evidence": "Smoke and active burning",
+      "frp_sum": 262.2,
+      "severity": "no DoFPS record"
+    },
+    {
+      "fire": "AF2018_08",
+      "gewog": "Lamgong, Paro",
+      "dofps": "none",
+      "image": "Landsat 8 OLI 2018-02-12",
+      "day": 3,
+      "evidence": "Smoke and active burning",
+      "frp_sum": 216.6,
+      "severity": "no DoFPS record"
+    },
+    {
+      "fire": "2021_R00034",
+      "gewog": "Mewang, Thimphu",
+      "dofps": "yes",
+      "image": "Landsat 8 OLI 2021-12-21",
+      "day": 1,
+      "evidence": "Smoke and active burning",
+      "frp_sum": 133.3,
+      "reported_ha": 89.28,
+      "mapped_ha": 217,
+      "severity": "Mapped"
+    },
+    {
+      "fire": "2025_ID359",
+      "gewog": "Kawang, Thimphu",
+      "dofps": "yes",
+      "image": "Sentinel-2A MSI 2025-04-05",
+      "day": 4,
+      "evidence": "Active burning (SWIR)",
+      "frp_sum": 119.9,
+      "reported_ha": 165.8,
+      "mapped_ha": 95,
+      "severity": "Mapped"
+    }
+  ]
+}

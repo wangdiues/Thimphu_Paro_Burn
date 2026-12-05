@@ -1,0 +1,45 @@
+{#- Seven-part teaching card for one block of a stepwise practical (layout from the Thimphu WUI workshop).
+    Data: participant-data/teach_pNN.json, built by tools/build-teach.mjs from the practical script, the recorded
+    Console (scripts/block_looks/pNN/console.json), the look plots and the card text (participant-data/teach-text/pNN.mjs). -#}
+{%- macro console(text, label) -%}
+<details class="console" open><summary>{{ label }}</summary><pre><code>{{ text | plain | safe }}</code></pre></details>
+{%- endmacro -%}
+
+{%- macro card(b, pid, pos, total) -%}
+{%- set id = pid + "-b" + b.number -%}
+<article class="blk teach" id="{{ id }}" data-step="{{ id }}" data-pos="{{ pos }}" data-total="{{ total }}">
+<header class="blk-head">
+<span class="blk-num" aria-hidden="true">{{ b.number }}</span>
+<h4><span class="sr">Block {{ b.number }}: </span>{{ b.title }}{% if b.time %} <em class="tag">{{ b.time }}</em>{% endif %}</h4>
+<label class="done"><input type="checkbox" data-done="{{ id }}"> I ran this block</label>
+</header>
+<ol class="stages teach-stages">
+<li class="st st-1"><p class="st-h"><span class="st-n">A</span> Concept</p>{{ b.concept | safe }}</li>
+<li class="st st-2"><p class="st-h"><span class="st-n">B</span> Functions used</p>
+<dl class="fn">{% for f in b.functions %}<dt><code>{{ f[0] }}</code></dt><dd>{{ f[1] | safe }}</dd>{% endfor %}</dl></li>
+<li class="st st-3"><div class="code-head"><p class="st-h"><span class="st-n">C</span> Run the code</p>
+<button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy the code of block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
+<p class="run-how">Put the cursor in this block of <code>r_studio_run/{{ b.file }}</code> and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> (Run current section), or select the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>
+<details class="code-more"{% if b.rows <= 40 %} open{% endif %}><summary>Show the code ({{ b.rows }} lines)</summary>
+<pre class="code"><code>{{ b.code | rcode | safe }}</code></pre></details></li>
+<li class="st st-4"><p class="st-h"><span class="st-n">D</span> Console</p>
+{% if b.console %}{{ console(b.console, "Console output from the verified run") }}{% else %}<p>This block prints nothing in the Console. Its objects appear in the <b>Environment</b> pane; the look command below shows them.</p>{% endif %}
+{% if b.minutes %}<p class="time-note">On the reference laptop this block took {{ b.minutes }}.</p>{% endif %}
+{% if b.written %}{% if b.written.count %}<div class="written"><p class="result-label">Files this block writes ({{ b.written.count }})</p><ul class="written-list">{% for w in b.written.items %}<li><code>{{ w }}</code></li>{% endfor %}</ul></div>{% else %}<p class="time-note">This block writes no file: its results stay in memory for the next blocks.</p>{% endif %}{% endif %}</li>
+<li class="st st-5"><p class="st-h"><span class="st-n">E</span> Look at the result</p>
+{% if b.look %}<div class="look"><p>Paste this into the Console after the block. It only looks; it changes nothing the next blocks use.</p>
+<div class="code-head"><span></span><button class="copy-mini" type="button" data-copy-look="{{ b.look.code | escape }}" aria-label="Copy the look command of block {{ b.number }}">Copy</button><span class="copy-status" aria-live="polite"></span></div>
+<pre class="code"><code>{{ b.look.code | rcode | safe }}</code></pre>
+{% if b.look.output %}{{ console(b.look.output, "What R prints") }}{% endif %}
+{% if b.look.plots.length %}<div class="run-figs">{% for img in b.look.plots %}<figure class="blk-fig"><a href="assets/participant/{{ img }}" class="zoom"><img src="assets/participant/{{ img }}" alt="Plot drawn by the look command of Block {{ b.number }}" loading="lazy"></a><figcaption>Your plot{% if b.look.plots.length > 1 %} {{ loop.index }}{% endif %}, from the verified run</figcaption></figure>{% endfor %}</div>{% endif %}
+</div>{% endif %}
+{% if b.figures.length or b.downloads.length %}<p class="result-label">Official result in <code>outputs/</code></p>
+{% if b.figures.length %}<div class="run-figs">{% for f in b.figures %}<figure class="blk-fig"><a href="assets/participant/{{ f.img }}" class="zoom"><img src="assets/participant/{{ f.img }}" alt="{{ f.caption | truncate(180) }}" loading="lazy"></a><figcaption>{{ f.caption }} <span class="src">{{ f.source }}</span></figcaption></figure>{% endfor %}</div>{% endif %}
+{% if b.downloads.length %}<ul class="downloads">{% for d in b.downloads %}<li>{% if d.href %}<a href="{{ d.href }}" download><code>{{ d.label }}</code></a>{% else %}<code>{{ d.label }}</code>{% endif %} <span class="src">{{ d.note }}</span></li>{% endfor %}</ul>{% endif %}{% endif %}
+{% if not b.look and not b.figures.length and not b.downloads.length %}<p>The result of this block is the Console output above.</p>{% endif %}</li>
+<li class="st st-6"><p class="st-h"><span class="st-n">F</span> What it means</p><div class="meaning">{{ b.meaning | safe }}</div></li>
+<li class="st st-7"><p class="st-h"><span class="st-n">G</span> Check</p>{{ b.check | safe }}</li>
+</ol>
+<nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
+</article>
+{%- endmacro -%}

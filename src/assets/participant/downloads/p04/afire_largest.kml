@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document id="root_doc">
+<Folder><name>afire_largest</name>
+  <Placemark id="afire_largest.1">
+	<name>2019_R00015 Mewang</name>
+	<description>Smoke and active burning 2019-02-24 10:50</description>
+      <Point><coordinates>89.5655,27.4143</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.2">
+	<name>AF2023_08 Chang</name>
+	<description>Active burning (SWIR) 2023-02-23 10:50</description>
+      <Point><coordinates>89.6231,27.4384</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.3">
+	<name>2025_ID353 Shaba</name>
+	<description>Smoke and active burning 2025-04-05 10:51</description>
+      <Point><coordinates>89.4815,27.39611</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.4">
+	<name>2025_ID351 Tsento</name>
+	<description>Active burning (SWIR) 2025-02-23 10:29</description>
+      <Point><coordinates>89.30102,27.52869</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.5">
+	<name>AF2025_02 Soe</name>
+	<description>Smoke and active burning 2025-01-05 10:36</description>
+      <Point><coordinates>89.2736,27.7558</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.6">
+	<name>AF2018_08 Lamgong</name>
+	<description>Smoke and active burning 2018-02-12 10:29</description>
+      <Point><coordinates>89.36102,27.47123</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.7">
+	<name>2021_R00034 Mewang</name>
+	<description>Smoke and active burning 2021-12-21 10:30</description>
+      <Point><coordinates>89.58344,27.39185</coordinates></Point>
+  </Placemark>
+  <Placemark id="afire_largest.8">
+	<name>2025_ID359 Kawang</name>
+	<description>Active burning (SWIR) 2025-04-05 10:51</description>
+      <Point><coordinates>89.6261,27.5332</coordinates></Point>
+  </Placemark>
+</Folder>
+</Document></kml>

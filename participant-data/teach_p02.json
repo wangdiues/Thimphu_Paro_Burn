@@ -1,0 +1,585 @@
+{
+ "id": "p02",
+ "file": "practical-02-recovery.R",
+ "source": "scripts/03_post_fire_recovery.R",
+ "outputs": [
+  [
+   "outputs/02-recovery/00_data_health.md",
+   "Block 07",
+   "Data-health note: fires, follow-up and what the method can say"
+  ],
+  [
+   "outputs/02-recovery/figures/",
+   "Blocks 08–09",
+   "Figures 1 to 3 as PNG, PDF and JPG"
+  ],
+  [
+   "outputs/02-recovery/process_data/",
+   "Blocks 07–11",
+   "The per-fire summary, the data behind every figure, the numbered workbooks and results_recovery.json"
+  ],
+  [
+   "outputs/02-recovery/report.pdf",
+   "Block 11",
+   "The report, with captions and the data-health note"
+  ],
+  [
+   "data/derived/results_recovery.json",
+   "Block 11",
+   "Copy of the results for the reporting scripts"
+  ]
+ ],
+ "totalSeconds": 41,
+ "blocks": [
+  {
+   "number": "01",
+   "title": "Prepare the practical and load the helpers",
+   "file": "practical-02-recovery.R",
+   "rows": 11,
+   "code": "if (!file.exists(\"R/burn_workshop.R\")) stop(\"Open forest_fire_thimphu_paro.Rproj first, then run Block 01 again.\", call. = FALSE)\nsource(\"R/burn_workshop.R\")\nburn_run <- burn_start(2)\nsource(if (file.exists(\"R/tp_common.R\")) \"R/tp_common.R\" else \"thimphu_paro_burn_severity/R/tp_common.R\", local = TRUE)\nsource(tp(\"R/recovery.R\"), local = TRUE)\nsource(tp(\"R/sci_figure.R\"), local = TRUE)\nsuppressPackageStartupMessages({ library(exactextractr); library(lme4); library(emmeans); library(patchwork) })\nif (!requireNamespace(\"pbkrtest\", quietly = TRUE)) {\n  stop(\"Install pbkrtest with r_studio_run/00_install_packages.R for Kenward–Roger confidence intervals.\", call. = FALSE)\n}\nset.seed(20261124)",
+   "copyText": "# Block 01: Prepare the practical and load the helpers ----\n# What this does: checks the packages and the project folder, then runs the first lines of the stage script: it loads the shared and recovery helpers, the model packages, and fixes the random seed.\n# Code: R/burn_workshop.R, then scripts/03_post_fire_recovery.R, first lines\n# What you should see: \"Ready. Official results: outputs/02-recovery\".\n# How to read it: R/recovery.R holds the extraction functions used in Blocks 02 and 03.\nif (!file.exists(\"R/burn_workshop.R\")) stop(\"Open forest_fire_thimphu_paro.Rproj first, then run Block 01 again.\", call. = FALSE)\nsource(\"R/burn_workshop.R\")\nburn_run <- burn_start(2)\nsource(if (file.exists(\"R/tp_common.R\")) \"R/tp_common.R\" else \"thimphu_paro_burn_severity/R/tp_common.R\", local = TRUE)\nsource(tp(\"R/recovery.R\"), local = TRUE)\nsource(tp(\"R/sci_figure.R\"), local = TRUE)\nsuppressPackageStartupMessages({ library(exactextractr); library(lme4); library(emmeans); library(patchwork) })\nif (!requireNamespace(\"pbkrtest\", quietly = TRUE)) {\n  stop(\"Install pbkrtest with r_studio_run/00_install_packages.R for Kenward–Roger confidence intervals.\", call. = FALSE)\n}\nset.seed(20261124)\n",
+   "console": "Ready. Project folder: D:/bw/run\nReady. Official results: outputs/02-recovery",
+   "minutes": null,
+   "concept": "<p>This practical follows the burned patches of Practical 01 through the years after the fire. It needs the model packages (<b>lme4</b> for mixed models, <b>emmeans</b> for the yearly means, <b>pbkrtest</b> for their confidence intervals) and the recovery helpers. This block checks them and the project folder, then runs the first lines of the official recovery script.</p>",
+   "functions": [
+    [
+     "source()",
+     "Runs another R file. Here it loads <code>R/burn_workshop.R</code>, the shared helpers and <code>R/recovery.R</code>, which holds the extraction functions."
+    ],
+    [
+     "burn_start()",
+     "Checks the packages, the project folder and that Practical 01 has written its GeoPackage. Prints <code>Ready.</code> when all is well."
+    ],
+    [
+     "library()",
+     "Loads a package so its functions can be used: <b>exactextractr</b>, <b>lme4</b>, <b>emmeans</b> and <b>patchwork</b>."
+    ],
+    [
+     "set.seed()",
+     "Fixes R's random-number generator so that every laptop gets the same result."
+    ]
+   ],
+   "meaning": "<p>Nothing is calculated yet. The look command shows the years of annual NBR the practical will use, 2012 to 2025, and the eight <code>recovery_</code> helper functions now in memory.</p>",
+   "check": "<p>The Console ends with <code>Ready. Official results: outputs/02-recovery</code> and shows no error. If it says the Practical 01 GeoPackage is missing, run Practical 01 first.</p>",
+   "look": {
+    "code": "# Look: the years of annual NBR and the recovery helpers now loaded\nRECOVERY_YEARS\nls(pattern = \"^recovery_\")",
+    "output": " [1] 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025\n[1] \"recovery_exclusion\" \"recovery_extract\"   \"recovery_geometry\" \n[4] \"recovery_inputs\"    \"recovery_read_nbr\"  \"recovery_relative\" \n[7] \"recovery_ring\"      \"recovery_year_zero\"",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "02",
+   "title": "Read the patches, points and annual NBR",
+   "file": "practical-02-recovery.R",
+   "rows": 12,
+   "code": "RC <- CFG$recovery\nSLUG <- \"02-recovery\"\nTITLE <- \"Post-fire spectral trajectories of mapped burned patches, Paro and Thimphu\"\nMIN_N <- RC$min_patches_per_point\nBAL_MIN_POST <- 3\nFLAT <- 0.02\ninputs <- recovery_inputs(TP)\ngeometry <- recovery_geometry(inputs$gpkg)\npat <- geometry$patches\nip <- geometry$points\nnbr <- recovery_read_nbr(inputs$annual)\nexcl <- recovery_exclusion(pat)",
+   "copyText": "# Block 02: Read the patches, points and annual NBR ----\n# What this does: reads the settings, the burned patches and incident points mapped in Practical 01 and the annual Landsat NBR composites, and builds the zone to exclude from the reference rings.\n# Code: scripts/03_post_fire_recovery.R, section \"CONFIGURATION\"\n# What you should see: nothing printed; pat, ip and nbr appear in the Environment pane.\n# How to read it: Each fire is compared with a 2-5 km ring around it, outside every mapped patch.\n# CONFIGURATION\nRC <- CFG$recovery\nSLUG <- \"02-recovery\"\nTITLE <- \"Post-fire spectral trajectories of mapped burned patches, Paro and Thimphu\"\nMIN_N <- RC$min_patches_per_point\nBAL_MIN_POST <- 3\nFLAT <- 0.02\ninputs <- recovery_inputs(TP)\ngeometry <- recovery_geometry(inputs$gpkg)\npat <- geometry$patches\nip <- geometry$points\nnbr <- recovery_read_nbr(inputs$annual)\nexcl <- recovery_exclusion(pat)\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Each burned patch is compared with a <b>reference ring</b>: the land 2 to 5 km around the reported fire point, minus every mapped patch (with a 100 m margin). Weather, haze and the season change the patch and the ring alike, so the <i>difference</i> patch minus ring shows what the fire changed. The NBR comes from <b>annual Landsat composites</b>: one cloud-free median value per pixel and year.</p>",
+   "functions": [
+    [
+     "recovery_inputs()",
+     "Lists the input files: the Practical 01 GeoPackage and one annual NBR raster per year, and stops if one is missing."
+    ],
+    [
+     "recovery_geometry()",
+     "Reads the selected burned patches and the incident points of the mapped fires from the GeoPackage."
+    ],
+    [
+     "recovery_read_nbr()",
+     "Opens the annual NBR rasters as one multi-layer raster, one layer per year."
+    ],
+    [
+     "recovery_exclusion()",
+     "Joins all patches, each widened by 100 m, into the zone that the reference rings must avoid."
+    ]
+   ],
+   "meaning": "<p>Practical 01 mapped <b>21</b> fires with <b>23</b> burned patches; each fire has one incident point. The NBR raster has <b>14</b> layers, one per year from 2012 to 2025. In the map, the red outlines are the patches whose NBR will be followed.</p>",
+   "check": "<p>No error. The look command prints <code>fires 21</code> and <code>nbr_years 14</code>, and the map shows the red patches inside the study area.</p>",
+   "look": {
+    "code": "# Look: the mapped patches and one year of annual NBR\nc(fires = length(unique(pat$event_id)), patches = nrow(pat), points = nrow(ip), nbr_years = nlyr(nbr))\nplot(nbr[[\"2019\"]], range = c(-0.2, 0.8), main = \"Annual Landsat NBR, 2019 (red: mapped burned patches)\")\nplot(st_geometry(pat), add = TRUE, border = \"red\")",
+    "output": "    fires   patches    points nbr_years \n       21        23        21        14",
+    "plots": [
+     "teach_p02_b02_1.png"
+    ]
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "03",
+   "title": "Extract the patch-minus-ring NBR of every fire",
+   "file": "practical-02-recovery.R",
+   "rows": 27,
+   "code": "rows <- list()\nfor (e in unique(pat$event_id)) {\n  pe <- pat[pat$event_id == e, ]\n  pt <- ip[ip$event_id == e, ]\n  fd <- as.Date(pe$fire_date[1])\n  t0 <- recovery_year_zero(fd)\n  ring <- recovery_ring(pt, excl)\n  annual <- recovery_extract(nbr, st_union(pe), ring, e)\n  d <- recovery_relative(annual, t0)\n  if (is.null(d)) next\n  cls <- c(\"Low\", \"Moderate\", \"High\")[which.max(c(sum(pe$low_ha), sum(pe$moderate_ha), sum(pe$high_ha)))]\n  d$class <- cls\n  d$area_ha <- sum(pe$area_ha)\n  d$fire_date <- as.character(fd)\n  d$post_years <- max(RECOVERY_YEARS) - t0\n  rows[[e]] <- d\n}\nD <- do.call(rbind, rows)\nD <- D[is.finite(D$rel) & D$t >= -RC$years_before & D$t <= RC$years_after, ]\nif (length(unique(D$event_id)) < max(2, MIN_N)) {\n  stop(sprintf(\"Only %d mapped incident(s) with usable trajectories. Need at least %d. Run full Practical 01 (without TP_MAX_PAIRS) and check the annual Landsat inputs.\",\n    length(unique(D$event_id)), max(2, MIN_N)), call. = FALSE)\n}\nFU <- aggregate(event_id ~ t, D, function(x) length(unique(x))); names(FU)[2] <- \"incidents\"\nTS <- FU$t[FU$incidents >= MIN_N & FU$t != -1]\nif (!length(TS)) stop(\"No comparison year meets the configured minimum number of fires.\", call. = FALSE)\nDm <- D[D$t %in% c(-1, TS), ]; Dm$tf <- relevel(factor(Dm$t), ref = \"-1\")",
+   "copyText": "# Block 03: Extract the patch-minus-ring NBR of every fire ----\n# What this does: extracts, for every mapped fire and year, the patch NBR and the ring NBR and their change from the pre-fire year, then counts the fires observed in each year since the fire.\n# Code: scripts/03_post_fire_recovery.R, from the line rows <- list()\n# What you should see: nothing printed; D (one row per fire and year) and FU (fires per year) appear in the Environment pane.\n# How to read it: Only years with enough fires enter the models (TS).\nrows <- list()\nfor (e in unique(pat$event_id)) {\n  pe <- pat[pat$event_id == e, ]\n  pt <- ip[ip$event_id == e, ]\n  fd <- as.Date(pe$fire_date[1])\n  t0 <- recovery_year_zero(fd)\n  ring <- recovery_ring(pt, excl)\n  annual <- recovery_extract(nbr, st_union(pe), ring, e)\n  d <- recovery_relative(annual, t0)\n  if (is.null(d)) next\n  cls <- c(\"Low\", \"Moderate\", \"High\")[which.max(c(sum(pe$low_ha), sum(pe$moderate_ha), sum(pe$high_ha)))]\n  d$class <- cls\n  d$area_ha <- sum(pe$area_ha)\n  d$fire_date <- as.character(fd)\n  d$post_years <- max(RECOVERY_YEARS) - t0\n  rows[[e]] <- d\n}\nD <- do.call(rbind, rows)\nD <- D[is.finite(D$rel) & D$t >= -RC$years_before & D$t <= RC$years_after, ]\nif (length(unique(D$event_id)) < max(2, MIN_N)) {\n  stop(sprintf(\"Only %d mapped incident(s) with usable trajectories. Need at least %d. Run full Practical 01 (without TP_MAX_PAIRS) and check the annual Landsat inputs.\",\n    length(unique(D$event_id)), max(2, MIN_N)), call. = FALSE)\n}\nFU <- aggregate(event_id ~ t, D, function(x) length(unique(x))); names(FU)[2] <- \"incidents\"\nTS <- FU$t[FU$incidents >= MIN_N & FU$t != -1]\nif (!length(TS)) stop(\"No comparison year meets the configured minimum number of fires.\", call. = FALSE)\nDm <- D[D$t %in% c(-1, TS), ]; Dm$tf <- relevel(factor(Dm$t), ref = \"-1\")\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>For every fire and every year, the script averages the NBR inside the patch and takes the median NBR of the ring. Their difference is compared with the same difference in the <b>year before the fire</b> (year −1). The result, <i>relative NBR</i>, is 0 before the fire; a negative value means the patch is still darker than its surroundings than it was before the fire. Year 0 is the first annual composite after the fire: fires after June count to the next year.</p>",
+   "functions": [
+    [
+     "recovery_year_zero()",
+     "Finds year 0 from the fire date: the same year, or the next year for fires after June."
+    ],
+    [
+     "recovery_ring()",
+     "Builds the 2–5 km ring around the incident point and removes the excluded zone."
+    ],
+    [
+     "recovery_extract()",
+     "Extracts the mean patch NBR and the median ring NBR of every year with <b>exactextractr</b>."
+    ],
+    [
+     "recovery_relative()",
+     "Subtracts the ring from the patch and then the pre-fire difference, giving relative NBR."
+    ],
+    [
+     "aggregate()",
+     "Counts the fires observed in each year since the fire (<code>FU</code>)."
+    ]
+   ],
+   "meaning": "<p>All 21 fires have a pre-fire year, but the follow-up shrinks: <b>20</b> fires in year 0, 10 in year 2, 6 in year 4 and only 1 in year 6, because recent fires have had less time. Only years with enough fires enter the models: <code>TS</code> holds -2, 0, 1, 2, 3, 4. In the plot, nearly every fire drops below 0 in year 0, and the spread stays wide afterwards.</p>",
+   "check": "<p>No error. The look command prints <code>FU</code> with 9 rows and <code>TS</code> = -2 0 1 2 3 4.</p>",
+   "look": {
+    "code": "# Look: fires observed in each year since fire, and every fire's trajectory\nFU\nTS\nhead(D[, c(\"event_id\", \"year\", \"t\", \"patch_nbr\", \"ring_nbr\", \"rel\", \"class\")])\nplot(D$t, D$rel, pch = 16, col = \"grey50\", xlab = \"Years since fire\", ylab = \"Change in patch-minus-ring NBR\")\nabline(h = 0, lty = 2)",
+    "output": "   t incidents\n1 -2        21\n2 -1        21\n3  0        20\n4  1        14\n5  2        10\n6  3         8\n7  4         6\n8  5         2\n9  6         1\n[1] -2  0  1  2  3  4\n                              event_id year  t patch_nbr  ring_nbr          rel\nDOFPS_2019_R00015.6  DOFPS_2019_R00015 2017 -2 0.4171632 0.4563763  0.002082832\nDOFPS_2019_R00015.7  DOFPS_2019_R00015 2018 -1 0.3883855 0.4296814  0.000000000\nDOFPS_2019_R00015.8  DOFPS_2019_R00015 2019  0 0.1800913 0.4378757 -0.216488469\nDOFPS_2019_R00015.9  DOFPS_2019_R00015 2020  1 0.1574580 0.4324315 -0.233677552\nDOFPS_2019_R00015.10 DOFPS_2019_R00015 2021  2 0.1734013 0.4615965 -0.246899286\nDOFPS_2019_R00015.11 DOFPS_2019_R00015 2022  3 0.1890555 0.4701066 -0.239755206\n                     class\nDOFPS_2019_R00015.6   High\nDOFPS_2019_R00015.7   High\nDOFPS_2019_R00015.8   High\nDOFPS_2019_R00015.9   High\nDOFPS_2019_R00015.10  High\nDOFPS_2019_R00015.11  High",
+    "plots": [
+     "teach_p02_b03_1.png"
+    ]
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "04",
+   "title": "Model the average trajectory",
+   "file": "practical-02-recovery.R",
+   "rows": 10,
+   "code": "m1 <- lmer(rel ~ tf + (1 | event_id), data = Dm, REML = TRUE)\nyear_means <- emmeans(m1, ~ tf, lmer.df = \"kenward-roger\")\nem1 <- as.data.frame(summary(year_means, infer = c(TRUE, FALSE)))\nct1 <- as.data.frame(summary(contrast(year_means, \"trt.vs.ctrl\", ref = 1), adjust = \"holm\", infer = c(TRUE, TRUE)))\nem1$t <- as.integer(as.character(em1$tf)); ct1$t <- as.integer(levels(Dm$tf)[-1])   # trt.vs.ctrl rows follow the non-reference levels\n# balanced subset: incidents with at least BAL_MIN_POST post-fire years, years 0..BAL_MIN_POST-1\nbal_ids <- unique(D$event_id[D$post_years >= BAL_MIN_POST])\nDb <- D[D$event_id %in% bal_ids & D$t %in% c(-1, 0:(BAL_MIN_POST - 1)), ]; Db$tf <- relevel(factor(Db$t), ref = \"-1\")\nmb <- if (length(bal_ids) >= MIN_N) lmer(rel ~ tf + (1 | event_id), data = Db) else NULL\nemb <- if (!is.null(mb)) { x <- as.data.frame(summary(emmeans(mb, ~ tf, lmer.df = \"kenward-roger\"), infer = c(TRUE, FALSE))); x$t <- as.integer(as.character(x$tf)); x } else NULL",
+   "copyText": "# Block 04: Model the average trajectory ----\n# What this does: fits a linear mixed model of relative NBR by year since fire, with fire as random effect, estimates the mean of each year and tests each year against the pre-fire year (Holm); repeats it on a balanced subset.\n# Code: scripts/03_post_fire_recovery.R, section \"model 1\"\n# What you should see: nothing printed; em1 (year means) and ct1 (tests) appear in the Environment pane.\n# How to read it: The random effect lets fires with different follow-up lengths enter the same model.\n# ---- model 1: trajectory --------------------------------------------------------------------------------------------------------\nm1 <- lmer(rel ~ tf + (1 | event_id), data = Dm, REML = TRUE)\nyear_means <- emmeans(m1, ~ tf, lmer.df = \"kenward-roger\")\nem1 <- as.data.frame(summary(year_means, infer = c(TRUE, FALSE)))\nct1 <- as.data.frame(summary(contrast(year_means, \"trt.vs.ctrl\", ref = 1), adjust = \"holm\", infer = c(TRUE, TRUE)))\nem1$t <- as.integer(as.character(em1$tf)); ct1$t <- as.integer(levels(Dm$tf)[-1])   # trt.vs.ctrl rows follow the non-reference levels\n# balanced subset: incidents with at least BAL_MIN_POST post-fire years, years 0..BAL_MIN_POST-1\nbal_ids <- unique(D$event_id[D$post_years >= BAL_MIN_POST])\nDb <- D[D$event_id %in% bal_ids & D$t %in% c(-1, 0:(BAL_MIN_POST - 1)), ]; Db$tf <- relevel(factor(Db$t), ref = \"-1\")\nmb <- if (length(bal_ids) >= MIN_N) lmer(rel ~ tf + (1 | event_id), data = Db) else NULL\nemb <- if (!is.null(mb)) { x <- as.data.frame(summary(emmeans(mb, ~ tf, lmer.df = \"kenward-roger\"), infer = c(TRUE, FALSE))); x$t <- as.integer(as.character(x$tf)); x } else NULL\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>A plain average of each year would be misleading: different fires contribute to different years, so year 4 would be the average of a few old fires only. A <b>linear mixed model</b> gives each fire its own baseline (a <i>random intercept</i>) and estimates one mean per year from all fires together. Each year is then tested against the pre-fire year, with the <b>Holm</b> correction because several years are tested. A second model uses only the fires followed for at least three years (the <i>balanced subset</i>), as a check.</p>",
+   "functions": [
+    [
+     "lmer()",
+     "Fits the linear mixed model <code>rel ~ year + (1 | fire)</code> (package <b>lme4</b>)."
+    ],
+    [
+     "emmeans()",
+     "Estimates the mean relative NBR of each year with its 95% confidence interval."
+    ],
+    [
+     "contrast()",
+     "Compares every year with the pre-fire year; <code>adjust = \"holm\"</code> corrects the p-values."
+    ]
+   ],
+   "meaning": "<p>In year 0 the patches fall by <b>0.145</b> in relative NBR (Holm p = 8.4e-10). The fall shrinks slowly: 0.12 in year 1, 0.112 in year 2 and <b>0.085</b> in year 4 (p = 0.011, 6 fires). The spectral signal of these fires therefore lasts several years. The balanced subset has <b>8</b> fires; its means appear as open circles in Figure 1 (Block 07).</p>",
+   "check": "<p>The look command prints the year means with the year-0 mean about −0.145, and <code>length(bal_ids)</code> = 8. In the plot the line drops at year 0 and rises slowly, with every interval after the fire below 0.</p>",
+   "look": {
+    "code": "# Look: the estimated mean of each year and the tests against the pre-fire year\nlook_em <- em1[order(em1$t), ]\nround(look_em[, c(\"t\", \"emmean\", \"lower.CL\", \"upper.CL\")], 3)\ndata.frame(t = ct1$t, estimate = round(ct1$estimate, 3), p.value = signif(ct1$p.value, 2))\nlength(bal_ids)\nplot(look_em$t, look_em$emmean, type = \"b\", pch = 16, ylim = range(look_em$lower.CL, look_em$upper.CL),\n  xlab = \"Years since fire\", ylab = \"Mean change in patch-minus-ring NBR (95% CI)\")\nsegments(look_em$t, look_em$lower.CL, look_em$t, look_em$upper.CL)\nabline(h = 0, lty = 2)",
+    "output": "   t emmean lower.CL upper.CL\n2 -2  0.018   -0.016    0.051\n1 -1  0.000   -0.033    0.033\n3  0 -0.145   -0.179   -0.111\n4  1 -0.120   -0.160   -0.081\n5  2 -0.112   -0.157   -0.066\n6  3 -0.102   -0.152   -0.052\n7  4 -0.085   -0.142   -0.029\n   t estimate p.value\n1 -2    0.018 3.6e-01\n2  0   -0.145 8.4e-10\n3  1   -0.120 2.5e-06\n4  2   -0.112 8.8e-05\n5  3   -0.102 8.7e-04\n6  4   -0.085 1.1e-02\n[1] 8",
+    "plots": [
+     "teach_p02_b04_1.png"
+    ]
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "05",
+   "title": "Compare moderate and high spectral change",
+   "file": "practical-02-recovery.R",
+   "rows": 5,
+   "code": "Dg <- Dm[Dm$class %in% c(\"Moderate\", \"High\") & Dm$t %in% c(-1, TS[TS <= 3]), ]; Dg$class <- factor(Dg$class, c(\"Moderate\", \"High\"))\nng <- tapply(Dg$event_id, Dg$class, function(x) length(unique(x)))\nm2 <- if (all(!is.na(ng) & ng >= 3)) lmer(rel ~ tf * class + (1 | event_id), data = droplevels(Dg)) else NULL\nem2 <- if (!is.null(m2)) { x <- as.data.frame(summary(emmeans(m2, ~ class | tf, lmer.df = \"kenward-roger\"), infer = c(TRUE, FALSE))); x$t <- as.integer(as.character(x$tf)); x } else NULL\nct2 <- if (!is.null(m2)) as.data.frame(summary(contrast(emmeans(m2, ~ class | tf, lmer.df = \"kenward-roger\"), \"revpairwise\"), adjust = \"holm\", by = NULL, infer = c(TRUE, TRUE))) else NULL",
+   "copyText": "# Block 05: Compare moderate and high spectral change ----\n# What this does: fits the same model with a year x class interaction for fires dominated by moderate or high spectral change.\n# Code: scripts/03_post_fire_recovery.R, section \"model 2\"\n# What you should see: nothing printed; em2 and ct2 appear in the Environment pane.\n# How to read it: The class model runs only when each class has at least three fires.\n# ---- model 2: by dominant spectral-change class (moderate vs high) -------------------------------------------------------------------\nDg <- Dm[Dm$class %in% c(\"Moderate\", \"High\") & Dm$t %in% c(-1, TS[TS <= 3]), ]; Dg$class <- factor(Dg$class, c(\"Moderate\", \"High\"))\nng <- tapply(Dg$event_id, Dg$class, function(x) length(unique(x)))\nm2 <- if (all(!is.na(ng) & ng >= 3)) lmer(rel ~ tf * class + (1 | event_id), data = droplevels(Dg)) else NULL\nem2 <- if (!is.null(m2)) { x <- as.data.frame(summary(emmeans(m2, ~ class | tf, lmer.df = \"kenward-roger\"), infer = c(TRUE, FALSE))); x$t <- as.integer(as.character(x$tf)); x } else NULL\nct2 <- if (!is.null(m2)) as.data.frame(summary(contrast(emmeans(m2, ~ class | tf, lmer.df = \"kenward-roger\"), \"revpairwise\"), adjust = \"holm\", by = NULL, infer = c(TRUE, TRUE))) else NULL\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Each fire is labelled by its <b>dominant spectral-change class</b>, the class covering most of its area. If the class means something, fires of high spectral change should drop further and stay darker than fires of moderate change. The same model gets a <i>year × class</i> interaction; it runs only if each class has at least three fires, and only up to year 3, where enough fires of both classes remain.</p>",
+   "functions": [
+    [
+     "tapply()",
+     "Counts the fires in each class (<code>ng</code>)."
+    ],
+    [
+     "lmer()",
+     "Fits the model with a year × class interaction and a random intercept per fire."
+    ],
+    [
+     "emmeans()",
+     "Estimates the mean of each class in each year."
+    ],
+    [
+     "contrast()",
+     "Computes high minus moderate in each year, with Holm-adjusted p-values."
+    ]
+   ],
+   "meaning": "<p>16 fires are mostly moderate and only <b>5</b> mostly high. In year 0 the high-change fires fall <b>0.114</b> further than the moderate ones (Holm p = 0.0098). RBR and the annual NBR come from the same kind of measurement, so this shows that the spectral signal is consistent over time; it does not confirm ecological severity independently, which needs field plots (Practical 03).</p>",
+   "check": "<p>No error. The look command prints <code>Moderate 16</code> and <code>High 5</code>, then the high-minus-moderate difference for each year.</p>",
+   "look": {
+    "code": "# Look: fires per class and the high-minus-moderate difference in each year\nng\ndata.frame(class = em2$class, t = em2$t, emmean = round(em2$emmean, 3), lower.CL = round(em2$lower.CL, 3), upper.CL = round(em2$upper.CL, 3))\ndata.frame(year = ct2$tf, high_minus_moderate = round(ct2$estimate, 3), p.value = signif(ct2$p.value, 2))",
+    "output": "Moderate     High \n      16        5 \n      class  t emmean lower.CL upper.CL\n1  Moderate -1  0.000   -0.034    0.034\n2      High -1  0.000   -0.061    0.061\n3  Moderate -2  0.018   -0.016    0.053\n4      High -2  0.015   -0.046    0.076\n5  Moderate  0 -0.117   -0.152   -0.081\n6      High  0 -0.231   -0.292   -0.170\n7  Moderate  1 -0.085   -0.126   -0.045\n8      High  1 -0.244   -0.320   -0.168\n9  Moderate  2 -0.096   -0.142   -0.049\n10     High  2 -0.169   -0.261   -0.077\n11 Moderate  3 -0.090   -0.143   -0.038\n12     High  3 -0.141   -0.233   -0.050\n  year high_minus_moderate p.value\n1   -1               0.000  1.0000\n2   -2              -0.003  1.0000\n3    0              -0.114  0.0098\n4    1              -0.159  0.0028\n5    2              -0.073  0.6400\n6    3              -0.051  1.0000",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "06",
+   "title": "Check the reference rings and follow-up",
+   "file": "practical-02-recovery.R",
+   "rows": 7,
+   "code": "RS <- do.call(rbind, lapply(split(D[D$t %in% c(-1, TS), ], D$t[D$t %in% c(-1, TS)]), function(d) { m <- mean(d$ring_rel, na.rm = TRUE); s <- sd(d$ring_rel, na.rm = TRUE) / sqrt(sum(is.finite(d$ring_rel)))\n  data.frame(t = d$t[1], ring_change = m, low = m - 1.96 * s, high = m + 1.96 * s, n = nrow(d)) }))\nINC <- do.call(rbind, lapply(split(D, D$event_id), function(d) { p <- d[d$t >= 0, ]; r0 <- p$rel[p$t == 0]; rl <- tail(p$rel, 1)\n  data.frame(event_id = d$event_id[1], fire_date = d$fire_date[1], dominant_class = d$class[1], area_ha = d$area_ha[1], post_years_observed = nrow(p),\n             change_year0 = if (length(r0)) r0 else NA, latest_year = if (nrow(p)) max(p$year) else NA, change_latest = if (nrow(p)) rl else NA,\n             initial_change_type = if (!length(r0)) \"no year-0 value\" else if (r0 < -FLAT) \"decline\" else if (r0 > FLAT) \"increase\" else \"flat (|change| <= 0.02)\",\n             within_0.02_of_prefire_at_latest = if (nrow(p)) abs(rl) <= FLAT else NA) }))",
+   "copyText": "# Block 06: Check the reference rings and follow-up ----\n# What this does: checks that the reference rings stay stable and summarises each fire: first-year change and latest change.\n# Code: scripts/03_post_fire_recovery.R, section \"checks\"\n# What you should see: nothing printed; RS and INC appear in the Environment pane.\n# How to read it: A stable ring shows that the patch change is not a regional change.\n# ---- checks -------------------------------------------------------------------------------------------------------------------------\nRS <- do.call(rbind, lapply(split(D[D$t %in% c(-1, TS), ], D$t[D$t %in% c(-1, TS)]), function(d) { m <- mean(d$ring_rel, na.rm = TRUE); s <- sd(d$ring_rel, na.rm = TRUE) / sqrt(sum(is.finite(d$ring_rel)))\n  data.frame(t = d$t[1], ring_change = m, low = m - 1.96 * s, high = m + 1.96 * s, n = nrow(d)) }))\nINC <- do.call(rbind, lapply(split(D, D$event_id), function(d) { p <- d[d$t >= 0, ]; r0 <- p$rel[p$t == 0]; rl <- tail(p$rel, 1)\n  data.frame(event_id = d$event_id[1], fire_date = d$fire_date[1], dominant_class = d$class[1], area_ha = d$area_ha[1], post_years_observed = nrow(p),\n             change_year0 = if (length(r0)) r0 else NA, latest_year = if (nrow(p)) max(p$year) else NA, change_latest = if (nrow(p)) rl else NA,\n             initial_change_type = if (!length(r0)) \"no year-0 value\" else if (r0 < -FLAT) \"decline\" else if (r0 > FLAT) \"increase\" else \"flat (|change| <= 0.02)\",\n             within_0.02_of_prefire_at_latest = if (nrow(p)) abs(rl) <= FLAT else NA) }))\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The method assumes the reference rings stay stable: if the rings themselves changed a lot, the patch-minus-ring difference would mix fire and regional change. This block measures the ring's own change in each year. It also summarises each fire: its year-0 change, its latest change and whether it first declined at all.</p>",
+   "functions": [
+    [
+     "split()",
+     "Splits the table by year (for the rings) or by fire (for the fire summaries)."
+    ],
+    [
+     "sd()",
+     "The standard deviation, used for the 95% interval of the ring change."
+    ],
+    [
+     "do.call()",
+     "Binds the yearly or per-fire results back into one table (<code>RS</code>, <code>INC</code>)."
+    ]
+   ],
+   "meaning": "<p>The rings change by at most <b>0.007</b> in any year, small against the 0.145 drop of the patches, so the reference is stable. <b>19</b> fires declined in year 0; 2 did not (flat, or no year-0 value). At their latest year, <b>3</b> fires are back within 0.02 of their pre-fire level.</p>",
+   "check": "<p>No error. In the look output every <code>ring_change</code> is close to 0, and the table of <code>initial_change_type</code> is dominated by <code>decline</code>.</p>",
+   "look": {
+    "code": "# Look: the reference rings and the summary of each fire\nround(RS, 3)\ntable(INC$initial_change_type)\nsummary(INC$change_latest)",
+    "output": "    t ring_change    low  high  n\n-2 -2       0.006 -0.004 0.016 21\n-1 -1       0.000  0.000 0.000 21\n0   0      -0.006 -0.021 0.008 20\n1   1      -0.003 -0.021 0.014 14\n2   2      -0.004 -0.026 0.017 10\n3   3      -0.007 -0.025 0.011  8\n4   4       0.001 -0.017 0.018  6\n\n                decline flat (|change| <= 0.02)         no year-0 value \n                     19                       1                       1 \n    Min.  1st Qu.   Median     Mean  3rd Qu.     Max.     NA's \n-0.37025 -0.18072 -0.12556 -0.11566 -0.02069  0.14610        1",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "07",
+   "title": "Write the data-health note",
+   "file": "practical-02-recovery.R",
+   "rows": 10,
+   "code": "run <- sci_run(SLUG, TITLE, inputs = c(inputs$gpkg, inputs$annual))\nsummary_file <- file.path(run$dir, \"process_data\", \"incident_spectral_trajectory_summary.csv\")\nwrite.csv(INC, summary_file, row.names = FALSE)\ndata_health(run, D[, c(\"t\", \"patch_nbr\", \"ring_nbr\", \"rel\", \"ring_rel\", \"class\")], \"Incident-year spectral trajectories\")\ndata_health(run, INC[, c(\"dominant_class\", \"area_ha\", \"post_years_observed\", \"change_year0\", \"change_latest\", \"initial_change_type\")], \"Incident summaries\")\nwrite_health(run, notes = c(\n  sprintf(\"%d mapped incidents with a pre-fire annual composite; follow-up ranges from %d to %d post-fire years (incidents per year in process data).\", length(unique(D$event_id)), min(INC$post_years_observed), max(INC$post_years_observed)),\n  \"Annual Landsat composites are full-year medians that mix seasons; the trajectories describe spectral change only and say nothing directly about canopy mortality, regeneration or structure.\",\n  \"Repeated observations per incident are handled with an incident random intercept; tests against the pre-fire year are Holm-adjusted.\",\n  \"The v1.0 'recovery percentage' is not reported: it is unstable when the year-0 change is near zero and values above 100% do not mean restoration beyond the pre-fire state.\"))",
+   "copyText": "# Block 07: Write the data-health note ----\n# What this does: starts the output folder and writes the data-health note, before any figure is drawn.\n# Code: scripts/03_post_fire_recovery.R, section \"DATA HEALTH\"\n# What you should see: Outputs: ./outputs/02-recovery; 00_data_health.md and the per-fire summary CSV appear.\n# How to read it: The data-health note records how many fires were followed and what the method can say.\n# DATA HEALTH\nrun <- sci_run(SLUG, TITLE, inputs = c(inputs$gpkg, inputs$annual))\nsummary_file <- file.path(run$dir, \"process_data\", \"incident_spectral_trajectory_summary.csv\")\nwrite.csv(INC, summary_file, row.names = FALSE)\ndata_health(run, D[, c(\"t\", \"patch_nbr\", \"ring_nbr\", \"rel\", \"ring_rel\", \"class\")], \"Incident-year spectral trajectories\")\ndata_health(run, INC[, c(\"dominant_class\", \"area_ha\", \"post_years_observed\", \"change_year0\", \"change_latest\", \"initial_change_type\")], \"Incident summaries\")\nwrite_health(run, notes = c(\n  sprintf(\"%d mapped incidents with a pre-fire annual composite; follow-up ranges from %d to %d post-fire years (incidents per year in process data).\", length(unique(D$event_id)), min(INC$post_years_observed), max(INC$post_years_observed)),\n  \"Annual Landsat composites are full-year medians that mix seasons; the trajectories describe spectral change only and say nothing directly about canopy mortality, regeneration or structure.\",\n  \"Repeated observations per incident are handled with an incident random intercept; tests against the pre-fire year are Holm-adjusted.\",\n  \"The v1.0 'recovery percentage' is not reported: it is unstable when the year-0 change is near zero and values above 100% do not mean restoration beyond the pre-fire state.\"))\n",
+   "console": "Outputs: ./outputs/02-recovery",
+   "minutes": null,
+   "concept": "<p>From here on every block saves results. Before any figure is drawn, the script starts the output folder and writes a <b>data-health note</b>: how many fires, how long they were followed, and what the method can and cannot say. It also saves the per-fire summary as CSV.</p>",
+   "functions": [
+    [
+     "sci_run()",
+     "Starts the output folder <code>outputs/02-recovery</code>."
+    ],
+    [
+     "write.csv()",
+     "Saves the per-fire summary as <code>incident_spectral_trajectory_summary.csv</code>."
+    ],
+    [
+     "data_health()",
+     "Summarises the input tables in the data-health note."
+    ],
+    [
+     "write_health()",
+     "Writes <code>00_data_health.md</code> with the analyst notes."
+    ]
+   ],
+   "meaning": "<p>The note records the 21 mapped fires with a pre-fire composite and states plainly that annual NBR describes <b>spectral</b> change only: it says nothing directly about canopy mortality or regeneration.</p>",
+   "check": "<p>The Console prints <code>Outputs: ./outputs/02-recovery</code>; the look command prints the first lines of the note.</p>",
+   "look": {
+    "code": "# Look: the first lines of the data-health note\nreadLines(file.path(run$dir, \"00_data_health.md\"), n = 12)",
+    "output": " [1] \"# Data health report: Post-fire spectral trajectories of mapped burned patches, Paro and Thimphu\"                                                                                              \n [2] \"\"                                                                                                                                                                                              \n [3] \"Generated 2026-12-05 11:53. Produced before any figure was drawn.\"                                                                                                                             \n [4] \"\"                                                                                                                                                                                              \n [5] \"## Analyst notes\"                                                                                                                                                                              \n [6] \"\"                                                                                                                                                                                              \n [7] \"- 21 mapped incidents with a pre-fire annual composite; follow-up ranges from 0 to 7 post-fire years (incidents per year in process data).\"                                                    \n [8] \"- Annual Landsat composites are full-year medians that mix seasons; the trajectories describe spectral change only and say nothing directly about canopy mortality, regeneration or structure.\"\n [9] \"- Repeated observations per incident are handled with an incident random intercept; tests against the pre-fire year are Holm-adjusted.\"                                                        \n[10] \"- The v1.0 'recovery percentage' is not reported: it is unstable when the year-0 change is near zero and values above 100% do not mean restoration beyond the pre-fire state.\"                 \n[11] \"\"                                                                                                                                                                                              \n[12] \"## Dataset: Incident-year spectral trajectories\"",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [
+    {
+     "label": "outputs/02-recovery/00_data_health.md",
+     "href": "assets/participant/downloads/p02/00_data_health.md",
+     "note": "data-health note (6 KB)"
+    }
+   ],
+   "written": {
+    "count": 2,
+    "items": [
+     "outputs/02-recovery/00_data_health.md",
+     "outputs/02-recovery/process_data/incident_spectral_trajectory_summary.csv"
+    ]
+   }
+  },
+  {
+   "number": "08",
+   "title": "Draw the trajectory figures (Figures 1-2)",
+   "file": "practical-02-recovery.R",
+   "rows": 27,
+   "code": "p1 <- ggplot() + geom_hline(yintercept = 0, linetype = \"dashed\") +\n  geom_line(data = D, aes(t, rel, group = event_id), colour = \"#cccccc\", linewidth = 0.3) +\n  geom_ribbon(data = em1, aes(t, ymin = lower.CL, ymax = upper.CL), fill = \"#888888\", alpha = 0.35) +\n  geom_line(data = em1, aes(t, emmean), linewidth = 0.7) + geom_point(data = em1, aes(t, emmean), size = 1.8) +\n  { if (!is.null(emb)) geom_point(data = emb, aes(t + 0.15, emmean), shape = 1, size = 2) } +\n  scale_x_continuous(breaks = -RC$years_before:RC$years_after) + labs(x = \"Years since fire (0 = first post-fire annual composite)\", y = \"Change in patch-minus-ring NBR from pre-fire year\") + theme_sci()\ny0 <- ct1[ct1$t == 0, ]; last_t <- max(TS); yl <- ct1[ct1$t == last_t, ]\nsave_fig(run, p1, 1, \"spectral_trajectory\", merge(em1, FU, by = \"t\"), c(\n  sprintf(\"Post-fire spectral trajectories of mapped burned patches relative to their 2-5 km reference rings, Paro and Thimphu (%d incidents, annual Landsat NBR 2012-2025).\", length(unique(D$event_id))),\n  sprintf(\"Grey lines: incidents; black line and band: estimated marginal means with 95%% CI from a linear mixed model with incident random intercept, years with >= %d incidents; open circles: balanced subset of %d incidents with >= %d post-fire years; Holm-adjusted tests against the pre-fire year in process data.\",\n          MIN_N, length(bal_ids), BAL_MIN_POST),\n  sprintf(\"Relative NBR falls by %.3f in the first post-fire year (Holm %s) and is still %.3f below the pre-fire level in year %d (Holm %s, %d incidents), so the spectral signal of these fires persists for several years; whether canopy or understorey have recovered cannot be judged from NBR alone.\",\n          abs(y0$estimate), format_p(y0$p.value), abs(yl$estimate), last_t, format_p(yl$p.value), FU$incidents[FU$t == last_t])), size = c(6, 4))\n\nif (!is.null(em2)) {\n  p2 <- ggplot(em2, aes(t, emmean, shape = class, linetype = class)) + geom_hline(yintercept = 0, linetype = \"dashed\", colour = \"#888888\") +\n    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.15, linewidth = 0.35, position = position_dodge(0.3)) +\n    geom_line(linewidth = 0.6, position = position_dodge(0.3)) + geom_point(size = 2, position = position_dodge(0.3)) +\n    scale_shape_manual(values = c(Moderate = 1, High = 16), name = \"Dominant spectral-change class\") + scale_linetype_manual(values = c(Moderate = \"dashed\", High = \"solid\"), name = \"Dominant spectral-change class\") +\n    scale_x_continuous(breaks = -1:3) + labs(x = \"Years since fire\", y = \"Change in patch-minus-ring NBR (EMM, 95% CI)\") + theme_sci() + theme(legend.position = \"bottom\")\n  c0 <- ct2[ct2$tf == \"0\", ]\n  save_fig(run, p2, 2, \"trajectory_by_class\", em2, c(\n    sprintf(\"Spectral trajectories of incidents dominated by moderate (n = %d) or high (n = %d) spectral change, Paro and Thimphu.\", ng[[\"Moderate\"]], ng[[\"High\"]]),\n    \"Estimated marginal means and 95% CI from a linear mixed model with year x class interaction and incident random intercept; Holm-adjusted high-minus-moderate contrasts per year in process data.\",\n    sprintf(\"In the first post-fire year high-change incidents fall %.3f further than moderate ones (Holm %s); because RBR and the annual NBR share the same spectral basis, this shows temporal consistency of the spectral signal, not independent confirmation of ecological severity.\",\n            abs(c0$estimate), format_p(c0$p.value))), size = c(6, 4))\n}",
+   "copyText": "# Block 08: Draw the trajectory figures (Figures 1-2) ----\n# What this does: draws figure 01 (the mean trajectory with its 95% CI) and figure 02 (moderate versus high spectral change).\n# Code: scripts/03_post_fire_recovery.R, section \"FIGURES\"\n# What you should see: nothing printed; fig_01 and fig_02 appear in outputs/02-recovery/figures/.\n# How to read it: Figure 01 is the main result.\n# FIGURES\np1 <- ggplot() + geom_hline(yintercept = 0, linetype = \"dashed\") +\n  geom_line(data = D, aes(t, rel, group = event_id), colour = \"#cccccc\", linewidth = 0.3) +\n  geom_ribbon(data = em1, aes(t, ymin = lower.CL, ymax = upper.CL), fill = \"#888888\", alpha = 0.35) +\n  geom_line(data = em1, aes(t, emmean), linewidth = 0.7) + geom_point(data = em1, aes(t, emmean), size = 1.8) +\n  { if (!is.null(emb)) geom_point(data = emb, aes(t + 0.15, emmean), shape = 1, size = 2) } +\n  scale_x_continuous(breaks = -RC$years_before:RC$years_after) + labs(x = \"Years since fire (0 = first post-fire annual composite)\", y = \"Change in patch-minus-ring NBR from pre-fire year\") + theme_sci()\ny0 <- ct1[ct1$t == 0, ]; last_t <- max(TS); yl <- ct1[ct1$t == last_t, ]\nsave_fig(run, p1, 1, \"spectral_trajectory\", merge(em1, FU, by = \"t\"), c(\n  sprintf(\"Post-fire spectral trajectories of mapped burned patches relative to their 2-5 km reference rings, Paro and Thimphu (%d incidents, annual Landsat NBR 2012-2025).\", length(unique(D$event_id))),\n  sprintf(\"Grey lines: incidents; black line and band: estimated marginal means with 95%% CI from a linear mixed model with incident random intercept, years with >= %d incidents; open circles: balanced subset of %d incidents with >= %d post-fire years; Holm-adjusted tests against the pre-fire year in process data.\",\n          MIN_N, length(bal_ids), BAL_MIN_POST),\n  sprintf(\"Relative NBR falls by %.3f in the first post-fire year (Holm %s) and is still %.3f below the pre-fire level in year %d (Holm %s, %d incidents), so the spectral signal of these fires persists for several years; whether canopy or understorey have recovered cannot be judged from NBR alone.\",\n          abs(y0$estimate), format_p(y0$p.value), abs(yl$estimate), last_t, format_p(yl$p.value), FU$incidents[FU$t == last_t])), size = c(6, 4))\n\nif (!is.null(em2)) {\n  p2 <- ggplot(em2, aes(t, emmean, shape = class, linetype = class)) + geom_hline(yintercept = 0, linetype = \"dashed\", colour = \"#888888\") +\n    geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL), width = 0.15, linewidth = 0.35, position = position_dodge(0.3)) +\n    geom_line(linewidth = 0.6, position = position_dodge(0.3)) + geom_point(size = 2, position = position_dodge(0.3)) +\n    scale_shape_manual(values = c(Moderate = 1, High = 16), name = \"Dominant spectral-change class\") + scale_linetype_manual(values = c(Moderate = \"dashed\", High = \"solid\"), name = \"Dominant spectral-change class\") +\n    scale_x_continuous(breaks = -1:3) + labs(x = \"Years since fire\", y = \"Change in patch-minus-ring NBR (EMM, 95% CI)\") + theme_sci() + theme(legend.position = \"bottom\")\n  c0 <- ct2[ct2$tf == \"0\", ]\n  save_fig(run, p2, 2, \"trajectory_by_class\", em2, c(\n    sprintf(\"Spectral trajectories of incidents dominated by moderate (n = %d) or high (n = %d) spectral change, Paro and Thimphu.\", ng[[\"Moderate\"]], ng[[\"High\"]]),\n    \"Estimated marginal means and 95% CI from a linear mixed model with year x class interaction and incident random intercept; Holm-adjusted high-minus-moderate contrasts per year in process data.\",\n    sprintf(\"In the first post-fire year high-change incidents fall %.3f further than moderate ones (Holm %s); because RBR and the annual NBR share the same spectral basis, this shows temporal consistency of the spectral signal, not independent confirmation of ecological severity.\",\n            abs(c0$estimate), format_p(c0$p.value))), size = c(6, 4))\n}\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Figure 1 is the main result: the individual fires as grey lines and the model mean of Block 04 with its 95% interval. Figure 2 shows the class model of Block 05: moderate against high spectral change. Each figure is saved as PNG, PDF and JPG, with its caption and a workbook of the plotted data.</p>",
+   "functions": [
+    [
+     "ggplot()",
+     "Builds each figure layer by layer (package <b>ggplot2</b>)."
+    ],
+    [
+     "save_fig()",
+     "Saves a figure as PNG, PDF and JPG, its data as a workbook and its caption."
+    ]
+   ],
+   "meaning": "<p>In Figure 1 the mean falls by 0.145 in year 0 and is still 0.085 below the pre-fire level in year 4. In Figure 2 the high class drops 0.114 more than the moderate class in year 0 (Holm p = 0.0098).</p>",
+   "check": "<p>Nothing is printed. <code>fig_01</code> and <code>fig_02</code> appear in <code>figures/png/</code>, <code>pdf/</code> and <code>jpg/</code>, with their data workbooks.</p>",
+   "look": null,
+   "figures": [
+    {
+     "img": "teach_p02_fig_01_spectral_trajectory.png",
+     "caption": "Figure 1. Post-fire spectral trajectories of mapped burned patches relative to their 2-5 km reference rings, Paro and Thimphu (21 incidents, annual Landsat NBR 2012-2025). Grey lines: incidents; black line and band: estimated marginal means with 95% CI from a linear mixed model with incident random intercept, years with >= 5 incidents; open circles: balanced subset of 8 incidents with >= 3 post-fire years; Holm-adjusted tests against the pre-fire year in process data. Relative NBR falls by 0.145 in the first post-fire year (Holm p < 0.001) and is still 0.085 below the pre-fire level in year 4 (Holm p = 0.01, 6 incidents), so the spectral signal of these fires persists for several years; whether canopy or understorey have recovered cannot be judged from NBR alone.",
+     "source": "outputs/02-recovery/figures/png/fig_01_spectral_trajectory.png"
+    },
+    {
+     "img": "teach_p02_fig_02_trajectory_by_class.png",
+     "caption": "Figure 2. Spectral trajectories of incidents dominated by moderate (n = 16) or high (n = 5) spectral change, Paro and Thimphu. Estimated marginal means and 95% CI from a linear mixed model with year x class interaction and incident random intercept; Holm-adjusted high-minus-moderate contrasts per year in process data. In the first post-fire year high-change incidents fall 0.114 further than moderate ones (Holm p = 0.010); because RBR and the annual NBR share the same spectral basis, this shows temporal consistency of the spectral signal, not independent confirmation of ecological severity.",
+     "source": "outputs/02-recovery/figures/png/fig_02_trajectory_by_class.png"
+    }
+   ],
+   "downloads": [],
+   "written": {
+    "count": 8,
+    "items": [
+     "outputs/02-recovery/figures/jpg/fig_01_spectral_trajectory.jpg",
+     "outputs/02-recovery/figures/jpg/fig_02_trajectory_by_class.jpg",
+     "outputs/02-recovery/figures/pdf/fig_01_spectral_trajectory.pdf",
+     "outputs/02-recovery/figures/pdf/fig_02_trajectory_by_class.pdf",
+     "outputs/02-recovery/figures/png/fig_01_spectral_trajectory.png",
+     "outputs/02-recovery/figures/png/fig_02_trajectory_by_class.png",
+     "outputs/02-recovery/process_data/fig_01_data.xlsx",
+     "outputs/02-recovery/process_data/fig_02_data.xlsx"
+    ]
+   }
+  },
+  {
+   "number": "09",
+   "title": "Draw the reference-ring and follow-up figure (Figure 3)",
+   "file": "practical-02-recovery.R",
+   "rows": 10,
+   "code": "pa <- ggplot(RS, aes(t, ring_change)) + geom_hline(yintercept = 0, linetype = \"dashed\") + geom_errorbar(aes(ymin = low, ymax = high), width = 0.15, linewidth = 0.35) + geom_point(size = 1.8) +\n  scale_x_continuous(breaks = RS$t) + labs(x = \"Years since fire\", y = \"Reference-ring NBR change from pre-fire year\") + theme_sci()\npb <- ggplot(FU, aes(t, incidents)) + geom_col(fill = \"#bbbbbb\", colour = \"black\", linewidth = 0.25, width = 0.7) + geom_hline(yintercept = MIN_N, linetype = \"dashed\") +\n  scale_x_continuous(breaks = FU$t) + labs(x = \"Years since fire\", y = \"Incidents contributing (count)\") + theme_sci()\np3 <- pa + pb + plot_annotation(tag_levels = \"a\", tag_prefix = \"(\", tag_suffix = \")\") & theme(plot.tag = element_text(family = SCI$font, size = 10))\nsave_fig(run, p3, 3, \"reference_and_followup\", merge(RS, FU, by = \"t\", all = TRUE), c(\n  \"Checks on the trajectory analysis: (a) NBR change of the reference rings themselves; (b) number of incidents contributing in each year since fire.\",\n  sprintf(\"(a) mean and 95%% CI of ring NBR change from the pre-fire year; (b) dashed line: minimum of %d incidents for a year to enter the model.\", MIN_N),\n  sprintf(\"Ring NBR changes by at most %.3f in any year, small against the %.3f patch decline, so the reference is stable; follow-up falls from %d incidents in year 0 to %d in year %d, which is why the mixed model, not raw yearly means, is used.\",\n          max(abs(RS$ring_change)), abs(y0$estimate), FU$incidents[FU$t == 0], FU$incidents[FU$t == last_t], last_t)), size = c(7.2, 3.6))",
+   "copyText": "# Block 09: Draw the reference-ring and follow-up figure (Figure 3) ----\n# What this does: draws figure 03: the reference rings' own change and the number of fires contributing each year.\n# Code: scripts/03_post_fire_recovery.R, from the line pa <- ggplot(RS\n# What you should see: nothing printed; fig_03 appears in outputs/02-recovery/figures/.\n# How to read it: A stable ring and shrinking follow-up are the two checks on the trajectory.\npa <- ggplot(RS, aes(t, ring_change)) + geom_hline(yintercept = 0, linetype = \"dashed\") + geom_errorbar(aes(ymin = low, ymax = high), width = 0.15, linewidth = 0.35) + geom_point(size = 1.8) +\n  scale_x_continuous(breaks = RS$t) + labs(x = \"Years since fire\", y = \"Reference-ring NBR change from pre-fire year\") + theme_sci()\npb <- ggplot(FU, aes(t, incidents)) + geom_col(fill = \"#bbbbbb\", colour = \"black\", linewidth = 0.25, width = 0.7) + geom_hline(yintercept = MIN_N, linetype = \"dashed\") +\n  scale_x_continuous(breaks = FU$t) + labs(x = \"Years since fire\", y = \"Incidents contributing (count)\") + theme_sci()\np3 <- pa + pb + plot_annotation(tag_levels = \"a\", tag_prefix = \"(\", tag_suffix = \")\") & theme(plot.tag = element_text(family = SCI$font, size = 10))\nsave_fig(run, p3, 3, \"reference_and_followup\", merge(RS, FU, by = \"t\", all = TRUE), c(\n  \"Checks on the trajectory analysis: (a) NBR change of the reference rings themselves; (b) number of incidents contributing in each year since fire.\",\n  sprintf(\"(a) mean and 95%% CI of ring NBR change from the pre-fire year; (b) dashed line: minimum of %d incidents for a year to enter the model.\", MIN_N),\n  sprintf(\"Ring NBR changes by at most %.3f in any year, small against the %.3f patch decline, so the reference is stable; follow-up falls from %d incidents in year 0 to %d in year %d, which is why the mixed model, not raw yearly means, is used.\",\n          max(abs(RS$ring_change)), abs(y0$estimate), FU$incidents[FU$t == 0], FU$incidents[FU$t == last_t], last_t)), size = c(7.2, 3.6))\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Figure 3 shows the two checks on the trajectory: (a) the reference rings' own change from the pre-fire year, which should stay near zero, and (b) how many fires contribute to each year, which shrinks with time since fire.</p>",
+   "functions": [
+    [
+     "ggplot()",
+     "Draws each panel."
+    ],
+    [
+     "plot_annotation()",
+     "Labels the panels (a) and (b) (package <b>patchwork</b>)."
+    ],
+    [
+     "save_fig()",
+     "Saves the figure with its caption and data workbook."
+    ]
+   ],
+   "meaning": "<p>The rings change by at most 0.007 in NBR, so the patch change is not a regional change. The last years rest on few fires (6 in year 4), so their estimates are the least certain.</p>",
+   "check": "<p>Nothing is printed. <code>fig_03</code> appears; <code>figures/png/</code> now holds all 3 figures.</p>",
+   "look": null,
+   "figures": [
+    {
+     "img": "teach_p02_fig_03_reference_and_followup.png",
+     "caption": "Figure 3. Checks on the trajectory analysis: (a) NBR change of the reference rings themselves; (b) number of incidents contributing in each year since fire. (a) mean and 95% CI of ring NBR change from the pre-fire year; (b) dashed line: minimum of 5 incidents for a year to enter the model. Ring NBR changes by at most 0.007 in any year, small against the 0.145 patch decline, so the reference is stable; follow-up falls from 20 incidents in year 0 to 6 in year 4, which is why the mixed model, not raw yearly means, is used.",
+     "source": "outputs/02-recovery/figures/png/fig_03_reference_and_followup.png"
+    }
+   ],
+   "downloads": [],
+   "written": {
+    "count": 4,
+    "items": [
+     "outputs/02-recovery/figures/jpg/fig_03_reference_and_followup.jpg",
+     "outputs/02-recovery/figures/pdf/fig_03_reference_and_followup.pdf",
+     "outputs/02-recovery/figures/png/fig_03_reference_and_followup.png",
+     "outputs/02-recovery/process_data/fig_03_data.xlsx"
+    ]
+   }
+  },
+  {
+   "number": "10",
+   "title": "Save the process-data tables",
+   "file": "practical-02-recovery.R",
+   "rows": 5,
+   "code": "write_process(run, INC, \"incident_summary\")\nwrite_process(run, D, \"incident_year_trajectory\")\nwrite_process(run, em1, \"emm_trajectory\"); write_process(run, ct1, \"tests_vs_prefire_holm\")\nif (!is.null(em2)) { write_process(run, em2, \"emm_by_class\"); write_process(run, ct2, \"high_minus_moderate_holm\") }\nwrite_process(run, FU, \"followup_by_year\"); write_process(run, RS, \"reference_ring_stability\")",
+   "copyText": "# Block 10: Save the process-data tables ----\n# What this does: saves the numbered process-data workbooks: per-fire summary, trajectories, year means, tests, class model, follow-up and ring stability.\n# Code: scripts/03_post_fire_recovery.R, from the line write_process(run, INC, \"incident_summary\")\n# What you should see: nothing printed; 01_ to 08_ workbooks appear in outputs/02-recovery/process_data/.\n# How to read it: A negative estimate means the burned patch is still darker in NBR than its ring, compared with before the fire.\nwrite_process(run, INC, \"incident_summary\")\nwrite_process(run, D, \"incident_year_trajectory\")\nwrite_process(run, em1, \"emm_trajectory\"); write_process(run, ct1, \"tests_vs_prefire_holm\")\nif (!is.null(em2)) { write_process(run, em2, \"emm_by_class\"); write_process(run, ct2, \"high_minus_moderate_holm\") }\nwrite_process(run, FU, \"followup_by_year\"); write_process(run, RS, \"reference_ring_stability\")\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The <b>process data</b> are every table behind the figures and the report, saved as numbered Excel workbooks, so anyone can check a number before quoting it.</p>",
+   "functions": [
+    [
+     "write_process()",
+     "Saves a table as a numbered workbook in <code>process_data/</code>."
+    ]
+   ],
+   "meaning": "<p>Eight workbooks are saved, from <code>01_incident_summary</code> to <code>08_reference_ring_stability</code>; with the 3 figure workbooks, <code>process_data/</code> now holds 11 workbooks.</p>",
+   "check": "<p>Nothing is printed. The files written are the workbooks <code>01_</code> to <code>08_</code>.</p>",
+   "look": null,
+   "figures": [],
+   "downloads": [
+    {
+     "label": "outputs/02-recovery/process_data/01_incident_summary.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__01_incident_summary.xlsx",
+     "note": "process data (8 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__02_incident_year_trajectory.xlsx",
+     "note": "process data (16 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/03_emm_trajectory.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__03_emm_trajectory.xlsx",
+     "note": "process data (7 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/04_tests_vs_prefire_holm.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__04_tests_vs_prefire_holm.xlsx",
+     "note": "process data (7 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/05_emm_by_class.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__05_emm_by_class.xlsx",
+     "note": "process data (7 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/06_high_minus_moderate_holm.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__06_high_minus_moderate_holm.xlsx",
+     "note": "process data (7 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/07_followup_by_year.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__07_followup_by_year.xlsx",
+     "note": "process data (6 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/08_reference_ring_stability.xlsx",
+     "href": "assets/participant/downloads/p02/process_data__08_reference_ring_stability.xlsx",
+     "note": "process data (7 KB)"
+    }
+   ],
+   "written": {
+    "count": 8,
+    "items": [
+     "outputs/02-recovery/process_data/ (8 files)"
+    ]
+   }
+  },
+  {
+   "number": "11",
+   "title": "Save the results summary and the report",
+   "file": "practical-02-recovery.R",
+   "rows": 12,
+   "code": "results_file <- file.path(run$dir, \"process_data\", \"results_recovery.json\")\nwrite_json_pretty(list(n_incidents = length(unique(D$event_id)), years_modelled = TS, followup = FU, emm = em1, tests = ct1, balanced_n = length(bal_ids), emm_balanced = emb,\n                       class_n = as.list(ng), emm_class = em2, class_tests = ct2, ring = RS, drop_year0 = y0$estimate, drop_year0_p = y0$p.value,\n                       last_year = last_t, change_last = yl$estimate, change_last_p = yl$p.value, flat_initial = sum(INC$initial_change_type != \"decline\"),\n                       within_0.02_latest = sum(INC$within_0.02_of_prefire_at_latest, na.rm = TRUE)), results_file)\nif (!all(file.copy(c(summary_file, results_file), tp(\"data/derived\"), overwrite = TRUE))) {\n  stop(\"Could not refresh the recovery files used by reporting scripts in data/derived/.\", call. = FALSE)\n}\nbuild_report(run, intro = c(\n  sprintf(\"Post-fire spectral trajectories (annual Landsat NBR, patch minus reference ring) of %d mapped incidents in Paro and Thimphu, modelled with incident random effects.\", length(unique(D$event_id))),\n  \"These are spectral trajectories, not measurements of ecological recovery; the class comparison shows temporal consistency of the spectral signal, not independent validation of severity.\"))\nprint(em1); print(ct1)",
+   "copyText": "# Block 11: Save the results summary and the report ----\n# What this does: saves the results summary (also copied to data/derived/) and the PDF report, then prints the key tables.\n# Code: scripts/03_post_fire_recovery.R, from the line results_file <- file.path\n# What you should see: the year means (em1) and the tests against the pre-fire year (ct1).\n# How to read it: results_recovery.json holds every number quoted in the report.\nresults_file <- file.path(run$dir, \"process_data\", \"results_recovery.json\")\nwrite_json_pretty(list(n_incidents = length(unique(D$event_id)), years_modelled = TS, followup = FU, emm = em1, tests = ct1, balanced_n = length(bal_ids), emm_balanced = emb,\n                       class_n = as.list(ng), emm_class = em2, class_tests = ct2, ring = RS, drop_year0 = y0$estimate, drop_year0_p = y0$p.value,\n                       last_year = last_t, change_last = yl$estimate, change_last_p = yl$p.value, flat_initial = sum(INC$initial_change_type != \"decline\"),\n                       within_0.02_latest = sum(INC$within_0.02_of_prefire_at_latest, na.rm = TRUE)), results_file)\nif (!all(file.copy(c(summary_file, results_file), tp(\"data/derived\"), overwrite = TRUE))) {\n  stop(\"Could not refresh the recovery files used by reporting scripts in data/derived/.\", call. = FALSE)\n}\nbuild_report(run, intro = c(\n  sprintf(\"Post-fire spectral trajectories (annual Landsat NBR, patch minus reference ring) of %d mapped incidents in Paro and Thimphu, modelled with incident random effects.\", length(unique(D$event_id))),\n  \"These are spectral trajectories, not measurements of ecological recovery; the class comparison shows temporal consistency of the spectral signal, not independent validation of severity.\"))\nprint(em1); print(ct1)\n",
+   "console": " tf      emmean         SE    df    lower.CL    upper.CL  t\n -1  0.00000000 0.01675124 62.98 -0.03347492  0.03347492 -1\n -2  0.01750605 0.01675124 62.98 -0.01596887  0.05098097 -2\n 0  -0.14502459 0.01710091 65.00 -0.17917750 -0.11087168  0\n 1  -0.12041636 0.01984804 79.28 -0.15992076 -0.08091195  1\n 2  -0.11167411 0.02290838 88.52 -0.15719595 -0.06615227  2\n 3  -0.10202258 0.02522899 91.77 -0.15213123 -0.05191393  3\n 4  -0.08548532 0.02862235 93.00 -0.14232365 -0.02864700  4\n\nDegrees-of-freedom method: kenward-roger \nConfidence level used: 0.95 \n contrast           estimate         SE    df    lower.CL    upper.CL t.ratio\n (tf-2) - (tf-1)  0.01750605 0.01915056 73.26 -0.03442618  0.06943828   0.914\n tf0 - (tf-1)    -0.14502459 0.01945715 73.89 -0.19777569 -0.09227349  -7.454\n tf1 - (tf-1)    -0.12041636 0.02191083 76.58 -0.17976233 -0.06107038  -5.496\n tf2 - (tf-1)    -0.11167411 0.02471707 77.89 -0.17859094 -0.04475729  -4.518\n tf3 - (tf-1)    -0.10202258 0.02688199 78.26 -0.17479140 -0.02925376  -3.795\n tf4 - (tf-1)    -0.08548532 0.03008951 78.36 -0.16693407 -0.00403658  -2.841\n p.value  t\n  0.3636 -2\n  <.0001  0\n  <.0001  1\n  0.0001  2\n  0.0009  3\n  0.0115  4\n\nDegrees-of-freedom method: kenward-roger \nConfidence level used: 0.95 \nConf-level adjustment: bonferroni method for 6 estimates \nP value adjustment: holm method for 6 tests",
+   "minutes": null,
+   "concept": "<p>The last analysis step writes the results summary used by later scripts (also copied to <code>data/derived/</code>) and builds the PDF report. It ends by printing the two key tables: the mean of each year and the tests against the pre-fire year.</p>",
+   "functions": [
+    [
+     "write_json_pretty()",
+     "Writes <code>results_recovery.json</code>, every number quoted in the report."
+    ],
+    [
+     "file.copy()",
+     "Copies the summary and the results to <code>data/derived/</code> for the reporting scripts."
+    ],
+    [
+     "build_report()",
+     "Builds <code>report.pdf</code> from the figures, captions and data-health note."
+    ]
+   ],
+   "meaning": "<p>The printed tests repeat the headline: a drop of 0.145 in year 0 (p &lt; 0.0001) that is still 0.085 in year 4 (p = 0.011). These are <b>spectral</b> trajectories: whether canopy or understorey have recovered cannot be judged from NBR alone.</p>",
+   "check": "<p>The Console shows the two tables, ending with <code>P value adjustment: holm method</code>. The look command prints the headline numbers from <code>results_recovery.json</code>.</p>",
+   "look": {
+    "code": "# Look: the headline numbers in the results summary\nstr(jsonlite::read_json(results_file, simplifyVector = TRUE)[c(\"n_incidents\", \"years_modelled\", \"drop_year0\", \"last_year\", \"change_last\", \"balanced_n\")])",
+    "output": "List of 6\n $ n_incidents   : int 21\n $ years_modelled: int [1:6] -2 0 1 2 3 4\n $ drop_year0    : num -0.145\n $ last_year     : int 4\n $ change_last   : num -0.0855\n $ balanced_n    : int 8",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [
+    {
+     "label": "outputs/02-recovery/report.pdf",
+     "href": "assets/participant/downloads/p02/report.pdf",
+     "note": "the report (252 KB)"
+    },
+    {
+     "label": "outputs/02-recovery/process_data/results_recovery.json",
+     "href": "assets/participant/downloads/p02/process_data__results_recovery.json",
+     "note": "every number quoted in the report (11 KB)"
+    }
+   ],
+   "written": {
+    "count": 5,
+    "items": [
+     "data/derived/incident_spectral_trajectory_summary.csv",
+     "data/derived/results_recovery.json",
+     "outputs/02-recovery/captions.md",
+     "outputs/02-recovery/report.pdf",
+     "outputs/02-recovery/process_data/results_recovery.json"
+    ]
+   }
+  },
+  {
+   "number": "12",
+   "title": "Verify the official outputs",
+   "file": "practical-02-recovery.R",
+   "rows": 1,
+   "code": "burn_verify(burn_run)",
+   "copyText": "# Block 12: Verify the official outputs ----\n# What this does: reopens the result files written in this session and compares the key numbers with the\n#   reference results in R/workshop_benchmarks.csv; then checks that every official output file was written now.\n# What you should see: one PASS row per check, then \"All ... checks and ... official files PASS\".\n# If a row FAILs: restart R and run the practical again from Block 01.\nburn_verify(burn_run)\n",
+   "console": "                            check       yours   reference status\n          Fires with trajectories          21          21   PASS\n     Fires in the balanced subset           8           8   PASS\n  Change in year 0 (relative NBR)  -0.1450246  -0.1450246   PASS\n               Last modelled year           4           4   PASS\n Change in the last modelled year -0.08548532 -0.08548532   PASS\nAll 5 checks and 25 official files PASS.",
+   "minutes": null,
+   "concept": "<p>The last block proves that your run reproduced the official results. It reopens the result files written in this session, compares the key numbers with the reference values in <code>R/workshop_benchmarks.csv</code>, and checks that every official output file exists, is not empty and was written now.</p>",
+   "functions": [
+    [
+     "burn_verify()",
+     "Compares your results with the reference and checks every official file; prints PASS or FAIL for each check."
+    ]
+   ],
+   "meaning": "<p>Every row says PASS: your laptop has reproduced the official results, including the 21 fires, the 8-fire balanced subset and the year-0 drop of 0.145.</p>",
+   "check": "<p>The Console ends with <code>All 5 checks and 25 official files PASS.</code> If a row says FAIL, restart R and run the practical again from Block 01.</p>",
+   "look": null,
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  }
+ ]
+}

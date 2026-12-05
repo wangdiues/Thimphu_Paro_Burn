@@ -1,0 +1,25 @@
+{
+  "n_A": 100,
+  "n_A_primary": 80,
+  "n_A_reserve": 20,
+  "n_A_fires": 7,
+  "A_per_stratum": {
+    "No detected change": 25,
+    "Low spectral change": 25,
+    "Moderate spectral change": 25,
+    "High spectral change": 25
+  },
+  "A_fire_years": 2025,
+  "A_months": [13, 24.3],
+  "n_B": 200,
+  "n_B_incidents": 20,
+  "B_per_stratum": {
+    "No detected change": 50,
+    "Low spectral change": 50,
+    "Moderate spectral change": 50,
+    "High spectral change": 50
+  },
+  "B_months": [13, 94.7],
+  "field_season_start": "2027-01-15",
+  "short_strata": []
+}
