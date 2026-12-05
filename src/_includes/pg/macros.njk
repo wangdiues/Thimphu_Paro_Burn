@@ -59,6 +59,28 @@
 <figure class="fig"><a href="assets/participant/{{ img }}" class="zoom"><img src="assets/participant/{{ img }}" alt="{{ caption | truncate(180) }}" loading="lazy"></a><figcaption>{{ caption }}{% if source %} <span class="src">{{ source }}</span>{% endif %}</figcaption></figure>
 {%- endmacro -%}
 
+{% macro guideFigure(img, alt, caption) %}
+<figure class="fig guide-figure">
+<a href="assets/participant/guide_{{ img }}.png" class="zoom"><img src="assets/participant/guide_{{ img }}.png" alt="{{ alt }}" loading="lazy"></a>
+<figcaption>{{ caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro guidePhotos(photos) %}
+<div class="guide-photos{% if photos.length == 1 %} guide-photo-single{% endif %}" style="--photo-count: {{ photos.length }}">
+{% for photo in photos %}
+<figure class="fig">
+<a href="assets/participant/guide_{{ photo[0] }}.jpg" class="zoom"><img src="assets/participant/guide_{{ photo[0] }}.jpg" alt="{{ photo[2] }}" loading="lazy"></a>
+<figcaption><strong>{{ photo[1] }}</strong><br>{{ photo[2] }}</figcaption>
+</figure>
+{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro exampleNumber(name, title, value, min, max, step) %}
+<label>{{ title }} <input type="number" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" required></label>
+{% endmacro %}
+
 {%- macro pager(prev, next) -%}
 <nav class="pager" aria-label="Guide pages">{% if prev %}<a class="pg-prev" href="{{ prev[0] }}"><span>Previous</span>{{ prev[1] }}</a>{% else %}<span></span>{% endif %}{% if next %}<a class="pg-next" href="{{ next[0] }}"><span>Next</span>{{ next[1] }}</a>{% endif %}</nav>
 {%- endmacro -%}

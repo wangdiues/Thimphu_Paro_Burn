@@ -1,0 +1,48 @@
+<h3 id="s-3-10">2. What is the Composite Burn Index?</h3>
+<p>CBI records observable effects in a circular plot, typically 30 m in diameter. Field observers score applicable attributes on a continuous scale from 0 (unchanged) to 3 (high effects).</p>
+{{ m.guidePhotos([["cbi_team", "Field scoring", "A field team examines vegetation and ground conditions in a burned stand"]]) }}
+{{ m.guideFigure("cbi_five_strata", "A 30 metre plot showing substrate, herbs and low shrubs, tall shrubs, intermediate trees, and large trees.", "The five CBI strata span the forest floor, understorey and canopy.") }}
+<div class="tbl"><table>
+<caption>Hypothetical CBI scores for a blue pine plot</caption>
+<thead><tr><th scope="col">Stratum</th><th scope="col">Example observations</th><th scope="col">Mean score</th></tr></thead>
+<tbody>
+<tr><th scope="row">Substrate</th><td>Consumption of litter, duff and surface fuels</td><td>2.5</td></tr>
+<tr><th scope="row">Herbs and low shrubs</th><td>Consumption and mortality</td><td>2.0</td></tr>
+<tr><th scope="row">Tall shrubs and small trees</th><td>Scorch and mortality</td><td>1.5</td></tr>
+<tr><th scope="row">Intermediate trees</th><td>Crown damage and mortality</td><td>1.0</td></tr>
+<tr><th scope="row">Large trees</th><td>Crown consumption, scorch and mortality</td><td>0.5</td></tr>
+</tbody>
+</table></div>
+<p class="formula">CBI = (2.5 + 2.0 + 1.5 + 1.0 + 0.5) / 5 = 1.5</p>
+<p>All five strata are scored in this example. In the field, follow the CBI protocol for individual attributes and missing strata.</p>
+
+<h3>3. Why use two samples?</h3>
+{{ m.guideFigure("cbi_two_samples", "Calibration points sit in uniform class interiors. Accuracy points include interiors and boundaries.", "Illustrative placements for Sample A (calibration) and Sample B (accuracy).") }}
+<div class="tbl"><table>
+<thead><tr><th scope="col">Sample</th><th scope="col">How points are selected</th><th scope="col">Question answered</th></tr></thead>
+<tbody><tr><th scope="row">A · Calibration</th><td>Accessible, homogeneous locations within each spectral-change class</td><td>What field CBI values correspond to satellite RBR?</td></tr>
+<tr><th scope="row">B · Accuracy</th><td>Random selection within each mapped class, with known inclusion probabilities</td><td>How accurate is the map, and how much area belongs to each class after adjustment?</td></tr></tbody>
+</table></div>
+<p>Using the same uniform sites for both jobs would omit mixed and boundary pixels, where classification errors are often concentrated.</p>
+
+<h3>4. Field plots and satellite pixels</h3>
+{{ m.guideFigure("cbi_plot_pixel_comparison", "A circular plot overlaps several Sentinel-2 cells and can cross the boundary of a Landsat cell.", "A 30 m diameter plot covers about 707 m². A 30 m Landsat cell covers 900 m². Sentinel-2 cells of 10 m and 20 m cover 100 m² and 400 m².") }}
+<p>A small positioning error can move the recorded plot centre into an adjacent pixel. Calibrating inside uniform areas reduces the chance that the assigned class changes.</p>
+
+<h3>5. Homogeneous neighbourhoods</h3>
+<p>The 3 × 3 window compares the eight surrounding pixels with the centre. At least seven must match for No change, Moderate, and High. At least five must match for Low.</p>
+<form class="guide-example" data-example="neighbours" aria-labelledby="cbi-neighbours-example">
+<h4 id="cbi-neighbours-example">Interactive neighbourhood example</h4>
+<div class="guide-fields">
+<label>Central pixel class <select name="stratum"><option value="none">No change</option><option value="low">Low</option><option value="moderate">Moderate</option><option value="high" selected>High</option></select></label>
+{{ m.exampleNumber("matchingCount", "Matching neighbours", 7, 0, 8, 1) }}
+</div>
+<div class="guide-neighbours" data-stratum="high" aria-hidden="true">{% for n in range(0,9) %}<span{% if n == 4 %} class="is-centre"{% elif n == 8 %} class="is-different"{% endif %}></span>{% endfor %}</div>
+<output aria-live="polite">7 of 8 match · Requires 7 · Passes the uniformity screen</output>
+<p class="aside">Other filters check accessibility, slope, and spacing.</p>
+<button type="reset">Reset example</button>
+</form>
+
+<h3 id="cbi-homogeneous">6. Calibration plots on the class map</h3>
+{{ m.guidePhotos([["cbi_class_map", "Mapped classes", "Example fire map showing a patchwork of spectral-change classes"]]) }}
+{{ m.figure("own_concepts__c03_05_plots_on_map.png", "Project example. Planned calibration points sit inside neighbourhoods dominated by one mapped class.", "Project data · Practical 03") }}

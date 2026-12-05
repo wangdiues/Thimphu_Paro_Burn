@@ -69,6 +69,12 @@
     const fallback = block?.querySelector("[data-copy-fallback]") ?? block?.querySelector("pre.code code");
     button.addEventListener("click", () => copy(button.dataset.copyText, status, fallback));
   }
+  // Look commands on the teaching cards (one per block, pasted into the Console).
+  for (const button of document.querySelectorAll("[data-copy-look]")) {
+    const status = button.parentElement.querySelector(".copy-status");
+    const fallback = button.closest(".look")?.querySelector("pre.code code");
+    button.addEventListener("click", () => copy(button.dataset.copyLook, status, fallback));
+  }
 
   // Numbered markers: point at an explanation to light up its code line, and the other way round.
   for (const blk of document.querySelectorAll(".blk")) {
@@ -244,6 +250,66 @@
       copy(lines.join("\n\n"), status, null);
     });
     form.querySelector("[data-fb-clear]")?.addEventListener("click", () => { form.reset(); store.set(FKEY, {}); });
+  }
+
+  // Worked examples from the practicals. Values reset to each printed example.
+  const decimal = (value, digits) => (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value)
+    .toFixed(digits).replace("-", "−");
+  const examples = {
+    rbr(form, fields) {
+      const change = fields.before.valueAsNumber - fields.after.valueAsNumber;
+      const corrected = change - fields.background.valueAsNumber;
+      const rbr = 1000 * corrected / (fields.before.valueAsNumber + 1.001);
+      const classification = rbr < 116 ? "Low" : rbr < 283 ? "Moderate" : "High";
+      const scale = form.querySelector(".guide-rbr-scale");
+      scale.style.setProperty("--marker", `${Math.max(0, Math.min(100, (rbr + 100) / 6))}%`);
+      return `dNBR ${decimal(change, 3)} · Corrected dNBR ${decimal(corrected, 3)} · RBR ${decimal(rbr, 1)} · ${classification} spectral change`;
+    },
+    nbr(_form, fields) {
+      const nir = fields.nir.valueAsNumber;
+      const swir = fields.swir.valueAsNumber;
+      return nir + swir === 0 ? "NBR is undefined when both reflectances are zero." : `NBR ${decimal((nir - swir) / (nir + swir), 3)}`;
+    },
+    "relative-nbr"(_form, fields) {
+      const baseline = fields.baselinePatch.valueAsNumber - fields.baselineRing.valueAsNumber;
+      const followUp = fields.patch.valueAsNumber - fields.ring.valueAsNumber;
+      return `Baseline difference ${decimal(baseline, 3)} · Follow-up difference ${decimal(followUp, 3)} · Relative NBR ${decimal(followUp - baseline, 3)}`;
+    },
+    neighbours(form, fields) {
+      const matches = fields.matchingCount.valueAsNumber;
+      const required = fields.stratum.value === "low" ? 5 : 7;
+      const grid = form.querySelector(".guide-neighbours");
+      grid.dataset.stratum = fields.stratum.value;
+      [...grid.children].filter(cell => !cell.classList.contains("is-centre"))
+        .forEach((cell, index) => cell.classList.toggle("is-different", index >= matches));
+      const result = matches >= required ? "Passes" : "Fails";
+      return `${matches} of 8 match · Requires ${required} · ${result} the uniformity screen`;
+    },
+    weights(_form, fields) {
+      const population = fields.population.valueAsNumber;
+      const sample = fields.sample.valueAsNumber;
+      if (sample > population) return "Sample size must be no greater than population size.";
+      return `Inclusion probability ${decimal(100 * sample / population, 2)}% · Design weight ${decimal(population / sample, 2)}`;
+    },
+    "fire-match"(form, fields) {
+      const distance = fields.distance.valueAsNumber;
+      const match = distance <= 3 && fields.overlap.checked;
+      form.querySelector(".guide-match-plot").style.setProperty("--record", `${35 + 6 * distance}%`);
+      return `${decimal(distance, 1)} km · ${match ? "Matched fire event" : "No match"}`;
+    },
+  };
+  for (const form of document.querySelectorAll("form[data-example]")) {
+    const calculate = examples[form.dataset.example];
+    const result = form.querySelector("output");
+    const update = () => {
+      const valid = form.matches(":valid");
+      form.classList.toggle("example-invalid", !valid);
+      result.value = valid ? calculate(form, form.elements) : "Enter values within the allowed ranges.";
+    };
+    form.addEventListener("input", update);
+    form.addEventListener("reset", () => requestAnimationFrame(update));
+    form.addEventListener("submit", event => event.preventDefault());
+    update();
   }
 
   // Lightbox for figures.

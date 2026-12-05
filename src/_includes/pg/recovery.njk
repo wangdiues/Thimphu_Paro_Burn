@@ -25,9 +25,8 @@
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
 </article>
 {% endmacro %}
-<header class="intro sev-hero severity-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <div class="sev-cover">
-<img class="severity-cover-photo" src="assets/participant/hero_fire.jpg" alt="" fetchpriority="high">
 <div class="sev-plate">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 02</p>
 <h1>Post-fire Recovery</h1>
@@ -45,6 +44,9 @@
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
 
+{{ m.guidePhotos([["recovery_before", "Before fire", "Continuous green forest canopy"], ["recovery_after", "After fire", "Standing burned trees and exposed ground"], ["recovery_regrowth", "Recovery", "Green vegetation returning below standing dead trees"]]) }}
+<p class="aside">Illustrative photographs showing different locations.</p>
+
 <h3>1. Background and objectives</h3>
 <p>After a fire, vegetation gradually changes as plants regenerate and ground conditions recover. This practical uses annual Landsat imagery to follow the fire patches mapped in Practical 01 and measure how their spectral signals change over time compared with nearby unburned areas.</p>
 <p><b>This practical addresses three questions:</b></p>
@@ -58,9 +60,11 @@
 <h3>2. Forest fire and vegetation recovery</h3>
 <p>Fire changes vegetation cover, canopy structure, understorey, litter and exposed soil. The rate of vegetation recovery varies between locations.</p>
 <p>Satellite imagery can detect changes in vegetation conditions. Field observations are needed to confirm tree regeneration and ecological recovery.</p>
-{{ "conceptual_fire_recovery post_fire_ecological_recovery_sequence fire_to_regeneration" | teach | safe }}
+{{ m.guideFigure("recovery_forest_sequence", "Trees before fire, charred stems after fire, and new shoots during recovery.", "Vegetation structure can change at several levels after fire, from ground cover to the canopy.") }}
+{{ "conceptual_fire_recovery" | teach | safe }}
 
 <h3>3. Spectral response following fire</h3>
+{{ m.guidePhotos([["recovery_green_canopy", "Healthy vegetation", "Dense green canopy viewed from above"], ["recovery_burned_canopy", "Burned forest", "Dark, scorched tree trunks and forest floor"]]) }}
 <p>Satellites measure reflected sunlight at different wavelengths. Healthy green vegetation reflects strongly in near-infrared (NIR), while fire-related vegetation loss and exposed surfaces can change this reflection.</p>
 <p>The <strong>Normalized Burn Ratio (NBR)</strong> combines near-infrared and shortwave infrared (SWIR2) bands to measure these changes.</p>
 <p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
@@ -74,11 +78,32 @@
 </table></div>
 <p>Higher NBR values generally indicate greener vegetation, while lower values may indicate burned or sparsely vegetated surfaces.</p>
 <p>The supplied raster stores NBR multiplied by 10,000. For example, 5,790 represents an NBR of 0.579.</p>
+<form class="guide-example" data-example="nbr" aria-labelledby="recovery-nbr-example">
+<h5 id="recovery-nbr-example">Interactive NBR calculator</h5>
+<div class="guide-fields">
+{{ m.exampleNumber("nir", "NIR reflectance", "0.45", 0, 1, "any") }}
+{{ m.exampleNumber("swir", "SWIR2 reflectance", "0.12", 0, 1, "any") }}
+</div>
+<output aria-live="polite">NBR 0.579</output>
+<button type="reset">Reset example</button>
+</form>
 
 <h3>4. Annual Landsat NBR composites</h3>
+{{ m.guidePhotos([["recovery_landsat", "Landsat", "Landsat spacecraft above Earth"]]) }}
 <p>This practical uses annual Landsat NBR composites from 2012 to 2025.</p>
 <p>Each composite represents the median NBR of available clear satellite observations for that year. A corresponding observation-count layer indicates how many valid observations contribute to each pixel.</p>
 <p>Annual composites allow us to follow spectral changes at the same location over multiple years.</p>
+{{ "clear_observation_median_composite" | teach | safe }}
+<h4>Worked example with one pixel</h4>
+<div class="tbl"><table><thead><tr><th scope="col">Observation</th><th scope="col">NBR</th></tr></thead>
+<tbody><tr><th scope="row">February</th><td>0.42</td></tr>
+<tr><th scope="row">April</th><td>0.46</td></tr>
+<tr><th scope="row">July</th><td>Cloud, excluded</td></tr>
+<tr><th scope="row">October</th><td>0.50</td></tr>
+<tr><th scope="row">December</th><td>0.54</td></tr></tbody></table></div>
+<p class="formula">Annual median NBR = (0.46 + 0.50) / 2 = 0.48</p>
+<p>The valid observation count for this cell is four.</p>
+{{ m.guideFigure("recovery_pixel_area", "A single 30 by 30 metre cell is highlighted in a satellite raster.", "A 30 m Landsat cell covers a nominal 900 m². Confirm the supplied raster’s grid in its metadata.") }}
 
 <h3>5. Burned patches and reference areas</h3>
 <p>The analysis compares two areas.</p>
@@ -100,6 +125,7 @@
 <li><strong>Positive.</strong> The burned patch has a higher relative NBR than at baseline.</li>
 </ul>
 <p>For January–June fires, year 0 represents the fire year. For July–December fires, year 0 represents the following calendar year.</p>
+{{ m.guideFigure("recovery_baseline_alignment", "For an early 2021 fire the baseline is 2020. For a late 2021 fire the baseline is 2021 and year zero is 2022.", "Align fire years before combining trajectories. The baseline is the composite immediately before year 0.") }}
 <p class="note"><strong>Late-year fires.</strong> The baseline uses the fire-year annual composite, which may contain observations collected after the fire.</p>
 <h4>Worked example — December 2021 training fire</h4>
 <div class="tbl"><table class="params">
@@ -111,6 +137,17 @@
 </table></div>
 <p class="formula">Relative NBR = −0.516 − (−0.374) = −0.142</p>
 <p>The negative result indicates that the burned patch had a lower NBR relative to its reference ring than in the baseline year.</p>
+<form class="guide-example" data-example="relative-nbr" aria-labelledby="recovery-relative-example">
+<h5 id="recovery-relative-example">Interactive relative NBR calculator</h5>
+<div class="guide-fields">
+{{ m.exampleNumber("baselinePatch", "Baseline patch NBR", "0.130", -1, 1, "any") }}
+{{ m.exampleNumber("baselineRing", "Baseline ring NBR", "0.504", -1, 1, "any") }}
+{{ m.exampleNumber("patch", "Follow-up patch NBR", "-0.014", -1, 1, "any") }}
+{{ m.exampleNumber("ring", "Follow-up ring NBR", "0.502", -1, 1, "any") }}
+</div>
+<output aria-live="polite">Baseline difference −0.374 · Follow-up difference −0.516 · Relative NBR −0.142</output>
+<button type="reset">Reset example</button>
+</form>
 
 {{ m.figure("p02_individual_trajectory.png", "Training fire DOFPS_2021_R00034. The left panel shows mean NBR within the burned patch and median NBR within the reference ring. The right panel marks year 0 (2022) with a vertical line and the pre-fire baseline, zero relative NBR, with a horizontal line.", "Project data · outputs/02-recovery/figures/individual_trajectory.png") }}
 
@@ -122,10 +159,12 @@
 <li><strong>Random effect.</strong> Accounts for differences between individual fires.</li>
 </ul>
 <p>This approach accounts for repeated observations without treating every fire-year measurement as independent.</p>
+{{ m.guideFigure("recovery_example_trajectories", "Three hypothetical fire trajectories start at zero, drop in year zero and recover at different rates.", "Illustrative trajectories. Fires can differ both in the initial drop and in how quickly NBR rises afterwards.") }}
 
 <h3>8. Model estimates and confidence intervals</h3>
 <p>The <code>emmeans</code> function calculates model-adjusted mean relative NBR for each year.</p>
 <p>The 95% confidence interval shows the uncertainty around each estimated mean.</p>
+<p>For an illustrative mean of −0.20 and standard error of 0.04, the normal approximation is −0.20 ± 1.96 × 0.04, giving <strong>−0.278 to −0.122</strong>. The fitted model can use a different critical value based on its degrees of freedom.</p>
 <p>Individual fire trajectories show how responses vary between fires, while model estimates describe the overall pattern.</p>
 <p>For formal comparisons with the baseline, use the separate statistical contrast results with Holm-adjusted p-values.</p>
 {{ "multiple_testing_holm_bh" | teach | safe }}
@@ -142,6 +181,7 @@
 <li>Spectral recovery and ecological recovery can follow different trajectories.</li>
 </ul>
 <p>Field measurements are needed to validate vegetation regeneration and ecological recovery.</p>
+{{ m.guidePhotos([["recovery_understorey", "Returning ground cover", "Green vegetation below fire-scarred trunks"], ["recovery_field_visit", "Field verification", "Field observer recording post-fire conditions"]]) }}
 </div>
 </section>
 
@@ -192,6 +232,8 @@
 </tbody>
 </table></div>
 <p>The analysis excludes pixels with zero valid observations and uses pixel coverage fractions when extracting values from the burned patches and reference ring.</p>
+{{ m.guideFigure("recovery_polygon_coverage", "A burned polygon crosses a square raster grid, covering some cells only partly.", "Cells that lie partly inside a burned patch contribute according to the fraction covered.") }}
+<p>For NBR values of 0.20, 0.40 and 0.60 covering 100%, 50% and 25% of their cells, the weighted mean is (0.20 × 1 + 0.40 × 0.5 + 0.60 × 0.25) / 1.75 = <strong>0.314</strong>.</p>
 
 <h3>4. Analysis settings</h3>
 <p>The study settings are in <code>config/settings.json</code>. The recovery scripts also set the reference-ring geometry, interval and comparison rules.</p>

@@ -1,0 +1,59 @@
+<h3 id="s-3-11">2. What is NASA FIRMS?</h3>
+<p>NASA’s Fire Information for Resource Management System distributes satellite detections of unusual heat. The coordinates identify a detected pixel. The satellite can see the same fire over several pixels and overpasses.</p>
+{{ "nasa_firms_active_fire" | teach | safe }}
+
+<h3>3. MODIS and VIIRS</h3>
+{{ m.guideFigure("fire_sensor_resolution", "The same fire is located in a broad MODIS pixel and a smaller VIIRS pixel.", "Nominal pixel sizes are 1,000 m for MODIS and 375 m for VIIRS.") }}
+<div class="tbl"><table><thead><tr><th scope="col">Sensor</th><th scope="col">Pixel area calculation</th><th scope="col">Nominal area</th></tr></thead>
+<tbody><tr><th scope="row">MODIS</th><td>1,000 × 1,000 m²</td><td>100 ha</td></tr>
+<tr><th scope="row">VIIRS</th><td>375 × 375 m²</td><td>14.06 ha</td></tr></tbody></table></div>
+<p>A nominal VIIRS cell covers roughly one seventh of the area. Cell size and detectability vary with the observation geometry and conditions.</p>
+
+<h3>4. What is a hotspot?</h3>
+{{ m.guideFigure("fire_hotspot_pixel", "A small fire occupies only part of a larger pixel flagged as a hotspot.", "A small hot source can trigger detection inside a much larger satellite pixel. Its location does not give a fire perimeter.") }}
+
+<h3>5. Fire radiative power (FRP)</h3>
+<p>FRP measures the rate of radiant energy release at the time of detection, in megawatts. Burned area measures the land affected, and ecological burn severity describes changes to vegetation and soil.</p>
+{{ m.guidePhotos([["fire_surface_frp", "Surface flames", "A fire burning in surface fuels below the canopy"], ["fire_crown_frp", "Intense flaming", "Flames extending through trees"]]) }}
+<p class="aside">Illustrative photographs. Neither has an associated FRP measurement in this example.</p>
+{{ "fire_radiative_power_vs_extent" | teach | safe }}
+
+<h3>6. Group hotspots into events</h3>
+<p>Two FIRMS detections link directly if they are within <strong>1.5 km</strong> and <strong>two days</strong> of each other. Links are chained: if A links to B and B links to C, A and C can belong to one event even when they are farther apart.</p>
+{{ m.guideFigure("fire_detection_grouping", "Five detections form two groups. Three detections are linked by a chain in the first group and two are linked in the second.", "Hypothetical grouping. Links pass both distance and date criteria.") }}
+<div class="tbl"><table><thead><tr><th scope="col">Pair</th><th scope="col">Distance</th><th scope="col">Date difference</th><th scope="col">Direct link?</th></tr></thead>
+<tbody><tr><th scope="row">A–B</th><td>0.8 km</td><td>1 day</td><td>Yes</td></tr>
+<tr><th scope="row">B–C</th><td>1.2 km</td><td>1 day</td><td>Yes</td></tr>
+<tr><th scope="row">C–D</th><td>4.5 km</td><td>1 day</td><td>No</td></tr>
+<tr><th scope="row">D–E</th><td>0.6 km</td><td>1 day</td><td>Yes</td></tr></tbody></table></div>
+
+<h3>7. Match FIRMS events with DoFPS records</h3>
+<p>A DoFPS incident matches when its reported dates overlap the event and its point is within 3 km of the event’s detections.</p>
+<form class="guide-example" data-example="fire-match" aria-labelledby="fire-match-example">
+<h4 id="fire-match-example">Interactive fire-matching example</h4>
+<div class="guide-match-plot" aria-hidden="true"><span class="guide-match-radius"></span><span class="guide-match-firms">FIRMS</span><span class="guide-match-record">DoFPS</span></div>
+<div class="guide-fields">
+<label>Distance between records (km) <input name="distance" type="range" min="0" max="6" step="0.1" value="1.8"></label>
+<label class="guide-check"><input name="overlap" type="checkbox" checked> Fire dates overlap</label>
+</div>
+<output aria-live="polite">1.8 km · Matched fire event</output>
+<button type="reset">Reset example</button>
+</form>
+
+<h3>8. Compare the two records</h3>
+{% set counts = fieldFireResults.active %}
+<div class="guide-overlap" aria-label="Overlap between the two fire records">
+<p><strong>{{ counts.events_firms_only }}</strong>FIRMS only</p>
+<p><strong>{{ counts.events_matched }}</strong>Matched</p>
+<p><strong>{{ counts.dofps_only }}</strong>DoFPS only</p>
+</div>
+<p><strong>Combined inventory: {{ counts.firms_events + counts.dofps_only }} entries.</strong> Of {{ counts.firms_events }} FIRMS events, {{ counts.events_matched }} ({{ (100 * counts.events_matched / counts.firms_events) | round(1) }}%) matched DoFPS reports. One event can match multiple reports.</p>
+<p>FIRMS-only events are places to check. Other types of burning, thermal anomalies, and uncertainty in locations and dates can all affect the comparison.</p>
+
+<h3>9. Detect smoke and flames in satellite images</h3>
+<p>True colour reveals smoke plumes. Shortwave-infrared false colour can show hot fronts and surface features beneath some smoke. Colours depend on the bands and display settings.</p>
+{{ "sand_fire_smoke sand_fire_swir" | teach | safe }}
+{{ m.guideFigure("fire_smoke_flame_schematic", "The true-colour schematic highlights smoke, while the false-colour schematic shows a bright fire front.", "Look for a smoke plume in true colour and a bright burning front in SWIR false colour.") }}
+
+<h3 id="active-fire-example">10. Smoke and flames in a Sentinel-2 scene</h3>
+{{ m.figure("p04_fig_03_af2019_01_s2_20190224.jpg", "Sentinel-2 view of AF2019_01 on 24 February 2019. Find the smoke in true colour and the bright fire front in SWIR false colour.", "Project data · outputs/04-active-fire/images") }}

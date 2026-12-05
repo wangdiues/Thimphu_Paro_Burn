@@ -25,9 +25,8 @@
 </article>
 {% endmacro %}
 
-<header class="intro sev-hero severity-hero" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
+<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <div class="sev-cover">
-<img class="severity-cover-photo" src="assets/participant/hero_severity.jpg" alt="Flames and smoke spreading through a pine forest on a hillside" width="1000" height="562" fetchpriority="high">
 <div class="sev-plate">
 <p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including a 15-minute analysis run</span></p>
 <h1>Burn Severity Mapping</h1>
@@ -48,6 +47,9 @@
 {#- 01 UNDERSTAND -#}
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Learn how satellites identify burned forests and measure changes in vegetation after a fire.") }}
+
+{{ m.guidePhotos([["severity_before", "Before fire", "Healthy forest canopy"], ["fire_ground_report", "During fire", "Flames consuming surface vegetation"], ["severity_after", "After fire", "Scorched trunks and exposed ground"]]) }}
+<p class="aside">Illustrative photographs showing different locations.</p>
 
 <h3 id="{{ p.anchor }}-u1">1. Background and objectives</h3>
 {{ m.background(1) }}
@@ -87,16 +89,36 @@
 <p>Spectral indices combine satellite bands to measure vegetation conditions and changes.</p>
 <h4>NDVI — Measures vegetation greenness</h4>
 <p class="formula">NDVI = (NIR − Red) / (NIR + Red)</p>
+<p>For a healthy pine pixel with NIR of 0.60 and red reflectance of 0.10, NDVI = (0.60 − 0.10) / (0.60 + 0.10) = <strong>0.714</strong>.</p>
 {{ "ndvi_red_nir_worked_grid" | teach | safe }}
 <h4>NBR — Helps identify burned areas</h4>
 <p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
-{{ "landsat_nbr_example" | teach | safe }}
+{{ m.guidePhotos([["cbi_before", "Before fire", "Forest with intact canopy"], ["cbi_after", "After fire", "Forest with scorched canopy"]]) }}
+<div class="tbl"><table>
+<caption>Worked example using hypothetical reflectance</caption>
+<thead><tr><th scope="col">Condition</th><th scope="col">NIR</th><th scope="col">SWIR2</th><th scope="col">NBR</th></tr></thead>
+<tbody><tr><th scope="row">Before fire</th><td>0.60</td><td>0.20</td><td>0.500</td></tr>
+<tr><th scope="row">After fire</th><td>0.25</td><td>0.45</td><td>−0.286</td></tr></tbody>
+</table></div>
 <h4>dNBR — Measures change after fire</h4>
 {{ m.figure("own_concepts__c01_05_nbr_before_after.png", "Before- and after-fire NBR for the project’s training fire. Compare the same location in both panels to see where NBR fell after the fire.", "Project data · Practical 01") }}
 <p class="formula">dNBR = NBR<sub>before</sub> − NBR<sub>after</sub></p>
-<p>A positive dNBR generally indicates a reduction in vegetation.</p>
+<p>For the example pixel, dNBR = 0.500 − (−0.286) = <strong>0.786</strong>. Positive values generally indicate a reduction in vegetation.</p>
+{{ m.guideFigure("severity_dnbr_grid", "Three grids show before NBR minus after NBR, with strong positive changes highlighted in red.", "Hypothetical 3 × 3 grid. Calculate dNBR separately for each valid pixel.") }}
 <h4>RBR — Adjusts change according to pre-fire vegetation</h4>
 <p class="formula">RBR = 1000 × dNBR<sub>c</sub> / (NBR<sub>before</sub> + 1.001)</p>
+<form class="guide-example" data-example="rbr" aria-labelledby="severity-rbr-example">
+<h5 id="severity-rbr-example">Interactive RBR example</h5>
+<div class="guide-fields">
+{{ m.exampleNumber("before", "Before-fire NBR", "0.500", -1, 1, "any") }}
+{{ m.exampleNumber("after", "After-fire NBR", "-0.286", -1, 1, "any") }}
+{{ m.exampleNumber("background", "Background change", "0.052", -2, 2, "any") }}
+</div>
+<output aria-live="polite">dNBR 0.786 · Corrected dNBR 0.734 · RBR 489.0 · High spectral change</output>
+<div class="guide-rbr-scale" aria-hidden="true"></div>
+<div class="guide-rbr-labels" aria-hidden="true"><span>Low</span><span>Moderate</span><span>High</span></div>
+<button type="reset">Reset example</button>
+</form>
 <p>RBR is the main index used in this practical. The RBR results are grouped into three classes:</p>
 <div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Class</th><th scope="col" class="num">RBR</th></tr></thead>
 <tbody>
@@ -112,6 +134,7 @@
 <p>To account for these changes, the analysis uses an unburned <b>reference ring</b> located 2–5 km from the reported fire. The background change is the median dNBR of the ring.</p>
 <p class="formula">dNBR<sub>c</sub> = dNBR − background change</p>
 {{ "reference_ring_correction" | teach | safe }}
+<p>Subtracting the reference-ring median of 0.052 from dNBR 0.786 gives <strong>0.734</strong>. The median limits the effect of unusually large changes. For 0.01, 0.02, 0.03, 0.04 and 0.60, the median is 0.03.</p>
 <p>The analysis also excludes:</p>
 <ul>
 <li>Non-vegetated areas (NDVI below 0.2).</li>
@@ -127,6 +150,7 @@
 <tr><td>Sentinel-2</td><td class="num">20 m</td></tr>
 </tbody></table></div>
 {{ "landsat_8_bands sentinel2_msi_band_resolution" | teach | safe }}
+<p>At the working resolution, one Landsat pixel covers 30 × 30 m = 0.09 ha. One Sentinel-2 pixel covers 20 × 20 m = 0.04 ha. A one-hectare patch therefore spans roughly 11 Landsat cells or 25 Sentinel-2 cells by area.</p>
 <p>Clouds can make satellite images difficult to use, particularly during the rainy season. Therefore, the analysis combines multiple cloud-free images into a <b>composite</b> using their median values.</p>
 {{ "cloud_mask clear_observation_median_composite" | teach | safe }}
 <p>Two main periods are compared:</p>
@@ -161,7 +185,13 @@
 <li><b>Jaccard index:</b> Measures agreement between Landsat and Sentinel-2 maps.</li>
 <li><b>Moran’s I:</b> Checks whether the model’s leftover errors still cluster in space.</li>
 </ul>
-{{ "modis_burned_area logistic_probability_and_odds" | teach | safe }}
+{{ "nasa_firms_active_fire modis_burned_area" | teach | safe }}
+<h4>Detection rate and uncertainty</h4>
+{{ m.guideFigure("severity_wilson_interval", "Both samples show 70 percent detection, with a wider interval for 14 out of 20 than for 140 out of 200.", "Illustrative 95% Wilson intervals. Detection is 70% in both samples. The interval is 48.1–85.5% for 14 of 20 and 63.3–75.9% for 140 of 200.") }}
+<h4>Logistic regression</h4>
+<p>The outcome is binary, with 1 for detected and 0 for missed. The fitted model estimates how the probability of detection changes with reported fire size. A rise in probability from 0.20 to 0.50 corresponds to an odds ratio of (0.50 / 0.50) / (0.20 / 0.80) = <strong>4</strong>.</p>
+{{ "logistic_probability_and_odds" | teach | safe }}
+<h4>Map agreement and spatial clustering</h4>
 <p class="formula">Jaccard = area of overlap / total combined area</p>
 <p>A value closer to 1 indicates greater agreement between the maps.</p>
 {{ "jaccard_overlap_grid morans_i_scatterplot" | teach | safe }}
@@ -212,6 +242,7 @@
 <p>The project contains input data and scripts. Participants generate the analytical results themselves.</p>
 
 <h3 id="{{ p.anchor }}-l3">3. Data formats and preparation</h3>
+{{ m.guideFigure("severity_raster_vector", "A raster patch is made of cells. A vector example shows a boundary, line and point.", "Rasters store a value per cell. Vector data store features such as fire locations and mapped boundaries.") }}
 <div class="tbl tbl-narrow"><table><thead><tr><th scope="col">Format</th><th scope="col">Purpose</th></tr></thead>
 <tbody>
 <tr><td>CSV</td><td>Fire records and statistical tables</td></tr>
