@@ -1,25 +1,12 @@
 {% import "pg/macros.njk" as m %}
+{% import "pg/practical-intro.njk" as cover %}
 {% set st = p.stage %}
 {% set cbi = p.number == 3 %}
-{% set stages = [["Understand", "Understand the science"], ["Learn", "Understand the analysis"], ["Execute", "Run the R code"], ["Generate", "Produce actual results"], ["Interpret", "Apply the findings"]] %}
-<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
-<div class="sev-cover">
-<div class="sev-plate">
-<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 0{{ p.number }}</p>
-<h1>{% if cbi %}Composite Burn Index and Field Sampling{% else %}Active Fire Detection{% endif %}</h1>
-<p class="lead">{{ p.purpose }}</p>
-</div>
 {% if cbi %}
-<img class="guide-intro-image" src="assets/participant/guide_cbi_team.jpg" alt="A field team examining ground and vegetation in a burned forest" fetchpriority="high">
+{{ cover.practicalIntro(p, "Composite Burn Index and Field Sampling", p.purpose, "guide_cbi_team.jpg", "A field team examining ground and vegetation in a burned forest") }}
 {% else %}
-<img class="guide-intro-image" src="assets/participant/guide_fire_aerial_smoke.jpg" alt="Smoke and glowing fire fronts visible from above" fetchpriority="high">
+{{ cover.practicalIntro(p, "Active Fire Detection", p.purpose, "guide_fire_aerial_smoke.jpg", "Smoke and glowing fire fronts visible from above") }}
 {% endif %}
-<div class="sev-outcomes"><h2 class="lbl">By the end of this page you can</h2><ol>{% for x in p.outcomes %}<li>{{ x }}</li>{% endfor %}</ol></div>
-</div>
-<ol class="stage-map" aria-label="The five stages of this page">
-{% for s in stages %}<li><a href="#{{ p.anchor }}-{{ s[0] | lower }}"><b>0{{ loop.index }}</b><span>{{ s[0] }}<small>{{ s[1] }}</small></span></a></li>{% endfor %}
-</ol>
-</header>
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ m.stageHead("01", "UNDERSTAND", "Scientific foundation", p.purpose) }}
