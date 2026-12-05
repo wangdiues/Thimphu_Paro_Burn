@@ -100,7 +100,7 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
     border: 1px solid rgb(26 56 48 / .25);
     border-radius: clamp(1rem, 2.4vw, 1.75rem);
     background:
-      linear-gradient(0deg, rgb(12 26 22 / .48), transparent 67%),
+      linear-gradient(0deg, rgb(12 26 22 / .82), transparent 80%),
       #34453e url("participant/hero_fire.jpg") center 66% / cover no-repeat;
     box-shadow: 0 26px 60px -35px rgb(11 32 26 / .75);
   }
@@ -108,10 +108,7 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
     width: fit-content;
     max-width: 100%;
     padding: clamp(1rem, 3vw, 1.85rem);
-    border: 1px solid rgb(255 255 255 / .29);
-    border-radius: clamp(.85rem, 2vw, 1.25rem);
-    background: #182c29;
-    box-shadow: 0 14px 45px rgb(9 19 17 / .3), inset 0 1px rgb(255 255 255 / .08);
+    text-shadow: 0 1px 4px rgb(9 19 17 / .85);
   }
   .setup-hero .p-kicker {
     margin: 0 0 .65rem;
@@ -165,11 +162,10 @@ section { padding-top: 3.2rem; margin-top: 3.2rem; border-top: 1px solid var(--l
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   @media screen and (prefers-reduced-transparency: no-preference) {
-    .setup-hero-content, .pg-setup .rail-box {
+    .pg-setup .rail-box {
       -webkit-backdrop-filter: blur(17px) saturate(135%);
       backdrop-filter: blur(17px) saturate(135%);
     }
-    .setup-hero-content { background: rgb(18 37 34 / .76); }
   }
 }
 @media screen and (prefers-reduced-transparency: reduce) {
