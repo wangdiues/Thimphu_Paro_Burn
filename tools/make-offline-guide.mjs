@@ -1,7 +1,7 @@
 // Make the offline copy of the five workshop pages that ships in the ZIP: a guide/ folder with the pages, the
 // stylesheets, the scripts and the figures.
 //   node tools/make-offline-guide.mjs <output folder> [--version X.Y.Z]
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const out = process.argv[2];
@@ -17,6 +17,9 @@ for (const file of ["tokens.css", "theme.js", "participant.css", "participant.js
   copyFileSync(join(root, "assets", file), join(out, "assets", file));
 for (const file of readdirSync(join(root, "assets", "participant")).filter((f) => /\.(png|jpg)$/.test(f)))
   copyFileSync(join(root, "assets", "participant", file), join(out, "assets", "participant", file));
+// The result downloads (tables, maps, reports) that the pages link to.
+if (existsSync(join(root, "assets", "participant", "downloads")))
+  cpSync(join(root, "assets", "participant", "downloads"), join(out, "assets", "participant", "downloads"), { recursive: true });
 for (const page of pages) {
   let html = readFileSync(join(root, page), "utf8").replace('<main id="main" class="doc">',
     '<main id="main" class="doc">\n<p class="aside">Offline copy of the workshop pages, opened from the project folder.</p>');
