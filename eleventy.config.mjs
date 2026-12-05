@@ -7,5 +7,6 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 export default function (config) {
   participantConfig(config, read);
   config.addPassthroughCopy("src/assets");
+  config.ignores.add("src/assets/**");   // downloads such as 00_data_health.md are copied, never rendered as pages
   return { dir: { input: "src", output: "_site" } };
 }

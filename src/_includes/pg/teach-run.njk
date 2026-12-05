@@ -1,0 +1,27 @@
+{#- Execute and Generate of a stepwise practical: one seven-part card per block (pg/teach.njk), the last card (Verify) in Generate.
+    Used by recovery.njk and full-analysis.njk when p.teach; severity.njk has its own copy with the Practical 01 output table. -#}
+{% import "pg/macros.njk" as m %}
+{% import "pg/teach.njk" as t %}
+<section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
+{{ m.stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code step by step: each block runs one step of the method.") }}
+<h3 class="step-h" id="{{ p.anchor }}-make">Create your script</h3>
+<ol>
+<li>Complete Practical 01 first: this practical reads the {% if p.number == 4 %}burned patches and the incident summary{% elif p.number == 3 %}burned patches and spectral-change maps{% else %}burned patches{% endif %} that Practical 01 saved in <code>data/derived/</code>.</li>
+<li>In RStudio, with <code>forest_fire_thimphu_paro.Rproj</code> open, choose <b>Session → Restart R</b> so that the practical starts in a clean session.</li>
+<li>Open <code>r_studio_run/{{ p.file }}</code>. If it is not in your project, choose <b>File → New File → R Script</b>, copy the <a href="#{{ p.anchor }}-script">complete script</a> at the end of this page into it and save it under that name.</li>
+<li>Run the blocks in order, in the same session: put the cursor in a block and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>. Each block uses the objects made by the blocks before it.</li>
+</ol>
+<div class="part-head" id="{{ p.anchor }}-step2"><h3>Run the analysis, step by step</h3></div>
+<p class="note"><b>Every block from Block 02 on is one section of <code>{{ p.teachSource }}</code></b>, the official analysis, copied unchanged. Together the blocks write every file in <code>outputs/{{ p.folder }}</code>.{% if p.teachMinutes %} On the reference laptop the whole practical ran in about {{ p.teachMinutes }} minute{% if p.teachMinutes != 1 %}s{% endif %}.{% endif %} Each card shows: <b>A</b> the concept, <b>B</b> the functions used, <b>C</b> the code, <b>D</b> the Console, <b>E</b> a short look command and the result, <b>F</b> what it means and <b>G</b> how to check it.</p>
+<nav class="blk-index" aria-label="Blocks of Practical 0{{ p.number }}"><p class="lbl">Blocks of Practical 0{{ p.number }}</p><ol>{% for b in p.blocks %}<li><a href="#{{ p.anchor }}-b{{ b.number }}"><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
+{% for b in p.blocks %}{% if not loop.last %}{{ t.card(b, p.anchor, loop.index, p.blocks.length) }}{% endif %}{% endfor %}
+</section>
+
+<section id="{{ p.anchor }}-generate" class="stage stage-4" data-section="{{ p.anchor }}-generate">
+{{ m.stageHead("04", "GENERATE", "Produce your outputs", "Every official result was written by the blocks you ran: check that your laptop reproduced them.") }}
+<p>The blocks you ran saved the results of this practical. They are your own outputs, made on your laptop:</p>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Folder or file</th><th scope="col">Written by</th><th scope="col">Contents</th></tr></thead>
+<tbody>{% for r in p.teachOutputs %}<tr><td><code>{{ r[0] }}</code></td><td>{{ r[1] }}</td><td>{{ r[2] }}</td></tr>{% endfor %}</tbody></table></div>
+<h3 class="step-h">Check your outputs</h3>
+{{ t.card(p.blocks | last, p.anchor, p.blocks.length, p.blocks.length) }}
+</section>

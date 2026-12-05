@@ -33,11 +33,11 @@
 {%- endif %}
 {%- if loop.index0 == here and p %}
 <ol class="rail-toc">
-{% if p.fullGuide or p.outline %}
+{% if p.fullGuide or p.outline or p.teach %}
 {% for name in ["Understand", "Learn", "Execute", "Generate", "Interpret"] %}
 <li><a href="#{{ p.anchor }}-{{ name | lower }}" data-rail="{{ p.anchor }}-{{ name | lower }}">0{{ loop.index }} {{ name }}</a>
 {% if name == "Execute" or name == "Generate" %}
-<span class="ticks">{% for b in p.blocks %}{% if (b.number < "10" and name == "Execute") or (b.number >= "10" and name == "Generate") %}
+<span class="ticks">{% for b in p.blocks %}{% if (p.teach and ((not loop.last and name == "Execute") or (loop.last and name == "Generate"))) or (not p.teach and ((b.number < "10" and name == "Execute") or (b.number >= "10" and name == "Generate"))) %}
 <a href="#{{ p.anchor }}-b{{ b.number }}" class="tick" data-tick="{{ p.anchor }}-b{{ b.number }}" title="Block {{ b.number }}: {{ b.title }}"><span class="sr">Block {{ b.number }}: {{ b.title }}</span></a>
 {% endif %}{% endfor %}</span>
 {% endif %}</li>

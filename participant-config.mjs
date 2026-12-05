@@ -1,4 +1,5 @@
 // Eleventy set-up for the participant guide (participant-guide.html).
+import { existsSync } from "node:fs";
 // Each script is split into its "# Block NN: Title ----" sections. The What / Why / What-you-should-see header of a
 // block becomes prose on the page; the rest is shown as code. Console output comes from the reference run
 // (participant-data/block_outputs.json, made by scripts/capture_block_outputs.R in the package).
@@ -17,7 +18,7 @@ export function participantConfig(config, read) {
   const outputs = JSON.parse(read("./participant-data/block_outputs.json"));
   const captions = JSON.parse(read("./participant-data/captions.json"));
 
-  const parseScript = (file) => {
+  const parseScript = (file, requireNotes = true) => {
     const path = `code/participant/r_studio_run/${file}`;
     const code = read(`./src/${path}`).replace(/\r\n/g, "\n");
     const lines = code.split("\n");
@@ -49,7 +50,7 @@ export function participantConfig(config, read) {
       };
     });
     if (!blocks.length) throw new Error("No blocks in " + path);
-    for (const b of blocks)
+    if (requireNotes) for (const b of blocks)
       if (!b.what || !b.why || !b.see) throw new Error(`Block ${b.number} of ${file} lacks What / Why / What you should see`);
     return { path, code, blocks };
   };
@@ -150,15 +151,28 @@ export function participantConfig(config, read) {
     check: (() => { const s = parseScript("00_check_project.R"); return { ...s, blocks: finish(s.blocks, "check", "none", s.code) }; })(),
     captions,
     practicals: practicals.map((p, index) => {
-      const script = parseScript(p.file);
-      if (script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const anchor = `practical-${index + 1}`;
+      // Stepwise practicals: seven-part teaching cards from participant-data/teach_pNN.json (tools/build-teach.mjs).
+      const teachFile = `./participant-data/teach_p0${index + 1}.json`;
+      const teach = existsSync(new URL(teachFile, import.meta.url)) ? JSON.parse(read(teachFile)) : null;
+      const script = parseScript(p.file, !teach);
+      if (!teach && script.blocks.length !== 11) throw new Error(`${p.file} must have 11 blocks (10 Generate, 11 Verify)`);
       const recovery = p.id === "p2";
       const fullGuide = p.id === "p3" || p.id === "p4";
-      const annotated = recovery
-        ? withNotes(script, p.file, recoveryNotes)
-        : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] });
-      const blocks = finish(annotated, anchor, "practical", script.code).map((block) => recovery ? block : { ...block, fullGuide: true });
+      let blocks;
+      if (teach) {
+        if (teach.blocks.length !== script.blocks.length) throw new Error(`${teachFile} is out of date: run tools/sync-participant.mjs`);
+        blocks = teach.blocks.map((b, i) => {
+          if (b.copyText !== blockText(script.code, b.number)) throw new Error(`${teachFile} Block ${b.number} differs from ${p.file}: run tools/sync-participant.mjs`);
+          return { ...b, teach: true, prev: i > 0 ? `${anchor}-b${teach.blocks[i - 1].number}` : null,
+            next: i < teach.blocks.length - 1 ? `${anchor}-b${teach.blocks[i + 1].number}` : null };
+        });
+      } else {
+        const annotated = recovery
+          ? withNotes(script, p.file, recoveryNotes)
+          : withNotes(script, p.file, { ...p.blocks, ...newBlocks[p.id] }, { ...practicalOutputs[p.id], ...newOutputs[p.id] });
+        blocks = finish(annotated, anchor, "practical", script.code).map((block) => recovery ? block : { ...block, fullGuide: true });
+      }
       const c = concepts[p.id];
       const cscript = parseScript(c.file);
       const conceptBlocks = recovery || fullGuide ? [] : finish(withNotes(cscript, c.file, c.blocks), `${anchor}-concepts`, "concept", cscript.code);
@@ -180,7 +194,7 @@ export function participantConfig(config, read) {
       const conceptHtml = site.sections.filter((k) => k !== "4-6").map(sectionHtml).join("\n");
       const outline = stages[p.id]?.outline ? buildOutline(stages[p.id].outline, sections, `${site.slug}.html`, anchor, fig, blocks, conceptBlocks) : null;
       return {
-        ...p, ...script, blocks, recovery, fullGuide, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
+        ...p, ...script, blocks, recovery, fullGuide, teach: !!teach, teachSource: teach?.source, teachOutputs: teach?.outputs ?? [], folder: p.folder ?? ({ p1: "01-severity", p2: "02-recovery", p3: "03-cbi-plan", p4: "04-active-fire" })[p.id], teachMinutes: teach?.totalSeconds ? Math.round(teach.totalSeconds / 60) : null, number: index + 1, outline, anchor, page: site.slug + ".html", pageNo: index + 2, short: site.short,
         concepts: conceptHtml,
         sourceDetails: p.id === "p4" ? sectionHtml("4-6") : "",
         group: groups.find((g) => g.practical === p.id),

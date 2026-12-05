@@ -1,0 +1,541 @@
+{
+  "title": "Satellite detection and provisional spectral-change mapping of DoFPS fire incidents, Paro and Thimphu, 2018-2025",
+  "years": [2018, 2025],
+  "incidents_total": 53,
+  "incidents_imaged": 46,
+  "pairs": 91,
+  "incidents_no_imagery": ["DOFPS_2017_R00008", "DOFPS_2022_R00012", "DOFPS_2022_R00023", "DOFPS_2022_R00024", "DOFPS_2024_ID195", "DOFPS_2024_ID210", "DOFPS_2025_ID323"],
+  "fallback_pairs": 1,
+  "incidents_mapped": 21,
+  "rule_q": 0.995,
+  "rule_min_ha": 1,
+  "detection_all": 0.417582417582418,
+  "placebo_selection": 0.0630372492836676,
+  "placebo_heldout": 0.0696489241223103,
+  "placebo_heldout_ci": [0.0586867235108626, 0.0824793559846131],
+  "placebo_heldout_no_thermal": 0.0623543123543124,
+  "placebo_bands": [
+    {
+      "set": "Held-out zones",
+      "band": "1.5-2.5 km",
+      "zones": 703,
+      "detections": 49,
+      "rate": 0.069701280227596,
+      "low": 0.0531221012028496,
+      "high": 0.0909577039472718,
+      "zones_with_thermal": 31,
+      "detections_with_thermal": 9,
+      "rate_without_thermal": 0.0595238095238095,
+      "_row": "Held-out zones.1.5-2.5 km"
+    },
+    {
+      "set": "Held-out zones",
+      "band": "2.5-3.5 km",
+      "zones": 711,
+      "detections": 46,
+      "rate": 0.0646976090014065,
+      "low": 0.0488527095792118,
+      "high": 0.0852211887501524,
+      "zones_with_thermal": 16,
+      "detections_with_thermal": 5,
+      "rate_without_thermal": 0.0589928057553957,
+      "_row": "Held-out zones.2.5-3.5 km"
+    },
+    {
+      "set": "Held-out zones",
+      "band": "3.5-4.5 km",
+      "zones": 352,
+      "detections": 28,
+      "rate": 0.0795454545454545,
+      "low": 0.0556056366947158,
+      "high": 0.112563571177551,
+      "zones_with_thermal": 3,
+      "detections_with_thermal": 2,
+      "rate_without_thermal": 0.0744985673352436,
+      "_row": "Held-out zones.3.5-4.5 km"
+    },
+    {
+      "set": "Selection zones",
+      "band": "3.5-4.5 km",
+      "zones": 349,
+      "detections": 22,
+      "rate": 0.0630372492836676,
+      "low": 0.0419936757762932,
+      "high": 0.0935957785284146,
+      "zones_with_thermal": 3,
+      "detections_with_thermal": 0,
+      "rate_without_thermal": 0.0635838150289017,
+      "_row": "Selection zones.3.5-4.5 km"
+    }
+  ],
+  "thermal": [
+    {
+      "thermal_evidence": "Thermal evidence within 1 km",
+      "pairs": 26,
+      "detected": 23,
+      "rate": 0.884615384615385,
+      "low": 0.710237069131017,
+      "high": 0.959968281788505
+    },
+    {
+      "thermal_evidence": "No thermal evidence",
+      "pairs": 65,
+      "detected": 15,
+      "rate": 0.230769230769231,
+      "low": 0.145137084509888,
+      "high": 0.346449398082033
+    }
+  ],
+  "patch_thermal_share": 0.605263157894737,
+  "detection_lt1": 0.145833333333333,
+  "detection_ge10": 0.923076923076923,
+  "odds_ratio": 9.47012666335901,
+  "sensor_agreement": 0.911111111111111,
+  "n_both": 45,
+  "sensor_jaccard_median": 0.774451097804391,
+  "spearman_area": 0.778246606881358,
+  "spearman_p": 8.87186340472587e-09,
+  "median_mapped_to_reported": 1.0731191885038,
+  "atlas_total": {
+    "unique_ha": 1135.24,
+    "low_ha": 116.84,
+    "moderate_ha": 502,
+    "high_ha": 516.4,
+    "repeat_ha": 40.44
+  },
+  "atlas_by_dzongkhag": [
+    {
+      "dzongkhag": "Paro",
+      "unique_ha": 195.08,
+      "low_ha": 28.24,
+      "moderate_ha": 111.32,
+      "high_ha": 55.52,
+      "repeat_ha": 0
+    },
+    {
+      "dzongkhag": "Thimphu",
+      "unique_ha": 940.16,
+      "low_ha": 88.6,
+      "moderate_ha": 390.68,
+      "high_ha": 460.88,
+      "repeat_ha": 40.44
+    }
+  ],
+  "sensor_totals": [
+    {
+      "map": "Landsat only (46 incidents imaged)",
+      "incidents_mapped": 18,
+      "unique_ha": 1045.8,
+      "low_ha": 92.44,
+      "moderate_ha": 520.8,
+      "high_ha": 432.56,
+      "repeat_ha": 32.72
+    },
+    {
+      "map": "Sentinel-2 only (45 incidents imaged)",
+      "incidents_mapped": 20,
+      "unique_ha": 1111.12,
+      "low_ha": 124,
+      "moderate_ha": 513.4,
+      "high_ha": 473.72,
+      "repeat_ha": 41.2
+    }
+  ],
+  "area_range": [
+    {
+      "choice": "Main analysis (sum of selected incident maps)",
+      "sum_ha": 1175.75,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Landsat only (46 incidents imaged)",
+      "sum_ha": 1045.8,
+      "note": "union over all incidents mapped by that sensor"
+    },
+    {
+      "choice": "Sentinel-2 only (45 incidents imaged)",
+      "sum_ha": 1111.12,
+      "note": "union over all incidents mapped by that sensor"
+    },
+    {
+      "choice": "Rule q = 0.995, min 1.00 ha",
+      "sum_ha": 1175.75,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Rule q = 0.990, min 2.00 ha",
+      "sum_ha": 1212.67,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Rule q = 0.995, min 2.00 ha",
+      "sum_ha": 1148.85,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Search radius 100 m",
+      "sum_ha": 851.17,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Search radius 250 m",
+      "sum_ha": 896.15,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Search radius 500 m",
+      "sum_ha": 1175.75,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Search radius 1000 m",
+      "sum_ha": 1485.2,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Windows: v1.0 (adjacent 90 d)",
+      "sum_ha": 1078.8,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Windows: season-matched, 30 d",
+      "sum_ha": 1087.42,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Windows: season-matched, 60 d",
+      "sum_ha": 1262.02,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Windows: season-matched, 90 d (main)",
+      "sum_ha": 1175.75,
+      "note": "sum over the incidents of the main map"
+    },
+    {
+      "choice": "Windows: extended (+1 yr, same season)",
+      "sum_ha": 1218.94,
+      "note": "sum over the incidents of the main map"
+    }
+  ],
+  "area_range_min": 851.17,
+  "area_range_max": 1485.2,
+  "sum_incident_maps": 1175.75,
+  "by_year": [
+    {
+      "report_year": 2019,
+      "mapped_area_ha": 307.53,
+      "low_ha": 26.91,
+      "moderate_ha": 138.24,
+      "high_ha": 142.38
+    },
+    {
+      "report_year": 2020,
+      "mapped_area_ha": 1.72,
+      "low_ha": 0.24,
+      "moderate_ha": 1.28,
+      "high_ha": 0.2
+    },
+    {
+      "report_year": 2021,
+      "mapped_area_ha": 252.14,
+      "low_ha": 17.71,
+      "moderate_ha": 91.59,
+      "high_ha": 142.84
+    },
+    {
+      "report_year": 2022,
+      "mapped_area_ha": 4.76,
+      "low_ha": 1.68,
+      "moderate_ha": 3,
+      "high_ha": 0.08
+    },
+    {
+      "report_year": 2023,
+      "mapped_area_ha": 131.56,
+      "low_ha": 13.76,
+      "moderate_ha": 91.32,
+      "high_ha": 26.48
+    },
+    {
+      "report_year": 2024,
+      "mapped_area_ha": 82.88,
+      "low_ha": 12.92,
+      "moderate_ha": 46.32,
+      "high_ha": 23.64
+    },
+    {
+      "report_year": 2025,
+      "mapped_area_ha": 395.16,
+      "low_ha": 53.84,
+      "moderate_ha": 159.56,
+      "high_ha": 181.76
+    }
+  ],
+  "radius": [
+    {
+      "radius_m": 100,
+      "detection": 0.32967032967033,
+      "area_ha": 851.17
+    },
+    {
+      "radius_m": 250,
+      "detection": 0.351648351648352,
+      "area_ha": 896.15
+    },
+    {
+      "radius_m": 500,
+      "detection": 0.417582417582418,
+      "area_ha": 1175.75
+    },
+    {
+      "radius_m": 1000,
+      "detection": 0.472527472527473,
+      "area_ha": 1485.2
+    }
+  ],
+  "windows": [
+    {
+      "config": "extended (+1 yr, same season)",
+      "pairs_available": 88,
+      "detection": 0.295454545454545,
+      "area_ha_sum": 2160.43,
+      "high_share": 0.164124083164693,
+      "jaccard_vs_main": 0.440890068388282,
+      "class_agreement_vs_main": 0.586701856739362,
+      "_row": "extended (+1 yr, same season)"
+    },
+    {
+      "config": "season-matched, 30 d",
+      "pairs_available": 89,
+      "detection": 0.359550561797753,
+      "area_ha_sum": 1730.29,
+      "high_share": 0.259906427221954,
+      "jaccard_vs_main": 0.717770509675661,
+      "class_agreement_vs_main": 0.812416935636985,
+      "_row": "season-matched, 30 d"
+    },
+    {
+      "config": "season-matched, 60 d",
+      "pairs_available": 90,
+      "detection": 0.422222222222222,
+      "area_ha_sum": 1975.1,
+      "high_share": 0.231879066082105,
+      "jaccard_vs_main": 0.733912824389015,
+      "class_agreement_vs_main": 0.842459404716949,
+      "_row": "season-matched, 60 d"
+    },
+    {
+      "config": "season-matched, 90 d (main)",
+      "pairs_available": 90,
+      "detection": 0.411111111111111,
+      "area_ha_sum": 1934.81,
+      "high_share": 0.239529689609069,
+      "jaccard_vs_main": 1,
+      "class_agreement_vs_main": 1,
+      "_row": "season-matched, 90 d (main)"
+    },
+    {
+      "config": "v1.0 (adjacent 90 d)",
+      "pairs_available": 91,
+      "detection": 0.461538461538462,
+      "area_ha_sum": 2333.54,
+      "high_share": 0.213158795596691,
+      "jaccard_vs_main": 0.731907070031757,
+      "class_agreement_vs_main": 0.911994747659283,
+      "_row": "v1.0 (adjacent 90 d)"
+    }
+  ],
+  "nonforest_share": 0.497153167602245,
+  "nonforest_composition": [
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Bare",
+      "Freq": 0.0194269855521998
+    },
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Built",
+      "Freq": 0.0114276385601175
+    },
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Crops",
+      "Freq": 0.0141212962207167
+    },
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Shrub and scrub",
+      "Freq": 0.673822545098359
+    },
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Trees",
+      "Freq": 0.28014039670231
+    },
+    {
+      "source": "Dynamic World, year before the fire",
+      "class": "Water",
+      "Freq": 0.00106113786629663
+    },
+    {
+      "source": "ESA WorldCover 2021",
+      "class": "Bare / sparse",
+      "Freq": 8.06516654568917e-05
+    },
+    {
+      "source": "ESA WorldCover 2021",
+      "class": "Built-up",
+      "Freq": 0.000322606661827567
+    },
+    {
+      "source": "ESA WorldCover 2021",
+      "class": "Cropland",
+      "Freq": 0.00604887490926688
+    },
+    {
+      "source": "ESA WorldCover 2021",
+      "class": "Grassland",
+      "Freq": 0.735785143963223
+    },
+    {
+      "source": "ESA WorldCover 2021",
+      "class": "Tree cover",
+      "Freq": 0.257762722800226
+    }
+  ],
+  "nf_grass_shrub": 0.665779498346641,
+  "nf_trees": 0.276796515848052,
+  "nf_crops_built": 0.0444390676667473,
+  "fuel_models": [
+    {
+      "descriptor": "fuelbed_depth_cm",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": 0.305228525271517,
+      "ci_low": -0.167718027015659,
+      "ci_high": 0.778175077558694,
+      "t_value": 1.26493766925467,
+      "spearman": 0.0285714285714286,
+      "singular": false,
+      "p_wald": 0.205893672596536,
+      "p_bh": 0.394045471044212,
+      "_row": "Estimate"
+    },
+    {
+      "descriptor": "litter_depth_cm",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": 0.0424423245588727,
+      "ci_low": -0.431577649754395,
+      "ci_high": 0.51646229887214,
+      "t_value": 0.175492512221467,
+      "spearman": 0.195488721804511,
+      "singular": true,
+      "p_wald": 0.860692653864913,
+      "p_bh": 0.860692653864913,
+      "_row": "Estimate1"
+    },
+    {
+      "descriptor": "litter_cover_pct",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": -0.211341576649734,
+      "ci_low": -0.595940414218497,
+      "ci_high": 0.173257260919028,
+      "t_value": -1.07704301149745,
+      "spearman": 0.203007518796992,
+      "singular": false,
+      "p_wald": 0.281461050745866,
+      "p_bh": 0.394045471044212,
+      "_row": "Estimate2"
+    },
+    {
+      "descriptor": "understorey_cover_pct",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": -0.381994752605161,
+      "ci_low": -0.771369854134664,
+      "ci_high": 0.00738034892434192,
+      "t_value": -1.92284948925884,
+      "spearman": -0.0766917293233083,
+      "singular": false,
+      "p_wald": 0.0544989547989977,
+      "p_bh": 0.381492683592984,
+      "_row": "Estimate3"
+    },
+    {
+      "descriptor": "shrub_cover_pct",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": 0.250934146299976,
+      "ci_low": -0.119527657497358,
+      "ci_high": 0.621395950097311,
+      "t_value": 1.32761575338281,
+      "spearman": 0.353383458646617,
+      "singular": false,
+      "p_wald": 0.184305077614873,
+      "p_bh": 0.394045471044212,
+      "_row": "Estimate4"
+    },
+    {
+      "descriptor": "canopy_cover_pct",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": -0.108296379096919,
+      "ci_low": -0.583217407413503,
+      "ci_high": 0.366624649219665,
+      "t_value": -0.446939365440072,
+      "spearman": -0.0571428571428571,
+      "singular": true,
+      "p_wald": 0.654918840140672,
+      "p_bh": 0.764071980164118,
+      "_row": "Estimate5"
+    },
+    {
+      "descriptor": "cwd_biomass_mg_ha",
+      "n_patches": 20,
+      "n_fires": 18,
+      "std_coef": 0.241521090355421,
+      "ci_low": -0.16909839542192,
+      "ci_high": 0.652140576132761,
+      "t_value": 1.15284674374493,
+      "spearman": 0.106766917293233,
+      "singular": true,
+      "p_wald": 0.248973294423535,
+      "p_bh": 0.394045471044212,
+      "_row": "Estimate6"
+    }
+  ],
+  "shrub_post2022": {
+    "rho": 0.335164835164835,
+    "p": 0.26294314035936,
+    "n": 15
+  },
+  "terrain": [
+    {
+      "term": "(Intercept)",
+      "Estimate": 0.0922805949489084,
+      "Std..Error": 0.223430487397723,
+      "t.value": 0.413017023879298
+    },
+    {
+      "term": "northness",
+      "Estimate": 0.301724130119628,
+      "Std..Error": 0.45568169935146,
+      "t.value": 0.662137914577326
+    },
+    {
+      "term": "scale(mean_slope_deg)",
+      "Estimate": 0.568619847536517,
+      "Std..Error": 0.187759582434678,
+      "t.value": 3.02844648546415
+    }
+  ],
+  "moran_p": 0.797289648038792,
+  "rdnbr_rbr_iqr_ratio": 3.49498595307198,
+  "rbr_ub_equivalent": 77.7907427284628,
+  "median_ring_offset": 0.00200000507831574,
+  "later_incident_pairs": 18,
+  "median_shadow": 0
+}

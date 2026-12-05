@@ -271,6 +271,9 @@
 <p>After completing the practical, participants will generate individual fire trajectories, multi-fire recovery trends, model estimates, confidence intervals, statistical tables and recovery figures.</p>
 </section>
 
+{% if p.teach %}
+{% include "pg/teach-run.njk" %}
+{% else %}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the analysis for all eligible fires and compare their trajectories with the training fire.") }}
 <div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all eligible fires</h3></div>
@@ -301,6 +304,8 @@
 <p>Find the check report in <code>outputs/02-recovery/process_data/verification.csv</code>.
 The full analysis also writes research tables, the incident summary CSV and model JSON to <code>process_data/</code>, and research plots to the format subfolders in <code>figures/</code>. The <a href="#recovery-output-files">output file guide</a> explains where to find each result.</p>
 </section>
+
+{% endif %}
 
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
 {{ stageHead("05", "INTERPRET", "Understand the findings", "Use the trajectories and their uncertainty to assess how long the spectral signal persists.") }}

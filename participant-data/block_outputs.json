@@ -3,7 +3,7 @@
     "01": "R version 4.4.0 (2024-04-24 ucrt) \nGDAL 3.10.1 | PROJ 9.5.1 | GEOS 3.13.0 ",
     "02": "Project folder: D:/forest_fire_thimphu_paro",
     "03": "Warning message:\nSome paths are 272 characters long: move the project to a shorter folder such as D:/forest_fire_thimphu_paro.\nFree space on D: 204.2 GB",
-    "04": "All required configuration files, scripts and input datasets are present.\nReady for practical 01."
+    "04": "                                                              file present\n                                              config/settings.json    TRUE\n                                     config/training_examples.json    TRUE\n                                                     R/tp_common.R    TRUE\n                                                    R/sci_figure.R    TRUE\n                                     scripts/02_severity_mapping.R    TRUE\n                                   scripts/03_post_fire_recovery.R    TRUE\n                                       scripts/04_cbi_field_plan.R    TRUE\n                                     scripts/15_top6_active_fire.R    TRUE\n                                  scripts/16_active_fire_results.R    TRUE\n                          data/derived/incident_sensor_metrics.csv    TRUE\n                                data/derived/results_severity.json    TRUE\n                                data/derived/results_recovery.json    TRUE\n                              data/derived/results_field_plan.json    TRUE\n                             data/derived/results_active_fire.json    TRUE\n                   data/derived/field_plan/A_calibration_plots.csv    TRUE\n                     data/derived/field_plan/B_accuracy_sample.csv    TRUE\n                                data/derived/afire/fire_events.csv    TRUE\n outputs/02-recovery/process_data/02_incident_year_trajectory.xlsx    TRUE\n                outputs/04-active-fire/afire_largest_catalogue.csv    TRUE\nFiles in the project: 3114\nReady for practical 01."
   },
   "concepts-01-one-fire.R": {
     "01": "Packages are ready.",
@@ -29,6 +29,29 @@
     "09": "",
     "10": "                    class pixels area_ha\n       No detected change  19248  769.92\n      Low spectral change     36    1.44\n Moderate spectral change    861   34.44\n     High spectral change   2934  117.36\nMapped area of the training fire: 153.24 ha\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity.xlsx\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity_map.tif\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity.png",
     "11": "                                        check  yours reference status\n              Training fire, mapped area (ha) 153.24    153.24  MATCH\n      Training fire, low spectral change (ha)   1.44      1.44  MATCH\n Training fire, moderate spectral change (ha)  34.44     34.44  MATCH\n     Training fire, high spectral change (ha) 117.36    117.36  MATCH\n             Detection rate, all 91 pairs (%)   41.8      41.8  MATCH\nAll 5 checks match the reference results.\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/01-severity_verify.csv"
+  },
+  "concepts-02-trajectory.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro\nTrajectory fire: DOFPS_2021_R00034",
+    "03": "Fire DOFPS_2021_R00034 on 2021-12-20, mapped 217.0 ha; year 0 = 2022",
+    "04": "Patch: 217.0 ha   Ring: 6286 ha",
+    "05": " year  t patch_nbr ring_nbr\n 2016 -6     0.148    0.465\n 2017 -5     0.190    0.502\n 2018 -4     0.144    0.476\n 2019 -3     0.128    0.479\n 2020 -2     0.126    0.471\n 2021 -1     0.139    0.505\n 2022  0     0.002    0.502\n 2023  1     0.000    0.483\n 2024  2     0.026    0.447\n 2025  3     0.083    0.456",
+    "06": " year  t   diff    rel\n 2016 -6 -0.317  0.049\n 2017 -5 -0.312  0.054\n 2018 -4 -0.332  0.034\n 2019 -3 -0.351  0.015\n 2020 -2 -0.345  0.021\n 2021 -1 -0.366  0.000\n 2022  0 -0.500 -0.134\n 2023  1 -0.483 -0.117\n 2024  2 -0.421 -0.055\n 2025  3 -0.373 -0.007\nPicture saved: teaching_outputs/concepts/c02_06_trajectory_by_hand.png",
+    "07": " year  t rel_by_hand rel_script_03\n 2020 -2       0.021         0.020\n 2021 -1       0.000         0.000\n 2022  0      -0.134        -0.142\n 2023  1      -0.117        -0.118\n 2024  2      -0.055        -0.054\n 2025  3      -0.007        -0.006",
+    "08": "  t fires simple_mean model_mean\n -2    21       0.018      0.018\n -1    21       0.000      0.000\n  0    20      -0.146     -0.145\n  1    14      -0.117     -0.120\n  2    10      -0.112     -0.112\n  3     8      -0.105     -0.102\n  4     6      -0.095     -0.085\nPicture saved: teaching_outputs/concepts/c02_08_simple_vs_model.png"
+  },
+  "practical-02-recovery.R": {
+    "01": "Packages are ready.",
+    "02": "Project folder: D:/forest_fire_thimphu_paro",
+    "03": "Rebuild skipped: using the reference results already in the project.",
+    "04": "",
+    "05": "All required data files are available.",
+    "06": "",
+    "07": "\n-2 -1  0  1  2  3  4  5  6 \n21 21 20 14 10  8  6  2  1 \n  t incidents\n -2        21\n -1        21\n  0        20\n  1        14\n  2        10\n  3         8\n  4         6\n  5         2\n  6         1",
+    "08": "  t emmean lower.CL upper.CL\n -2  0.018   -0.016    0.051\n -1  0.000   -0.033    0.033\n  0 -0.145   -0.179   -0.111\n  1 -0.120   -0.160   -0.081\n  2 -0.112   -0.157   -0.066\n  3 -0.102   -0.152   -0.052\n  4 -0.085   -0.142   -0.029\nIncidents in the model: 21 ",
+    "09": "",
+    "10": "  t incidents\n -2        21\n -1        21\n  0        20\n  1        14\n  2        10\n  3         8\n  4         6\n  5         2\n  6         1\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery.xlsx\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery.png",
+    "11": "                          check  yours reference status\n Adjusted relative NBR, year -2  0.018     0.018  MATCH\n Adjusted relative NBR, year -1      0         0  MATCH\n  Adjusted relative NBR, year 0 -0.145    -0.145  MATCH\n  Adjusted relative NBR, year 1  -0.12     -0.12  MATCH\n  Adjusted relative NBR, year 2 -0.112    -0.112  MATCH\n  Adjusted relative NBR, year 3 -0.102    -0.102  MATCH\n  Adjusted relative NBR, year 4 -0.085    -0.085  MATCH\n        Fires followed, year -2     21        21  MATCH\n        Fires followed, year -1     21        21  MATCH\n         Fires followed, year 0     20        20  MATCH\n         Fires followed, year 1     14        14  MATCH\n         Fires followed, year 2     10        10  MATCH\n         Fires followed, year 3      8         8  MATCH\n         Fires followed, year 4      6         6  MATCH\n         Fires followed, year 5      2         2  MATCH\n         Fires followed, year 6      1         1  MATCH\nAll 16 checks match the reference results.\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/02-recovery_verify.csv"
   },
   "concepts-03-field.R": {
     "01": "Packages are ready.",
@@ -70,16 +93,5 @@
     "09": "",
     "10": "  event_source events\n    DoFPS only     42\n FIRMS + DoFPS     13\n    FIRMS only    117\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire.csv\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire.xlsx\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire_events.gpkg (172 located events)\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire.png",
     "11": "                                    check   yours reference status\n                         FIRMS detections     637       637  MATCH\n                     FIRMS thermal events     130       130  MATCH\n                   Events in both records      13        13  MATCH\n    DoFPS records without a thermal event      42        42  MATCH\n                       Fires seen burning       8         8  MATCH\n                  Images of burning fires       9         9  MATCH\n         Images in the reference workbook       9         9  MATCH\n Total FRP of the fires seen burning (MW) 15397.5   15397.5  MATCH\nAll 8 checks match the reference results.\nSaved: D:/forest_fire_thimphu_paro/teaching_outputs/04-active-fire_verify.csv"
-  },
-  "practical-02-recovery.R": {
-    "01": "Packages are ready.\nTrajectory fire: DOFPS_2021_R00034\nMapped area (ha): 217\n14 annual rasters and ./data/derived/burn_severity_paro_thimphu.gpkg",
-    "02": "Outputs: ./outputs/02-recovery\nFull recovery analysis complete.",
-    "03": "  t incidents\n -2        21\n -1        21\n  0        20\n  1        14\n  2        10\n  3         8\n  4         6\n  5         2\n  6         1",
-    "04": "Linear mixed model fit by REML ['lmerMod']\nFormula: rel ~ tf + (1 | event_id)\n\nRandom effects:\n Groups   Name        Variance Std.Dev.\n event_id (Intercept) 0.002042 0.04519\n Residual             0.003851 0.06205\nNumber of obs: 100, groups:  event_id, 21",
-    "05": " tf      emmean         SE    df    lower.CL    upper.CL  t\n -1  0.00000000 0.01675124 62.98 -0.03347492  0.03347492 -1\n -2  0.01750605 0.01675124 62.98 -0.01596887  0.05098097 -2\n 0  -0.14502459 0.01710091 65.00 -0.17917750 -0.11087168  0\n 1  -0.12041636 0.01984804 79.28 -0.15992076 -0.08091195  1\n 2  -0.11167411 0.02290838 88.52 -0.15719595 -0.06615227  2\n 3  -0.10202258 0.02522899 91.77 -0.15213123 -0.05191393  3\n 4  -0.08548532 0.02862235 93.00 -0.14232365 -0.02864700  4\n\n p.value  t\n  0.3636 -2\n  <.0001  0\n  <.0001  1\n  0.0001  2\n  0.0009  3\n  0.0115  4\n\nP value adjustment: holm method for 6 tests",
-    "07": " year  t rel_individual     rel_full delta\n 2020 -2    0.020225143  0.020225143     0\n 2021 -1    0.000000000  0.000000000     0\n 2022  0   -0.141957219 -0.141957219     0\n 2023  1   -0.117522493 -0.117522493     0\n 2024  2   -0.054215481 -0.054215481     0\n 2025  3   -0.006459465 -0.006459465     0",
-    "08": "  t incidents simple_mean    model_mean\n -2        21  0.01750605  1.750605e-02\n -1        21  0.00000000  4.229030e-17\n  0        20 -0.14578816 -1.450246e-01\n  1        14 -0.11716256 -1.204164e-01\n  2        10 -0.11194503 -1.116741e-01\n  3         8 -0.10452427 -1.020226e-01\n  4         6 -0.09543511 -8.548532e-02\n  5         2 -0.10422405            NA\n  6         1 -0.20580868            NA",
-    "09": "                decline flat (|change| <= 0.02)         no year-0 value\n                     19                       1                       1",
-    "10": "Tables and workbook: ./outputs/02-recovery/process_data\nFigures: ./outputs/02-recovery/figures"
   }
 }

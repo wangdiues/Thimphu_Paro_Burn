@@ -1,0 +1,544 @@
+{
+ "id": "p03",
+ "file": "practical-03-cbi-plan.R",
+ "source": "scripts/04_cbi_field_plan.R",
+ "outputs": [
+  [
+   "data/derived/field_plan/",
+   "Block 06",
+   "Both samples as GeoPackage, CSV and GPX, and the two blank field forms"
+  ],
+  [
+   "outputs/03-cbi-plan/00_data_health.md",
+   "Block 07",
+   "Data-health note: plots per class, months from fire to field, design notes"
+  ],
+  [
+   "outputs/03-cbi-plan/figures/",
+   "Blocks 08–09",
+   "Figures 1 and 2 as PNG, PDF and JPG"
+  ],
+  [
+   "outputs/03-cbi-plan/process_data/",
+   "Blocks 08–10",
+   "The two plot lists, plots per fire and the data behind each figure"
+  ],
+  [
+   "outputs/03-cbi-plan/report.pdf",
+   "Block 10",
+   "The report"
+  ],
+  [
+   "data/derived/results_field_plan.json",
+   "Block 10",
+   "Every number quoted in the report"
+  ]
+ ],
+ "totalSeconds": 11,
+ "blocks": [
+  {
+   "number": "01",
+   "title": "Prepare the practical and load the helpers",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 6,
+   "code": "if (!file.exists(\"R/burn_workshop.R\")) stop(\"Open forest_fire_thimphu_paro.Rproj first, then run Block 01 again.\", call. = FALSE)\nsource(\"R/burn_workshop.R\")\nburn_run <- burn_start(3)\nsource(if (file.exists(\"thimphu_paro_burn_severity/R/tp_common.R\")) \"thimphu_paro_burn_severity/R/tp_common.R\" else \"R/tp_common.R\")\nsource(tp(\"R/sci_figure.R\")); suppressPackageStartupMessages({ library(patchwork) })\nset.seed(20261124)",
+   "copyText": "# Block 01: Prepare the practical and load the helpers ----\n# What this does: checks the packages and the project folder, then runs the first lines of the stage script: it loads the shared helpers and fixes the random seed used to draw the samples.\n# Code: R/burn_workshop.R, then scripts/04_cbi_field_plan.R, first lines\n# What you should see: \"Ready. Official results: outputs/03-cbi-plan\".\n# How to read it: The seed makes the random samples in Blocks 04 and 05 the same on every laptop.\nif (!file.exists(\"R/burn_workshop.R\")) stop(\"Open forest_fire_thimphu_paro.Rproj first, then run Block 01 again.\", call. = FALSE)\nsource(\"R/burn_workshop.R\")\nburn_run <- burn_start(3)\nsource(if (file.exists(\"thimphu_paro_burn_severity/R/tp_common.R\")) \"thimphu_paro_burn_severity/R/tp_common.R\" else \"R/tp_common.R\")\nsource(tp(\"R/sci_figure.R\")); suppressPackageStartupMessages({ library(patchwork) })\nset.seed(20261124)\n",
+   "console": "Ready. Project folder: D:/bw/run\nReady. Official results: outputs/03-cbi-plan",
+   "minutes": null,
+   "concept": "<p>This practical designs fieldwork; it does not analyse field data yet. It needs the shared helpers and one fixed <b>random seed</b>: the plots are drawn at random, and the seed makes every laptop draw exactly the same plots, so everyone gets the same GPS points.</p>",
+   "functions": [
+    [
+     "source()",
+     "Runs another R file. Here it loads <code>R/burn_workshop.R</code> and the shared helpers."
+    ],
+    [
+     "burn_start()",
+     "Checks the packages, the project folder and that Practical 01 has written its GeoPackage and maps."
+    ],
+    [
+     "library()",
+     "Loads <b>patchwork</b>, which places figure panels side by side."
+    ],
+    [
+     "set.seed()",
+     "Fixes the random-number generator, so the random samples of Blocks 04 and 05 are the same on every laptop."
+    ]
+   ],
+   "meaning": "<p>Nothing is calculated yet. The look command prints the field-plan settings: <b>20</b> calibration plots per class plus 25% reserves, slopes up to 40°, at most 2 h walk from a road, plots at least 90 m apart, and <b>50</b> accuracy points per class.</p>",
+   "check": "<p>The Console ends with <code>Ready. Official results: outputs/03-cbi-plan</code> and shows no error. If you see a note about objects from an earlier run, choose <b>Session → Restart R</b> and run Block 01 again.</p>",
+   "look": {
+    "code": "# Look: the field-plan settings\nstr(CFG$field_plan)",
+    "output": "List of 12\n $ plots_per_class          : int 20\n $ reserve_fraction         : num 0.25\n $ max_walk_time_h          : int 2\n $ max_slope_deg            : int 40\n $ min_spacing_m            : int 90\n $ min_same_neighbours      : int 7\n $ min_same_neighbours_low  : int 5\n $ unburned_buffer_m        : int [1:2] 100 500\n $ priority_years           : int 2025\n $ field_season_start       : chr \"2027-01-15\"\n $ accuracy_sample_per_class: int 50\n $ accuracy_note            : chr \"Probability sample for map accuracy, independent of the calibration plots: stratified random by mapped class (i\"| __truncated__",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "02",
+   "title": "Read the mapped fires, slope and walking time",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 12,
+   "code": "FP <- CFG$field_plan\nSLUG <- \"03-cbi-plan\"\nTITLE <- \"Field design: CBI calibration plots and independent accuracy sample, Paro and Thimphu\"\nGP <- tp(\"data/derived/burn_severity_paro_thimphu.gpkg\"); OUT <- tp(\"data/derived/field_plan\")\nN_TOTAL <- ceiling(FP$plots_per_class * (1 + FP$reserve_fraction)); SEASON <- as.Date(FP$field_season_start)\nunlink(file.path(SCI_OUT_ROOT, SLUG), recursive = TRUE)\nrun <- sci_run(SLUG, TITLE, inputs = c(GP, tp(\"data/inputs/x\")))\nunlink(OUT, recursive = TRUE); dir.create(OUT, showWarnings = FALSE, recursive = TRUE)\nip <- st_read(GP, \"incident_points\", quiet = TRUE); ip <- ip[ip$map_status == \"Mapped\", ]; ip$year <- as.integer(substr(ip$start_date_local, 1, 4))\ndem <- rast(tp(\"data/inputs/dem_30m.tif\")); slope_all <- terrain(dem, \"slope\", unit = \"degrees\"); walk <- rast(tp(\"data/inputs/walk_time_to_road_h_100m.tif\"))\ntier <- function(y) ifelse(y %in% FP$priority_years, \"1 priority\", ifelse(y >= min(FP$priority_years) - 1, \"2 acceptable\", \"3 fallback (older fire)\"))\nmonths_since <- function(fd) round(as.numeric(SEASON - as.Date(fd)) / 30.44, 1)",
+   "copyText": "# Block 02: Read the mapped fires, slope and walking time ----\n# What this does: reads the field-plan settings, empties the output folders, and reads the mapped fires, slope and walking time to the nearest road.\n# Code: scripts/04_cbi_field_plan.R, section \"CONFIGURATION\"\n# What you should see: nothing printed; ip, slope_all and walk appear in the Environment pane.\n# How to read it: Only fires mapped in Practical 01 can be sampled.\n# CONFIGURATION\nFP <- CFG$field_plan\nSLUG <- \"03-cbi-plan\"\nTITLE <- \"Field design: CBI calibration plots and independent accuracy sample, Paro and Thimphu\"\nGP <- tp(\"data/derived/burn_severity_paro_thimphu.gpkg\"); OUT <- tp(\"data/derived/field_plan\")\nN_TOTAL <- ceiling(FP$plots_per_class * (1 + FP$reserve_fraction)); SEASON <- as.Date(FP$field_season_start)\nunlink(file.path(SCI_OUT_ROOT, SLUG), recursive = TRUE)\nrun <- sci_run(SLUG, TITLE, inputs = c(GP, tp(\"data/inputs/x\")))\nunlink(OUT, recursive = TRUE); dir.create(OUT, showWarnings = FALSE, recursive = TRUE)\nip <- st_read(GP, \"incident_points\", quiet = TRUE); ip <- ip[ip$map_status == \"Mapped\", ]; ip$year <- as.integer(substr(ip$start_date_local, 1, 4))\ndem <- rast(tp(\"data/inputs/dem_30m.tif\")); slope_all <- terrain(dem, \"slope\", unit = \"degrees\"); walk <- rast(tp(\"data/inputs/walk_time_to_road_h_100m.tif\"))\ntier <- function(y) ifelse(y %in% FP$priority_years, \"1 priority\", ifelse(y >= min(FP$priority_years) - 1, \"2 acceptable\", \"3 fallback (older fire)\"))\nmonths_since <- function(fd) round(as.numeric(SEASON - as.Date(fd)) / 30.44, 1)\n",
+   "console": "Outputs: ./outputs/03-cbi-plan",
+   "minutes": null,
+   "concept": "<p>Only fires that Practical 01 <b>mapped</b> can be sampled, because each plot is placed in a mapped spectral-change class. Two layers decide whether a place can be reached: <b>slope</b>, computed from the 30 m DEM, and the modelled <b>walking time</b> to the nearest road. The block also empties the output folders, so that only plots from this run remain.</p>",
+   "functions": [
+    [
+     "st_read()",
+     "Reads the incident points from the Practical 01 GeoPackage; only the mapped ones are kept."
+    ],
+    [
+     "rast()",
+     "Opens the DEM and the walking-time raster."
+    ],
+    [
+     "terrain()",
+     "Computes slope in degrees from the DEM."
+    ],
+    [
+     "sci_run()",
+     "Starts the output folder <code>outputs/03-cbi-plan</code>."
+    ]
+   ],
+   "meaning": "<p>The plan starts from the fires mapped in Practical 01. One calibration class needs <b>20</b> primary plots plus reserves, 25 in all (<code>plots_per_class_with_reserve</code>). In the map, the crosses are the mapped fires and the colours show how many hours they lie from a road.</p>",
+   "check": "<p>No error. The look command prints the number of mapped fires and their years, then the walking-time map with the fires as crosses.</p>",
+   "look": {
+    "code": "# Look: the mapped fires and the walking time to the nearest road\nc(mapped_fires = nrow(ip), plots_per_class_with_reserve = N_TOTAL)\ntable(ip$year)\nplot(walk, main = \"Walking time to the nearest road (h); crosses: mapped fires\")\nplot(st_geometry(ip), add = TRUE, pch = 3)",
+    "output": "                mapped_fires plots_per_class_with_reserve \n                          21                           25 \n\n2019 2020 2021 2022 2023 2024 2025 \n   1    1    5    2    2    3    7",
+    "plots": [
+     "teach_p03_b02_1.png"
+    ]
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "03",
+   "title": "Find suitable pixels in every fire",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 22,
+   "code": "cand <- list(); acc_pop <- list()\nfor (i in seq_len(nrow(ip))) {\n  key <- paste(ip$event_id[i], ip$sensor_used[i], sep = \"_\")\n  cl <- rast(tp(\"data/derived/severity_rasters\", paste0(key, \"_severity.tif\"))); levels(cl) <- NULL; v <- values(cl, mat = FALSE)\n  hom <- focal(cl, 3, fun = function(x) if (is.na(x[5])) NA else sum(x == x[5], na.rm = TRUE), expand = FALSE)\n  burned <- cl; burned[burned == 0] <- NA; dist_b <- distance(burned)\n  sl <- resample(crop(slope_all, ext(cl) + 100), cl, \"bilinear\"); wk <- resample(crop(walk, ext(cl) + 200), cl, \"bilinear\")\n  d <- data.frame(cell = seq_len(ncell(cl)), cls = v, hom = values(hom, mat = FALSE), dist_burn = values(dist_b, mat = FALSE), slope = values(sl, mat = FALSE), walk_h = values(wk, mat = FALSE))\n  xy <- xyFromCell(cl, d$cell); d$x <- xy[, 1]; d$y <- xy[, 2]\n  base <- data.frame(event_id = ip$event_id[i], sensor = ip$sensor_used[i], fire_date = ip$start_date_local[i], year = ip$year[i], dzongkhag = ip$dzongkhag[i])\n  # (B) accuracy population: every mapped pixel + unburned pixels <= 500 m from patches, accessible (walk <= 2 h)\n  a <- d[which(!is.na(d$cls) & d$walk_h <= FP$max_walk_time_h & (d$cls > 0 | d$dist_burn <= FP$unburned_buffer_m[2])), ]\n  if (nrow(a)) acc_pop[[key]] <- cbind(base[rep(1, nrow(a)), ], stratum = SEV_LEVELS[a$cls + 1], x = a$x, y = a$y, walk_time_h = a$walk_h, px_ha = prod(res(cl)) / 1e4)\n  # (A) calibration candidates\n  need <- ifelse(d$cls == 1, FP$min_same_neighbours_low, FP$min_same_neighbours)\n  c1 <- d[which(!is.na(d$cls) & d$hom >= need & d$slope <= FP$max_slope_deg & d$walk_h <= FP$max_walk_time_h), ]\n  c1 <- c1[which(c1$cls > 0 | (c1$dist_burn >= FP$unburned_buffer_m[1] & c1$dist_burn <= FP$unburned_buffer_m[2])), ]\n  if (nrow(c1)) cand[[key]] <- cbind(base[rep(1, nrow(c1)), ], stratum = SEV_LEVELS[c1$cls + 1], x = c1$x, y = c1$y, slope_deg = c1$slope, walk_time_h = c1$walk_h,\n                                     neighbourhood_purity = c1$hom / 9, tier = tier(ip$year[i]))\n}\nCA <- do.call(rbind, cand); AP <- do.call(rbind, acc_pop)\nCA$elevation_m <- extract(dem, as.matrix(CA[, c(\"x\", \"y\")]))[, 1]",
+   "copyText": "# Block 03: Find suitable pixels in every fire ----\n# What this does: checks every pixel of every mapped fire: its class, how many of its 8 neighbours share the class, slope, walking time and distance to the burned area.\n# Code: scripts/04_cbi_field_plan.R, from the line cand <- list()\n# What you should see: nothing printed; CA (calibration candidates) and AP (accuracy population) appear in the Environment pane.\n# How to read it: Calibration plots need near-pure neighbourhoods; the accuracy sample uses every accessible pixel.\ncand <- list(); acc_pop <- list()\nfor (i in seq_len(nrow(ip))) {\n  key <- paste(ip$event_id[i], ip$sensor_used[i], sep = \"_\")\n  cl <- rast(tp(\"data/derived/severity_rasters\", paste0(key, \"_severity.tif\"))); levels(cl) <- NULL; v <- values(cl, mat = FALSE)\n  hom <- focal(cl, 3, fun = function(x) if (is.na(x[5])) NA else sum(x == x[5], na.rm = TRUE), expand = FALSE)\n  burned <- cl; burned[burned == 0] <- NA; dist_b <- distance(burned)\n  sl <- resample(crop(slope_all, ext(cl) + 100), cl, \"bilinear\"); wk <- resample(crop(walk, ext(cl) + 200), cl, \"bilinear\")\n  d <- data.frame(cell = seq_len(ncell(cl)), cls = v, hom = values(hom, mat = FALSE), dist_burn = values(dist_b, mat = FALSE), slope = values(sl, mat = FALSE), walk_h = values(wk, mat = FALSE))\n  xy <- xyFromCell(cl, d$cell); d$x <- xy[, 1]; d$y <- xy[, 2]\n  base <- data.frame(event_id = ip$event_id[i], sensor = ip$sensor_used[i], fire_date = ip$start_date_local[i], year = ip$year[i], dzongkhag = ip$dzongkhag[i])\n  # (B) accuracy population: every mapped pixel + unburned pixels <= 500 m from patches, accessible (walk <= 2 h)\n  a <- d[which(!is.na(d$cls) & d$walk_h <= FP$max_walk_time_h & (d$cls > 0 | d$dist_burn <= FP$unburned_buffer_m[2])), ]\n  if (nrow(a)) acc_pop[[key]] <- cbind(base[rep(1, nrow(a)), ], stratum = SEV_LEVELS[a$cls + 1], x = a$x, y = a$y, walk_time_h = a$walk_h, px_ha = prod(res(cl)) / 1e4)\n  # (A) calibration candidates\n  need <- ifelse(d$cls == 1, FP$min_same_neighbours_low, FP$min_same_neighbours)\n  c1 <- d[which(!is.na(d$cls) & d$hom >= need & d$slope <= FP$max_slope_deg & d$walk_h <= FP$max_walk_time_h), ]\n  c1 <- c1[which(c1$cls > 0 | (c1$dist_burn >= FP$unburned_buffer_m[1] & c1$dist_burn <= FP$unburned_buffer_m[2])), ]\n  if (nrow(c1)) cand[[key]] <- cbind(base[rep(1, nrow(c1)), ], stratum = SEV_LEVELS[c1$cls + 1], x = c1$x, y = c1$y, slope_deg = c1$slope, walk_time_h = c1$walk_h,\n                                     neighbourhood_purity = c1$hom / 9, tier = tier(ip$year[i]))\n}\nCA <- do.call(rbind, cand); AP <- do.call(rbind, acc_pop)\nCA$elevation_m <- extract(dem, as.matrix(CA[, c(\"x\", \"y\")]))[, 1]\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Every pixel of every mapped fire is checked. For <b>calibration (A)</b> a pixel must sit in a near-<i>pure</i> neighbourhood: most of its 8 neighbours have the same class, so a GPS error of a few metres will not move the plot into another class. It must also be on a slope the team can work on and within walking time. For <b>accuracy (B)</b> there is no purity filter: every reachable mapped pixel, plus unburned land near the patches, belongs to the population, because the accuracy sample must represent the whole map.</p>",
+   "functions": [
+    [
+     "focal()",
+     "Looks at each pixel with its 8 neighbours and counts how many share its class."
+    ],
+    [
+     "distance()",
+     "Gives every pixel its distance to the nearest burned pixel, to find unburned land 100–500 m away."
+    ],
+    [
+     "resample()",
+     "Puts slope and walking time on the same grid as the class map."
+    ],
+    [
+     "xyFromCell()",
+     "Gives the map coordinates of each pixel."
+    ],
+    [
+     "extract()",
+     "Reads the elevation of every candidate from the DEM."
+    ]
+   ],
+   "meaning": "<p>A calibration pixel needs at least 7 of its 9 cells (5 for the low class) in its own class, a slope up to 40° and a walk up to 2 h. Unburned candidates lie 100–500 m from a patch. The look command counts the candidates (<code>CA</code>) and the accuracy population (<code>AP</code>) per class; the accuracy population ranges from <b>2,726</b> to <b>98,771</b> pixels per class.</p>",
+   "check": "<p>No error. The look command prints two tables with four classes each, and the bar chart shows candidates in every class.</p>",
+   "look": {
+    "code": "# Look: candidate pixels for calibration (A) and the accuracy population (B), by class\ntable(factor(CA$stratum, SEV_LEVELS))\ntable(factor(AP$stratum, SEV_LEVELS))\nbarplot(table(factor(CA$stratum, SEV_LEVELS)), ylab = \"Calibration candidate pixels\")",
+    "output": "\n      No detected change      Low spectral change Moderate spectral change \n                   76300                      714                     4820 \n    High spectral change \n                    5470 \n\n      No detected change      Low spectral change Moderate spectral change \n                   98771                     2726                    10376 \n    High spectral change \n                    8023",
+    "plots": [
+     "teach_p03_b03_1.png"
+    ]
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "04",
+   "title": "Select the CBI calibration plots (A)",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 9,
+   "code": "sel <- CA[0, ]\nfar <- function(S, x, y, d) !nrow(S) || all(sqrt((S$x - x)^2 + (S$y - y)^2) >= d)\nfor (st in SEV_LEVELS) { pool <- CA[CA$stratum == st, ]; pool <- pool[sample(nrow(pool)), ]\n  pool <- pool[order(pool$tier, ave(seq_len(nrow(pool)), pool$event_id, FUN = seq_along)), ]; n <- 0\n  for (j in seq_len(nrow(pool))) { if (n >= N_TOTAL) break; if (!far(sel, pool$x[j], pool$y[j], FP$min_spacing_m)) next; sel <- rbind(sel, pool[j, ]); n <- n + 1 } }\nsel$stratum <- factor(sel$stratum, SEV_LEVELS); sel <- sel[order(sel$stratum, sel$tier), ]\nsel$role <- ave(seq_len(nrow(sel)), sel$stratum, FUN = function(i) ifelse(seq_along(i) <= FP$plots_per_class, \"primary\", \"reserve\"))\nsel$plot_id <- sprintf(\"CAL-%s-%02d\", SEV_SHORT[as.integer(sel$stratum)], ave(seq_len(nrow(sel)), sel$stratum, FUN = seq_along))\nsel$months_fire_to_field <- months_since(sel$fire_date); sel$component <- \"A calibration\"",
+   "copyText": "# Block 04: Select the CBI calibration plots (A) ----\n# What this does: selects the CBI calibration plots (A) class by class: priority fires first, one fire after another, at least the minimum distance apart, primary plots then reserves.\n# Code: scripts/04_cbi_field_plan.R, section \"(A) calibration\"\n# What you should see: nothing printed; sel holds the calibration plots.\n# How to read it: These plots fit the RBR-CBI relationship; they are not used for accuracy.\n# ---- (A) calibration plots: priority tier first, round robin across fires, >= min spacing ----------------------------------\nsel <- CA[0, ]\nfar <- function(S, x, y, d) !nrow(S) || all(sqrt((S$x - x)^2 + (S$y - y)^2) >= d)\nfor (st in SEV_LEVELS) { pool <- CA[CA$stratum == st, ]; pool <- pool[sample(nrow(pool)), ]\n  pool <- pool[order(pool$tier, ave(seq_len(nrow(pool)), pool$event_id, FUN = seq_along)), ]; n <- 0\n  for (j in seq_len(nrow(pool))) { if (n >= N_TOTAL) break; if (!far(sel, pool$x[j], pool$y[j], FP$min_spacing_m)) next; sel <- rbind(sel, pool[j, ]); n <- n + 1 } }\nsel$stratum <- factor(sel$stratum, SEV_LEVELS); sel <- sel[order(sel$stratum, sel$tier), ]\nsel$role <- ave(seq_len(nrow(sel)), sel$stratum, FUN = function(i) ifelse(seq_along(i) <= FP$plots_per_class, \"primary\", \"reserve\"))\nsel$plot_id <- sprintf(\"CAL-%s-%02d\", SEV_SHORT[as.integer(sel$stratum)], ave(seq_len(nrow(sel)), sel$stratum, FUN = seq_along))\nsel$months_fire_to_field <- months_since(sel$fire_date); sel$component <- \"A calibration\"\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The <b>calibration plots (A)</b> will be used to fit the relationship between RBR and field CBI. They are chosen class by class: plots from the <b>priority fire year</b> first, one fire after another so that no single fire dominates, and only if a plot is far enough from every plot already chosen. The first plots of each class are <i>primary</i>; the rest are <i>reserves</i> for plots the team cannot reach.</p>",
+   "functions": [
+    [
+     "sample()",
+     "Shuffles the candidates at random (reproducible because of the seed)."
+    ],
+    [
+     "far()",
+     "Defined in this block: checks that a candidate is at least the minimum spacing from every plot already chosen."
+    ],
+    [
+     "ave()",
+     "Numbers the candidates within each fire, so that the selection takes turns between fires."
+    ]
+   ],
+   "meaning": "<p><b>100</b> calibration plots were chosen: 80 primary and 20 reserves, 25 per class, on <b>7</b> fires, all from the priority year 2025. They will be visited 13 to 24.3 months after their fires. These plots are chosen for purity, not at random, so they are <b>not</b> used to measure accuracy.</p>",
+   "check": "<p>No error. The look command prints 20 primary and 5 reserve plots in each of the four classes, and 7 fires.</p>",
+   "look": {
+    "code": "# Look: the calibration plots by class, role and fire tier\ntable(sel$stratum, sel$role)\ntable(sel$tier)\nlength(unique(sel$event_id))\nrange(sel$months_fire_to_field)",
+    "output": "                          \n                           primary reserve\n  No detected change            20       5\n  Low spectral change           20       5\n  Moderate spectral change      20       5\n  High spectral change          20       5\n\n1 priority \n       100 \n[1] 7\n[1] 13.0 24.3",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "05",
+   "title": "Draw the accuracy sample (B)",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 7,
+   "code": "NH <- table(factor(AP$stratum, SEV_LEVELS))\nacc <- do.call(rbind, lapply(SEV_LEVELS, function(st) { pool <- AP[AP$stratum == st, ]; n <- min(FP$accuracy_sample_per_class, nrow(pool))\n  if (!n) return(NULL); s <- pool[sample(nrow(pool), n), ]; s$inclusion_probability <- n / nrow(pool); s$stratum_pixels <- nrow(pool); s$stratum_area_ha <- sum(pool$px_ha); s }))\nacc$stratum <- factor(acc$stratum, SEV_LEVELS); acc <- acc[order(acc$stratum), ]\nacc$plot_id <- sprintf(\"ACC-%s-%02d\", SEV_SHORT[as.integer(acc$stratum)], ave(seq_len(nrow(acc)), acc$stratum, FUN = seq_along))\nacc$months_fire_to_field <- months_since(acc$fire_date); acc$component <- \"B accuracy (probability sample)\"\nacc$too_close_to_other_point_m <- vapply(seq_len(nrow(acc)), function(i) min(sqrt((acc$x[-i] - acc$x[i])^2 + (acc$y[-i] - acc$y[i])^2)), 0)",
+   "copyText": "# Block 05: Draw the accuracy sample (B) ----\n# What this does: draws the accuracy sample (B): a stratified random sample with a fixed number per class, and records each point's inclusion probability.\n# Code: scripts/04_cbi_field_plan.R, section \"(B) probability\"\n# What you should see: nothing printed; acc holds the accuracy points.\n# How to read it: The inclusion probabilities let the accuracy and area estimates be weighted correctly.\n# ---- (B) probability accuracy sample: stratified random, fixed n per stratum, inclusion probabilities ------------------------------\nNH <- table(factor(AP$stratum, SEV_LEVELS))\nacc <- do.call(rbind, lapply(SEV_LEVELS, function(st) { pool <- AP[AP$stratum == st, ]; n <- min(FP$accuracy_sample_per_class, nrow(pool))\n  if (!n) return(NULL); s <- pool[sample(nrow(pool), n), ]; s$inclusion_probability <- n / nrow(pool); s$stratum_pixels <- nrow(pool); s$stratum_area_ha <- sum(pool$px_ha); s }))\nacc$stratum <- factor(acc$stratum, SEV_LEVELS); acc <- acc[order(acc$stratum), ]\nacc$plot_id <- sprintf(\"ACC-%s-%02d\", SEV_SHORT[as.integer(acc$stratum)], ave(seq_len(nrow(acc)), acc$stratum, FUN = seq_along))\nacc$months_fire_to_field <- months_since(acc$fire_date); acc$component <- \"B accuracy (probability sample)\"\nacc$too_close_to_other_point_m <- vapply(seq_len(nrow(acc)), function(i) min(sqrt((acc$x[-i] - acc$x[i])^2 + (acc$y[-i] - acc$y[i])^2)), 0)\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The <b>accuracy sample (B)</b> is a <i>stratified random sample</i>: the same number of points is drawn at random from each mapped class. A point in a small class therefore stands for fewer pixels than a point in a large class. Its <b>inclusion probability</b>, points drawn divided by pixels in the class, is recorded, so that accuracy and the error-adjusted area can later be weighted correctly (Olofsson et al. 2014).</p>",
+   "functions": [
+    [
+     "table()",
+     "Counts the accuracy population in each class (<code>NH</code>)."
+    ],
+    [
+     "sample()",
+     "Draws the points at random within each class."
+    ],
+    [
+     "vapply()",
+     "Records for each point the distance to the nearest other point."
+    ]
+   ],
+   "meaning": "<p><b>200</b> accuracy points were drawn, 50 per class, over 20 mapped fires. Because the classes differ in size, the inclusion probability ranges from <b>0.051%</b> in the largest class to <b>1.8%</b> in the smallest: a point in the largest class stands for many more pixels.</p>",
+   "check": "<p>No error. The look command prints 50 points in each class and one inclusion probability per class.</p>",
+   "look": {
+    "code": "# Look: the accuracy points per class and their inclusion probabilities\ntable(acc$stratum)\nunique(acc[, c(\"stratum\", \"stratum_pixels\", \"inclusion_probability\")])",
+    "output": "\n      No detected change      Low spectral change Moderate spectral change \n                      50                       50                       50 \n    High spectral change \n                      50 \n                                                 stratum stratum_pixels\nDOFPS_2023_ID209_sentinel.1.836       No detected change          98771\nDOFPS_2023_ID87_sentinel.1.7415      Low spectral change           2726\nDOFPS_2023_ID87_sentinel.1.1674 Moderate spectral change          10376\nDOFPS_2023_ID87_sentinel.1.6711     High spectral change           8023\n                                inclusion_probability\nDOFPS_2023_ID209_sentinel.1.836          0.0005062215\nDOFPS_2023_ID87_sentinel.1.7415          0.0183418929\nDOFPS_2023_ID87_sentinel.1.1674          0.0048188126\nDOFPS_2023_ID87_sentinel.1.6711          0.0062320828",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  },
+  {
+   "number": "06",
+   "title": "Save the GPS points, tables and blank forms",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 21,
+   "code": "to_sf <- function(d) { s <- st_as_sf(d, coords = c(\"x\", \"y\"), crs = CRS, remove = FALSE); ll <- st_coordinates(st_transform(s, 4326)); s$longitude <- round(ll[, 1], 6); s$latitude <- round(ll[, 2], 6); s }\nsA <- to_sf(sel); sB <- to_sf(acc)\ncolsA <- c(\"plot_id\", \"component\", \"role\", \"stratum\", \"event_id\", \"fire_date\", \"months_fire_to_field\", \"dzongkhag\", \"sensor\", \"tier\", \"longitude\", \"latitude\", \"elevation_m\", \"slope_deg\", \"walk_time_h\", \"neighbourhood_purity\")\ncolsB <- c(\"plot_id\", \"component\", \"stratum\", \"event_id\", \"fire_date\", \"months_fire_to_field\", \"dzongkhag\", \"sensor\", \"longitude\", \"latitude\", \"walk_time_h\", \"inclusion_probability\", \"stratum_pixels\", \"stratum_area_ha\")\ngp <- file.path(OUT, \"field_design_paro_thimphu.gpkg\")\nst_write(sA[, colsA], gp, \"A_calibration_plots\", quiet = TRUE); st_write(sB[, colsB], gp, \"B_accuracy_sample\", quiet = TRUE, append = TRUE)\nwrite.csv(st_drop_geometry(sA)[, colsA], file.path(OUT, \"A_calibration_plots.csv\"), row.names = FALSE)\nwrite.csv(st_drop_geometry(sB)[, colsB], file.path(OUT, \"B_accuracy_sample.csv\"), row.names = FALSE)\ngpx <- rbind(st_transform(sA, 4326)[, \"plot_id\"], st_transform(sB, 4326)[, \"plot_id\"]); names(gpx)[names(gpx) == \"plot_id\"] <- \"name\"\nst_write(gpx, file.path(OUT, \"field_design_paro_thimphu.gpx\"), driver = \"GPX\", layer = \"waypoints\", quiet = TRUE, dataset_options = \"GPX_USE_EXTENSIONS=NO\")\necol <- c(\"tree_count_in_plot\", \"trees_alive\", \"trees_dead_fire\", \"crown_scorch_pct\", \"bark_char_height_m\", \"regeneration_seedlings_per_m2\", \"ground_layer_cover_pct\",\n          \"litter_consumed_pct\", \"duff_consumed_pct\", \"dominant_species\", \"stand_structure\", \"evidence_type_current_or_reconstructed\")\nformA <- data.frame(observation_id = sA$plot_id, event_id = sA$event_id, sample_date = \"\", longitude = sA$longitude, latitude = sA$latitude, cbi = \"\", reference_class = \"\", observer = \"\",\n                    source_id = \"paro_thimphu_cbi_2027\", quality_flag = \"\", planned_stratum = sA$stratum, role = sA$role, months_fire_to_field = sA$months_fire_to_field, gps_error_m = \"\",\n                    A_substrate = \"\", B_lt1m = \"\", B_cover_pct = \"\", C_1to5m = \"\", C_cover_pct = \"\", D_5to20m = \"\", D_cover_pct = \"\", E_gt20m = \"\", E_cover_pct = \"\",\n                    understorey_cbi = \"\", overstorey_cbi = \"\", photos = \"\", notes = \"\")\nfor (k in ecol) formA[[k]] <- \"\"\nwrite.csv(formA, file.path(OUT, \"A_calibration_form_blank.csv\"), row.names = FALSE, na = \"\")\nformB <- data.frame(observation_id = sB$plot_id, longitude = sB$longitude, latitude = sB$latitude, sample_date = \"\", observer = \"\", gps_error_m = \"\",\n                    burned_yes_no = \"\", observed_class_none_low_moderate_high = \"\", cbi_if_measured = \"\", confidence_1to3 = \"\", photos = \"\", notes = \"\")\nwrite.csv(formB, file.path(OUT, \"B_accuracy_form_blank.csv\"), row.names = FALSE, na = \"\")",
+   "copyText": "# Block 06: Save the GPS points, tables and blank forms ----\n# What this does: saves both samples as GeoPackage, CSV and GPX, and writes the blank field forms.\n# Code: scripts/04_cbi_field_plan.R, section \"outputs\"\n# What you should see: nothing printed; the files appear in data/derived/field_plan/.\n# How to read it: The GPX file goes on the GPS; the forms go to the field team.\n# ---- outputs ----------------------------------------------------------------------------------------------------------------\nto_sf <- function(d) { s <- st_as_sf(d, coords = c(\"x\", \"y\"), crs = CRS, remove = FALSE); ll <- st_coordinates(st_transform(s, 4326)); s$longitude <- round(ll[, 1], 6); s$latitude <- round(ll[, 2], 6); s }\nsA <- to_sf(sel); sB <- to_sf(acc)\ncolsA <- c(\"plot_id\", \"component\", \"role\", \"stratum\", \"event_id\", \"fire_date\", \"months_fire_to_field\", \"dzongkhag\", \"sensor\", \"tier\", \"longitude\", \"latitude\", \"elevation_m\", \"slope_deg\", \"walk_time_h\", \"neighbourhood_purity\")\ncolsB <- c(\"plot_id\", \"component\", \"stratum\", \"event_id\", \"fire_date\", \"months_fire_to_field\", \"dzongkhag\", \"sensor\", \"longitude\", \"latitude\", \"walk_time_h\", \"inclusion_probability\", \"stratum_pixels\", \"stratum_area_ha\")\ngp <- file.path(OUT, \"field_design_paro_thimphu.gpkg\")\nst_write(sA[, colsA], gp, \"A_calibration_plots\", quiet = TRUE); st_write(sB[, colsB], gp, \"B_accuracy_sample\", quiet = TRUE, append = TRUE)\nwrite.csv(st_drop_geometry(sA)[, colsA], file.path(OUT, \"A_calibration_plots.csv\"), row.names = FALSE)\nwrite.csv(st_drop_geometry(sB)[, colsB], file.path(OUT, \"B_accuracy_sample.csv\"), row.names = FALSE)\ngpx <- rbind(st_transform(sA, 4326)[, \"plot_id\"], st_transform(sB, 4326)[, \"plot_id\"]); names(gpx)[names(gpx) == \"plot_id\"] <- \"name\"\nst_write(gpx, file.path(OUT, \"field_design_paro_thimphu.gpx\"), driver = \"GPX\", layer = \"waypoints\", quiet = TRUE, dataset_options = \"GPX_USE_EXTENSIONS=NO\")\necol <- c(\"tree_count_in_plot\", \"trees_alive\", \"trees_dead_fire\", \"crown_scorch_pct\", \"bark_char_height_m\", \"regeneration_seedlings_per_m2\", \"ground_layer_cover_pct\",\n          \"litter_consumed_pct\", \"duff_consumed_pct\", \"dominant_species\", \"stand_structure\", \"evidence_type_current_or_reconstructed\")\nformA <- data.frame(observation_id = sA$plot_id, event_id = sA$event_id, sample_date = \"\", longitude = sA$longitude, latitude = sA$latitude, cbi = \"\", reference_class = \"\", observer = \"\",\n                    source_id = \"paro_thimphu_cbi_2027\", quality_flag = \"\", planned_stratum = sA$stratum, role = sA$role, months_fire_to_field = sA$months_fire_to_field, gps_error_m = \"\",\n                    A_substrate = \"\", B_lt1m = \"\", B_cover_pct = \"\", C_1to5m = \"\", C_cover_pct = \"\", D_5to20m = \"\", D_cover_pct = \"\", E_gt20m = \"\", E_cover_pct = \"\",\n                    understorey_cbi = \"\", overstorey_cbi = \"\", photos = \"\", notes = \"\")\nfor (k in ecol) formA[[k]] <- \"\"\nwrite.csv(formA, file.path(OUT, \"A_calibration_form_blank.csv\"), row.names = FALSE, na = \"\")\nformB <- data.frame(observation_id = sB$plot_id, longitude = sB$longitude, latitude = sB$latitude, sample_date = \"\", observer = \"\", gps_error_m = \"\",\n                    burned_yes_no = \"\", observed_class_none_low_moderate_high = \"\", cbi_if_measured = \"\", confidence_1to3 = \"\", photos = \"\", notes = \"\")\nwrite.csv(formB, file.path(OUT, \"B_accuracy_form_blank.csv\"), row.names = FALSE, na = \"\")\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The plan becomes files the field team can use: a <b>GeoPackage</b> for GIS, <b>CSV</b> tables, a <b>GPX</b> file for the GPS and two <b>blank forms</b>. The calibration form has the CBI strata (substrate, under 1 m, 1–5 m, 5–20 m, over 20 m) and ecological notes; the accuracy form records only whether the point burned and its class.</p>",
+   "functions": [
+    [
+     "st_as_sf()",
+     "Turns the tables of plots into map points."
+    ],
+    [
+     "st_transform()",
+     "Converts the points to longitude and latitude (WGS 84) for the GPS."
+    ],
+    [
+     "st_write()",
+     "Writes the GeoPackage layers and the GPX file."
+    ],
+    [
+     "write.csv()",
+     "Writes the plot tables and the blank forms."
+    ]
+   ],
+   "meaning": "<p>6 files are now in <code>data/derived/field_plan/</code>. The GPX file holds all 300 points (100 calibration and 200 accuracy) and goes on the GPS; the two blank forms go to the field team.</p>",
+   "check": "<p>No error. The look command lists 6 files, including <code>field_design_paro_thimphu.gpx</code> and the two <code>_form_blank.csv</code> files.</p>",
+   "look": {
+    "code": "# Look: the field files written\nlist.files(OUT)",
+    "output": "[1] \"A_calibration_form_blank.csv\"   \"A_calibration_plots.csv\"       \n[3] \"B_accuracy_form_blank.csv\"      \"B_accuracy_sample.csv\"         \n[5] \"field_design_paro_thimphu.gpkg\" \"field_design_paro_thimphu.gpx\"",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [
+    {
+     "label": "data/derived/field_plan/field_design_paro_thimphu.gpx",
+     "href": "assets/participant/downloads/p03/data__derived__field_plan__field_design_paro_thimphu.gpx",
+     "note": "all plots for the GPS (28 KB)"
+    },
+    {
+     "label": "data/derived/field_plan/A_calibration_form_blank.csv",
+     "href": "assets/participant/downloads/p03/data__derived__field_plan__A_calibration_form_blank.csv",
+     "note": "blank CBI calibration form (21 KB)"
+    },
+    {
+     "label": "data/derived/field_plan/B_accuracy_form_blank.csv",
+     "href": "assets/participant/downloads/p03/data__derived__field_plan__B_accuracy_form_blank.csv",
+     "note": "blank accuracy form (12 KB)"
+    },
+    {
+     "label": "data/derived/field_plan/field_design_paro_thimphu.gpkg",
+     "href": "assets/participant/downloads/p03/data__derived__field_plan__field_design_paro_thimphu.gpkg",
+     "note": "both samples (GeoPackage) (200 KB)"
+    }
+   ],
+   "written": {
+    "count": 6,
+    "items": [
+     "data/derived/field_plan/ (6 files)"
+    ]
+   }
+  },
+  {
+   "number": "07",
+   "title": "Write the data-health note",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 10,
+   "code": "data_health(run, st_drop_geometry(sA)[, c(\"stratum\", \"role\", \"tier\", \"months_fire_to_field\", \"slope_deg\", \"walk_time_h\", \"neighbourhood_purity\")], \"(A) calibration plots\")\ndata_health(run, st_drop_geometry(sB)[, c(\"stratum\", \"months_fire_to_field\", \"walk_time_h\", \"inclusion_probability\")], \"(B) accuracy sample\")\nshort <- names(which(table(sel$stratum[sel$role == \"primary\"]) < FP$plots_per_class))\nwrite_health(run, notes = c(\n  sprintf(\"(A) %d calibration plots: %d primary + %d reserve on %d fires; candidates per stratum: %s.\", nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"),\n          length(unique(sel$event_id)), paste(names(table(CA$stratum)), as.integer(table(CA$stratum)), collapse = \", \")),\n  sprintf(\"(B) %d accuracy points over %d mapped incidents; accessible population per stratum (pixels): %s.\", nrow(acc), length(unique(AP$event_id)), paste(names(NH), as.integer(NH), collapse = \", \")),\n  sprintf(\"Field season assumed to start %s; months from fire to field visit range %.1f-%.1f (A) and %.1f-%.1f (B).\", SEASON, min(sel$months_fire_to_field), max(sel$months_fire_to_field),\n          min(acc$months_fire_to_field), max(acc$months_fire_to_field)),\n  \"Calibration plots are chosen in near-pure neighbourhoods and are NOT used for accuracy; accuracy uses only the probability sample, weighted by inclusion probability (Olofsson et al. 2014).\"))",
+   "copyText": "# Block 07: Write the data-health note ----\n# What this does: writes the data-health note of both samples, before any figure is drawn.\n# Code: scripts/04_cbi_field_plan.R, section \"DATA HEALTH, FIGURES\"\n# What you should see: nothing printed; outputs/03-cbi-plan/00_data_health.md appears.\n# How to read it: The note lists the plots per class and the months from fire to fieldwork.\n# DATA HEALTH, FIGURES\ndata_health(run, st_drop_geometry(sA)[, c(\"stratum\", \"role\", \"tier\", \"months_fire_to_field\", \"slope_deg\", \"walk_time_h\", \"neighbourhood_purity\")], \"(A) calibration plots\")\ndata_health(run, st_drop_geometry(sB)[, c(\"stratum\", \"months_fire_to_field\", \"walk_time_h\", \"inclusion_probability\")], \"(B) accuracy sample\")\nshort <- names(which(table(sel$stratum[sel$role == \"primary\"]) < FP$plots_per_class))\nwrite_health(run, notes = c(\n  sprintf(\"(A) %d calibration plots: %d primary + %d reserve on %d fires; candidates per stratum: %s.\", nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"),\n          length(unique(sel$event_id)), paste(names(table(CA$stratum)), as.integer(table(CA$stratum)), collapse = \", \")),\n  sprintf(\"(B) %d accuracy points over %d mapped incidents; accessible population per stratum (pixels): %s.\", nrow(acc), length(unique(AP$event_id)), paste(names(NH), as.integer(NH), collapse = \", \")),\n  sprintf(\"Field season assumed to start %s; months from fire to field visit range %.1f-%.1f (A) and %.1f-%.1f (B).\", SEASON, min(sel$months_fire_to_field), max(sel$months_fire_to_field),\n          min(acc$months_fire_to_field), max(acc$months_fire_to_field)),\n  \"Calibration plots are chosen in near-pure neighbourhoods and are NOT used for accuracy; accuracy uses only the probability sample, weighted by inclusion probability (Olofsson et al. 2014).\"))\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>From here on every block saves results. Before any figure is drawn, the script writes the <b>data-health note</b> of both samples: how many plots, on how many fires, how many candidates each class had, and how long after each fire the field visit will be.</p>",
+   "functions": [
+    [
+     "data_health()",
+     "Summarises both samples in the data-health note."
+    ],
+    [
+     "write_health()",
+     "Writes <code>00_data_health.md</code> with the design notes."
+    ]
+   ],
+   "meaning": "<p>The note records 100 calibration plots (80 primary + 20 reserve) on 7 fires and 200 accuracy points over 20 fires; no class is short of primary plots.</p>",
+   "check": "<p>Nothing is printed by the block; the look command prints the first lines of <code>00_data_health.md</code>.</p>",
+   "look": {
+    "code": "# Look: the first lines of the data-health note\nreadLines(file.path(run$dir, \"00_data_health.md\"), n = 12)",
+    "output": " [1] \"# Data health report: Field design: CBI calibration plots and independent accuracy sample, Paro and Thimphu\"                                                                                                   \n [2] \"\"                                                                                                                                                                                                              \n [3] \"Generated 2026-12-05 11:53. Produced before any figure was drawn.\"                                                                                                                                             \n [4] \"\"                                                                                                                                                                                                              \n [5] \"## Analyst notes\"                                                                                                                                                                                              \n [6] \"\"                                                                                                                                                                                                              \n [7] \"- (A) 100 calibration plots: 80 primary + 20 reserve on 7 fires; candidates per stratum: High spectral change 5470, Low spectral change 714, Moderate spectral change 4820, No detected change 76300.\"         \n [8] \"- (B) 200 accuracy points over 21 mapped incidents; accessible population per stratum (pixels): No detected change 98771, Low spectral change 2726, Moderate spectral change 10376, High spectral change 8023.\"\n [9] \"- Field season assumed to start 2027-01-15; months from fire to field visit range 13.0-24.3 (A) and 13.0-94.7 (B).\"                                                                                            \n[10] \"- Calibration plots are chosen in near-pure neighbourhoods and are NOT used for accuracy; accuracy uses only the probability sample, weighted by inclusion probability (Olofsson et al. 2014).\"                \n[11] \"\"                                                                                                                                                                                                              \n[12] \"## Dataset: (A) calibration plots\"",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [
+    {
+     "label": "outputs/03-cbi-plan/00_data_health.md",
+     "href": "assets/participant/downloads/p03/00_data_health.md",
+     "note": "data-health note (6 KB)"
+    }
+   ],
+   "written": {
+    "count": 1,
+    "items": [
+     "outputs/03-cbi-plan/00_data_health.md"
+    ]
+   }
+  },
+  {
+   "number": "08",
+   "title": "Draw the field-design map (Figure 1)",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 13,
+   "code": "dz <- study_dzongkhags()\nboth <- rbind(data.frame(st_drop_geometry(sA)[, c(\"x\", \"y\", \"stratum\")], component = paste0(\"A calibration (\", sel$role, \")\")), data.frame(st_drop_geometry(sB)[, c(\"x\", \"y\", \"stratum\")], component = \"B accuracy\"))\np1 <- ggplot() + geom_sf(data = dz, fill = NA, colour = \"black\", linewidth = 0.5) +\n  geom_point(data = both, aes(x, y, colour = stratum, shape = component), size = 1.3) +\n  scale_colour_manual(values = SEV_COLS |> replace(1, \"#555555\"), name = \"Stratum\", guide = guide_legend(order = 1)) +   # fixed legend order (else ggplot2 may swap them between sessions)\n  scale_shape_manual(values = c(`A calibration (primary)` = 16, `A calibration (reserve)` = 1, `B accuracy` = 4), name = NULL, guide = guide_legend(order = 2)) +\n  ggspatial::annotation_scale(location = \"bl\", text_family = SCI$font, height = unit(0.15, \"cm\")) + theme_sci_map() + theme(legend.position = \"right\")\nsave_fig(run, p1, 1, \"field_design_map\", as.data.frame(table(component = both$component, stratum = both$stratum)), c(\n  sprintf(\"Field design for Paro and Thimphu: (A) %d CBI calibration plots (%d primary, %d reserve) and (B) %d points of an independent probability sample for map accuracy.\",\n          nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"), nrow(acc)),\n  sprintf(\"(A) stratified by provisional spectral-change class in near-pure neighbourhoods, slope <= %d deg, walk <= %g h, >= %d m apart, priority fires first; (B) stratified random over all mapped incident windows within %g h walk, no purity filter, inclusion probabilities recorded.\",\n          FP$max_slope_deg, FP$max_walk_time_h, FP$min_spacing_m, FP$max_walk_time_h),\n  \"Keeping the two samples separate lets the RBR-CBI thresholds be fitted on (A) and their map accuracy and error-adjusted area be estimated without bias from (B).\"), size = c(6.5, 5.6))",
+   "copyText": "# Block 08: Draw the field-design map (Figure 1) ----\n# What this does: draws figure 01: the map of the calibration plots and the accuracy points.\n# Code: scripts/04_cbi_field_plan.R, from the line dz <- study_dzongkhags()\n# What you should see: nothing printed; fig_01 appears in outputs/03-cbi-plan/figures/.\n# How to read it: The two samples are kept separate: calibration fits the model, the accuracy sample tests the map.\ndz <- study_dzongkhags()\nboth <- rbind(data.frame(st_drop_geometry(sA)[, c(\"x\", \"y\", \"stratum\")], component = paste0(\"A calibration (\", sel$role, \")\")), data.frame(st_drop_geometry(sB)[, c(\"x\", \"y\", \"stratum\")], component = \"B accuracy\"))\np1 <- ggplot() + geom_sf(data = dz, fill = NA, colour = \"black\", linewidth = 0.5) +\n  geom_point(data = both, aes(x, y, colour = stratum, shape = component), size = 1.3) +\n  scale_colour_manual(values = SEV_COLS |> replace(1, \"#555555\"), name = \"Stratum\", guide = guide_legend(order = 1)) +   # fixed legend order (else ggplot2 may swap them between sessions)\n  scale_shape_manual(values = c(`A calibration (primary)` = 16, `A calibration (reserve)` = 1, `B accuracy` = 4), name = NULL, guide = guide_legend(order = 2)) +\n  ggspatial::annotation_scale(location = \"bl\", text_family = SCI$font, height = unit(0.15, \"cm\")) + theme_sci_map() + theme(legend.position = \"right\")\nsave_fig(run, p1, 1, \"field_design_map\", as.data.frame(table(component = both$component, stratum = both$stratum)), c(\n  sprintf(\"Field design for Paro and Thimphu: (A) %d CBI calibration plots (%d primary, %d reserve) and (B) %d points of an independent probability sample for map accuracy.\",\n          nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"), nrow(acc)),\n  sprintf(\"(A) stratified by provisional spectral-change class in near-pure neighbourhoods, slope <= %d deg, walk <= %g h, >= %d m apart, priority fires first; (B) stratified random over all mapped incident windows within %g h walk, no purity filter, inclusion probabilities recorded.\",\n          FP$max_slope_deg, FP$max_walk_time_h, FP$min_spacing_m, FP$max_walk_time_h),\n  \"Keeping the two samples separate lets the RBR-CBI thresholds be fitted on (A) and their map accuracy and error-adjusted area be estimated without bias from (B).\"), size = c(6.5, 5.6))\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>Figure 1 maps the two samples together: the calibration plots (A) as filled and open circles for primary and reserve, the accuracy points (B) as crosses, coloured by class. Keeping the two samples apart lets the RBR–CBI thresholds be fitted on (A) and tested without bias on (B).</p>",
+   "functions": [
+    [
+     "study_dzongkhags()",
+     "Reads the dzongkhag boundaries for the map frame."
+    ],
+    [
+     "ggplot() + geom_sf()",
+     "Draws the boundaries and the points (packages <b>ggplot2</b> and <b>sf</b>)."
+    ],
+    [
+     "save_fig()",
+     "Saves the figure as PNG, PDF and JPG, its data as a workbook and its caption."
+    ]
+   ],
+   "meaning": "<p>The calibration plots cluster on the 7 chosen fires, while the accuracy points spread over 20 fires: the probability sample covers the whole map, not only the convenient fires.</p>",
+   "check": "<p>Nothing is printed. <code>fig_01</code> appears in <code>figures/png/</code>, <code>pdf/</code> and <code>jpg/</code>, with its data workbook.</p>",
+   "look": null,
+   "figures": [
+    {
+     "img": "teach_p03_fig_01_field_design_map.png",
+     "caption": "Figure 1. Field design for Paro and Thimphu: (A) 100 CBI calibration plots (80 primary, 20 reserve) and (B) 200 points of an independent probability sample for map accuracy. (A) stratified by provisional spectral-change class in near-pure neighbourhoods, slope <= 40 deg, walk <= 2 h, >= 90 m apart, priority fires first; (B) stratified random over all mapped incident windows within 2 h walk, no purity filter, inclusion probabilities recorded. Keeping the two samples separate lets the RBR-CBI thresholds be fitted on (A) and their map accuracy and error-adjusted area be estimated without bias from (B).",
+     "source": "outputs/03-cbi-plan/figures/png/fig_01_field_design_map.png"
+    }
+   ],
+   "downloads": [],
+   "written": {
+    "count": 4,
+    "items": [
+     "outputs/03-cbi-plan/figures/jpg/fig_01_field_design_map.jpg",
+     "outputs/03-cbi-plan/figures/pdf/fig_01_field_design_map.pdf",
+     "outputs/03-cbi-plan/figures/png/fig_01_field_design_map.png",
+     "outputs/03-cbi-plan/process_data/fig_01_data.xlsx"
+    ]
+   }
+  },
+  {
+   "number": "09",
+   "title": "Draw the time from fire to fieldwork (Figure 2)",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 9,
+   "code": "mt <- rbind(data.frame(component = \"A calibration\", months = sel$months_fire_to_field), data.frame(component = \"B accuracy\", months = acc$months_fire_to_field))\np2 <- ggplot(mt, aes(months)) + geom_histogram(binwidth = 3, fill = \"#bbbbbb\", colour = \"black\", linewidth = 0.25, boundary = 0) + facet_wrap(~ component, ncol = 1, scales = \"free_y\") +\n  geom_vline(xintercept = c(9, 12), linetype = \"dashed\") + labs(x = sprintf(\"Months from fire to field season start (%s)\", format(SEASON, \"%d %b %Y\")), y = \"Plots (count)\") + theme_sci()\nsave_fig(run, p2, 2, \"months_fire_to_field\", mt, c(\n  \"Elapsed time between each sampled fire and the planned field season, by sample component.\",\n  \"Months from the DoFPS reported start date to the assumed start of fieldwork; dashed lines mark the 9-12 month extended-assessment window of Key & Benson (2006).\",\n  sprintf(\"Calibration plots fall %.1f-%.1f months after their fires, so %s; the elapsed time of every plot is recorded and will enter the RBR-CBI model as a covariate.\",\n          min(sel$months_fire_to_field), max(sel$months_fire_to_field),\n          ifelse(max(sel$months_fire_to_field) > 15 | min(sel$months_fire_to_field) < 6, \"not all match the ideal extended-assessment timing\", \"they match the extended-assessment timing\"))), size = c(5.5, 4))",
+   "copyText": "# Block 09: Draw the time from fire to fieldwork (Figure 2) ----\n# What this does: draws figure 02: the months between each sampled fire and the field season.\n# Code: scripts/04_cbi_field_plan.R, from the line mt <- rbind(\n# What you should see: nothing printed; fig_02 appears in outputs/03-cbi-plan/figures/.\n# How to read it: CBI is best measured in the season after the fire; the elapsed time is recorded for every plot.\nmt <- rbind(data.frame(component = \"A calibration\", months = sel$months_fire_to_field), data.frame(component = \"B accuracy\", months = acc$months_fire_to_field))\np2 <- ggplot(mt, aes(months)) + geom_histogram(binwidth = 3, fill = \"#bbbbbb\", colour = \"black\", linewidth = 0.25, boundary = 0) + facet_wrap(~ component, ncol = 1, scales = \"free_y\") +\n  geom_vline(xintercept = c(9, 12), linetype = \"dashed\") + labs(x = sprintf(\"Months from fire to field season start (%s)\", format(SEASON, \"%d %b %Y\")), y = \"Plots (count)\") + theme_sci()\nsave_fig(run, p2, 2, \"months_fire_to_field\", mt, c(\n  \"Elapsed time between each sampled fire and the planned field season, by sample component.\",\n  \"Months from the DoFPS reported start date to the assumed start of fieldwork; dashed lines mark the 9-12 month extended-assessment window of Key & Benson (2006).\",\n  sprintf(\"Calibration plots fall %.1f-%.1f months after their fires, so %s; the elapsed time of every plot is recorded and will enter the RBR-CBI model as a covariate.\",\n          min(sel$months_fire_to_field), max(sel$months_fire_to_field),\n          ifelse(max(sel$months_fire_to_field) > 15 | min(sel$months_fire_to_field) < 6, \"not all match the ideal extended-assessment timing\", \"they match the extended-assessment timing\"))), size = c(5.5, 4))\n",
+   "console": null,
+   "minutes": null,
+   "concept": "<p>The time since the fire matters: CBI is best measured in the season after the fire (9–12 months, Key &amp; Benson 2006). Figure 2 shows the months between each sampled fire and the start of the field season, for both samples.</p>",
+   "functions": [
+    [
+     "geom_histogram()",
+     "Counts plots in 3-month bins."
+    ],
+    [
+     "facet_wrap()",
+     "Draws one panel per sample."
+    ],
+    [
+     "save_fig()",
+     "Saves the figure with its caption and data workbook."
+    ]
+   ],
+   "meaning": "<p>Calibration plots fall 13 to 24.3 months after their fires, so not all match the ideal timing; the elapsed time of every plot is recorded and will enter the CBI model. Accuracy points lie 13 to 94.7 months after, since they cover older fires too.</p>",
+   "check": "<p>Nothing is printed. <code>fig_02</code> appears; <code>figures/png/</code> now holds both figures (2).</p>",
+   "look": null,
+   "figures": [
+    {
+     "img": "teach_p03_fig_02_months_fire_to_field.png",
+     "caption": "Figure 2. Elapsed time between each sampled fire and the planned field season, by sample component. Months from the DoFPS reported start date to the assumed start of fieldwork; dashed lines mark the 9-12 month extended-assessment window of Key & Benson (2006). Calibration plots fall 13.0-24.3 months after their fires, so not all match the ideal extended-assessment timing; the elapsed time of every plot is recorded and will enter the RBR-CBI model as a covariate.",
+     "source": "outputs/03-cbi-plan/figures/png/fig_02_months_fire_to_field.png"
+    }
+   ],
+   "downloads": [],
+   "written": {
+    "count": 4,
+    "items": [
+     "outputs/03-cbi-plan/figures/jpg/fig_02_months_fire_to_field.jpg",
+     "outputs/03-cbi-plan/figures/pdf/fig_02_months_fire_to_field.pdf",
+     "outputs/03-cbi-plan/figures/png/fig_02_months_fire_to_field.png",
+     "outputs/03-cbi-plan/process_data/fig_02_data.xlsx"
+    ]
+   }
+  },
+  {
+   "number": "10",
+   "title": "Save the tables, results and report",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 11,
+   "code": "write_process(run, st_drop_geometry(sA)[, colsA], \"A_calibration_plots\"); write_process(run, st_drop_geometry(sB)[, colsB], \"B_accuracy_sample\")\nwrite_process(run, as.data.frame(table(event_id = sel$event_id, stratum = sel$stratum, role = sel$role)) |> subset(Freq > 0), \"A_plots_per_fire\")\nwrite_json_pretty(list(n_A = nrow(sel), n_A_primary = sum(sel$role == \"primary\"), n_A_reserve = sum(sel$role == \"reserve\"), n_A_fires = length(unique(sel$event_id)),\n                       A_per_stratum = as.list(table(sel$stratum)), A_fire_years = sort(unique(sel$year)), A_months = range(sel$months_fire_to_field),\n                       n_B = nrow(acc), n_B_incidents = length(unique(acc$event_id)), B_per_stratum = as.list(table(acc$stratum)), B_months = range(acc$months_fire_to_field),\n                       field_season_start = as.character(SEASON), short_strata = short), tp(\"data/derived/results_field_plan.json\"))\nbuild_report(run, intro = c(\n  sprintf(\"Two-component field design: (A) %d CBI calibration plots (%d primary + %d reserve, %d fires) and (B) %d-point independent probability sample for map accuracy and error-adjusted area.\",\n          nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"), length(unique(sel$event_id)), nrow(acc)),\n  \"See docs/CBI_FIELD_PROTOCOL.md for objectives, measurements and analysis.\"))\nprint(table(sel$stratum, sel$role)); print(table(acc$stratum))",
+   "copyText": "# Block 10: Save the tables, results and report ----\n# What this does: saves the plot lists as workbooks, the results summary and the PDF report.\n# Code: scripts/04_cbi_field_plan.R, from the line write_process(run, st_drop\n# What you should see: two tables: calibration plots by class and role, then accuracy points by class.\n# How to read it: Each class should have its full number of primary plots; a short class is listed in the results summary.\nwrite_process(run, st_drop_geometry(sA)[, colsA], \"A_calibration_plots\"); write_process(run, st_drop_geometry(sB)[, colsB], \"B_accuracy_sample\")\nwrite_process(run, as.data.frame(table(event_id = sel$event_id, stratum = sel$stratum, role = sel$role)) |> subset(Freq > 0), \"A_plots_per_fire\")\nwrite_json_pretty(list(n_A = nrow(sel), n_A_primary = sum(sel$role == \"primary\"), n_A_reserve = sum(sel$role == \"reserve\"), n_A_fires = length(unique(sel$event_id)),\n                       A_per_stratum = as.list(table(sel$stratum)), A_fire_years = sort(unique(sel$year)), A_months = range(sel$months_fire_to_field),\n                       n_B = nrow(acc), n_B_incidents = length(unique(acc$event_id)), B_per_stratum = as.list(table(acc$stratum)), B_months = range(acc$months_fire_to_field),\n                       field_season_start = as.character(SEASON), short_strata = short), tp(\"data/derived/results_field_plan.json\"))\nbuild_report(run, intro = c(\n  sprintf(\"Two-component field design: (A) %d CBI calibration plots (%d primary + %d reserve, %d fires) and (B) %d-point independent probability sample for map accuracy and error-adjusted area.\",\n          nrow(sel), sum(sel$role == \"primary\"), sum(sel$role == \"reserve\"), length(unique(sel$event_id)), nrow(acc)),\n  \"See docs/CBI_FIELD_PROTOCOL.md for objectives, measurements and analysis.\"))\nprint(table(sel$stratum, sel$role)); print(table(acc$stratum))\n",
+   "console": "                          \n                           primary reserve\n  No detected change            20       5\n  Low spectral change           20       5\n  Moderate spectral change      20       5\n  High spectral change          20       5\n\n      No detected change      Low spectral change Moderate spectral change \n                      50                       50                       50 \n    High spectral change \n                      50",
+   "minutes": null,
+   "concept": "<p>The last analysis step saves the plot lists as numbered workbooks, writes the results summary and builds the PDF report. It ends by printing two tables: calibration plots by class and role, and accuracy points by class.</p>",
+   "functions": [
+    [
+     "write_process()",
+     "Saves a table as a numbered workbook in <code>process_data/</code>."
+    ],
+    [
+     "write_json_pretty()",
+     "Writes <code>results_field_plan.json</code>."
+    ],
+    [
+     "build_report()",
+     "Builds <code>report.pdf</code>."
+    ]
+   ],
+   "meaning": "<p>The printed tables confirm the design: 20 primary and 5 reserve calibration plots and 50 accuracy points in every class. The practical has now written all 14 files of <code>outputs/03-cbi-plan</code>.</p>",
+   "check": "<p>The Console prints the calibration table (class by role) and the accuracy table (class). The look command shows <code>short_strata</code> empty.</p>",
+   "look": {
+    "code": "# Look: the results summary written for later practicals\nstr(jsonlite::read_json(tp(\"data/derived/results_field_plan.json\"), simplifyVector = TRUE)[c(\"n_A\", \"n_A_primary\", \"n_A_reserve\", \"n_A_fires\", \"n_B\", \"short_strata\")])",
+    "output": "List of 6\n $ n_A         : int 100\n $ n_A_primary : int 80\n $ n_A_reserve : int 20\n $ n_A_fires   : int 7\n $ n_B         : int 200\n $ short_strata: list()",
+    "plots": []
+   },
+   "figures": [],
+   "downloads": [
+    {
+     "label": "outputs/03-cbi-plan/report.pdf",
+     "href": "assets/participant/downloads/p03/report.pdf",
+     "note": "the report (259 KB)"
+    },
+    {
+     "label": "data/derived/results_field_plan.json",
+     "href": "assets/participant/downloads/p03/data__derived__results_field_plan.json",
+     "note": "every number quoted in the report (1 KB)"
+    },
+    {
+     "label": "outputs/03-cbi-plan/process_data/01_A_calibration_plots.xlsx",
+     "href": "assets/participant/downloads/p03/process_data__01_A_calibration_plots.xlsx",
+     "note": "process data (17 KB)"
+    },
+    {
+     "label": "outputs/03-cbi-plan/process_data/02_B_accuracy_sample.xlsx",
+     "href": "assets/participant/downloads/p03/process_data__02_B_accuracy_sample.xlsx",
+     "note": "process data (21 KB)"
+    },
+    {
+     "label": "outputs/03-cbi-plan/process_data/03_A_plots_per_fire.xlsx",
+     "href": "assets/participant/downloads/p03/process_data__03_A_plots_per_fire.xlsx",
+     "note": "process data (7 KB)"
+    }
+   ],
+   "written": {
+    "count": 6,
+    "items": [
+     "data/derived/results_field_plan.json",
+     "outputs/03-cbi-plan/captions.md",
+     "outputs/03-cbi-plan/report.pdf",
+     "outputs/03-cbi-plan/process_data/01_A_calibration_plots.xlsx",
+     "outputs/03-cbi-plan/process_data/02_B_accuracy_sample.xlsx",
+     "outputs/03-cbi-plan/process_data/03_A_plots_per_fire.xlsx"
+    ]
+   }
+  },
+  {
+   "number": "11",
+   "title": "Verify the official outputs",
+   "file": "practical-03-cbi-plan.R",
+   "rows": 1,
+   "code": "burn_verify(burn_run)",
+   "copyText": "# Block 11: Verify the official outputs ----\n# What this does: reopens the result files written in this session and compares the key numbers with the\n#   reference results in R/workshop_benchmarks.csv; then checks that every official output file was written now.\n# What you should see: one PASS row per check, then \"All ... checks and ... official files PASS\".\n# If a row FAILs: restart R and run the practical again from Block 01.\nburn_verify(burn_run)\n",
+   "console": "                            check yours reference status\n            Calibration plots (A)   100       100   PASS\n                Primary plots (A)    80        80   PASS\n                Reserve plots (A)    20        20   PASS\n Fires with calibration plots (A)     7         7   PASS\n              Accuracy points (B)   200       200   PASS\n Fires in the accuracy sample (B)    20        20   PASS\nAll 6 checks and 14 official files PASS.",
+   "minutes": null,
+   "concept": "<p>The last block proves that your run reproduced the official field plan. It reopens the result files written in this session, compares the key numbers with the reference values in <code>R/workshop_benchmarks.csv</code>, and checks that every official output file exists and was written now.</p>",
+   "functions": [
+    [
+     "burn_verify()",
+     "Compares your results with the reference and checks every official file; prints PASS or FAIL for each check."
+    ]
+   ],
+   "meaning": "<p>Every row says PASS: with the same seed your laptop drew the same 100 calibration plots and 200 accuracy points as the official plan.</p>",
+   "check": "<p>The Console ends with <code>All 6 checks and 14 official files PASS.</code> If a row says FAIL, restart R and run the practical again from Block 01.</p>",
+   "look": null,
+   "figures": [],
+   "downloads": [],
+   "written": {
+    "count": 0,
+    "items": []
+   }
+  }
+ ]
+}

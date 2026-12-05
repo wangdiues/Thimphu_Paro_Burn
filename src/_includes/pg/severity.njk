@@ -28,7 +28,7 @@
 <header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
 <div class="sev-cover">
 <div class="sev-plate">
-<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including a 15-minute analysis run</span></p>
+<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 01 <span>about 2½ hours, including {% if p.teachMinutes %}about {{ p.teachMinutes }} minutes of R run time{% else %}a 15-minute analysis run{% endif %}</span></p>
 <h1>Burn Severity Mapping</h1>
 <p class="lead">{{ p.title }}. {{ p.purpose }}</p>
 </div>
@@ -289,6 +289,40 @@
 </section>
 
 {#- 03 EXECUTE -#}
+{% if p.teach %}
+{% import "pg/teach.njk" as t %}
+<section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
+{{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code step by step: each block runs one step of the method for all reported fires.") }}
+<h3 class="step-h" id="{{ p.anchor }}-make">Create your script</h3>
+<ol>
+<li>In RStudio, with <code>forest_fire_thimphu_paro.Rproj</code> open, choose <b>Session → Restart R</b> so that the practical starts in a clean session.</li>
+<li>Open <code>r_studio_run/{{ p.file }}</code>. If it is not in your project, choose <b>File → New File → R Script</b>, copy the <a href="#{{ p.anchor }}-script">complete script</a> at the end of this page into it and save it under that name.</li>
+<li>Run the blocks in order, in the same session: put the cursor in a block and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>. Each block uses the objects made by the blocks before it.</li>
+</ol>
+<div class="part-head" id="{{ p.anchor }}-step2"><h3>Analyse all reported fires, step by step</h3></div>
+<p class="note"><b>Every block from Block 02 on is one section of <code>scripts/02_severity_mapping.R</code></b>, the official analysis, copied unchanged. Together the blocks write every file in <code>outputs/01-severity</code>. {% if p.teachMinutes %}On the reference laptop the whole practical ran in {{ p.teachMinutes }} minutes; Blocks 04 to 06 take longest, because they process every incident-sensor pair.{% endif %} Each card shows: <b>A</b> the concept, <b>B</b> the functions used, <b>C</b> the code, <b>D</b> the Console, <b>E</b> a short look command and the result, <b>F</b> what it means and <b>G</b> how to check it.</p>
+<nav class="blk-index" aria-label="Blocks of Practical 01"><p class="lbl">Blocks of Practical 01</p><ol>{% for b in p.blocks %}<li><a href="#{{ p.anchor }}-b{{ b.number }}"><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
+{% for b in p.blocks %}{% if not loop.last %}{{ t.card(b, p.anchor, loop.index, p.blocks.length) }}{% endif %}{% endfor %}
+</section>
+
+{#- 04 GENERATE -#}
+<section id="{{ p.anchor }}-generate" class="stage stage-4" data-section="{{ p.anchor }}-generate">
+{{ stageHead("04", "GENERATE", "Produce your outputs", "Every official result was written by the blocks you ran: check that your laptop reproduced them.") }}
+<p>Blocks 10 to 17 saved the results of this practical, a few files at a time. They are your own outputs, made on your laptop from the raw inputs:</p>
+<div class="tbl"><table class="params"><thead><tr><th scope="col">Folder or file</th><th scope="col">Written by</th><th scope="col">Contents</th></tr></thead>
+<tbody>
+<tr><td><code>data/derived/severity_rasters/</code></td><td>Block 05</td><td>One spectral-change class map (GeoTIFF) per incident and sensor</td></tr>
+<tr><td><code>data/derived/atlas_*_20m.tif</code></td><td>Block 07</td><td>Atlas layers: highest class, times mapped, first and latest fire year</td></tr>
+<tr><td><code>data/derived/burn_severity_paro_thimphu.gpkg</code></td><td>Block 10</td><td>Burned patches, incident points and placebo zones (read by Practicals 02–04)</td></tr>
+<tr><td><code>outputs/01-severity/figures/</code></td><td>Blocks 11–15</td><td>Every figure as PNG, PDF and JPG</td></tr>
+<tr><td><code>outputs/01-severity/process_data/</code></td><td>Blocks 11–16</td><td>Every table behind the figures and the report, as Excel workbooks</td></tr>
+<tr><td><code>outputs/01-severity/report.pdf</code></td><td>Block 17</td><td>The report, with captions and the data-health note</td></tr>
+</tbody></table></div>
+<h3 class="step-h">Check your outputs</h3>
+{{ t.card(p.blocks | last, p.anchor, p.blocks.length, p.blocks.length) }}
+</section>
+{% else %}
+{#- 03 EXECUTE -#}
 <section id="{{ p.anchor }}-execute" class="stage stage-3" data-section="{{ p.anchor }}-execute">
 {{ stageHead("03", "EXECUTE", "Perform the analysis", "Run the R code: the full analysis for all reported fires, block by block.") }}
 {{ m.makeScript(p) }}
@@ -318,6 +352,8 @@
 <p>Open <code>teaching_outputs/01-severity_verify.csv</code>. A <code>DIFFERS</code> row identifies the value to check against the reference result.</p>
 </section>
 
+{% endif %}
+
 {#- 05 INTERPRET: every result figure with the table it was drawn from (src/_data/severityResults.json, exported from outputs/01-severity/process_data by tools/export-severity-tables.R). -#}
 {%- set R = severityResults -%}
 {% macro rtable(t, title) %}
@@ -328,8 +364,8 @@
 {% macro fig(n, img) %}{{ m.figure(img, ("01-severity/" + n) | caption, "outputs/01-severity/figures") }}{% endmacro %}
 <section id="{{ p.anchor }}-interpret" class="stage stage-6" data-section="{{ p.anchor }}-interpret">
 {{ stageHead("05", "INTERPRET", "Understand the findings", "Apply the findings: what the maps, tables and rates mean for fire management, and how far they can be trusted.") }}
-<p>Block 03 wrote 11 figures and 26 tables to <code>outputs/01-severity</code>. Your run reproduces them exactly, so the figures and tables below are your results. Each figure is followed by the table it was drawn from and an explanation of what it shows.</p>
-{{ extra(severityLoad, p.anchor) }}
+<p>{% if p.teach %}Blocks 11 to 16{% else %}Block 03{% endif %} wrote 11 figures and 26 tables to <code>outputs/01-severity</code>. Your run reproduces them exactly, so the figures and tables below are your results. Each figure is followed by the table it was drawn from and an explanation of what it shows.</p>
+{% if not p.teach %}{{ extra(severityLoad, p.anchor) }}{% endif %}
 
 <div class="recap-box" id="{{ p.anchor }}-recap"><h3>Key findings</h3>
 <ul>

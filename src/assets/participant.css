@@ -1034,3 +1034,7 @@ table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
 .blk.teach .meaning { background: var(--tint-rust); border-radius: 6px; padding: .6rem .9rem; }
 .blk.teach .meaning p:last-child { margin-bottom: 0; }
 .blk.teach .time-note { font-size: .9rem; color: var(--dim); margin: .4rem 0 0; }
+
+.blk.teach details.console pre { max-height: 26rem; overflow: auto; }
+.blk.teach .written-list { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9em; columns: 2 18rem; }
+.blk.teach .written-list li { break-inside: avoid; }

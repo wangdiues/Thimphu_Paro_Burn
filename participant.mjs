@@ -2,9 +2,9 @@
 // Console output come from the scripts and participant-data/, so the page cannot drift from the ZIP.
 // Here: for every block, the concept behind it and a line-by-line explanation of its code.
 export const release = {
-  version: "1.3.0",
-  tag: "workshop-v1.3.0",
-  file: "forest_fire_thimphu_paro_v1.3.0.zip",
+  version: "1.3.1",
+  tag: "workshop-v1.3.1",
+  file: "forest_fire_thimphu_paro_v1.3.1.zip",
   sizeLabel: "about 1 GB",
   repo: "https://github.com/wangdiues/Thimphu_Paro_Burn",
 };
