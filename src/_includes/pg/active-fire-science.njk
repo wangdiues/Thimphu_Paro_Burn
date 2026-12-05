@@ -10,6 +10,7 @@
 <p>A nominal VIIRS cell covers roughly one seventh of the area. Cell size and detectability vary with the observation geometry and conditions.</p>
 
 <h3>4. What is a hotspot?</h3>
+<p>A hotspot is one satellite pixel flagged as hotter than its surroundings. The fire inside it can cover only a small fraction of the pixel, so a hotspot marks where heat was detected, not how large the fire was.</p>
 {{ m.guideFigure("fire_hotspot_pixel", "A small fire occupies only part of a larger pixel flagged as a hotspot.", "A small hot source can trigger detection inside a much larger satellite pixel. Its location does not give a fire perimeter.") }}
 
 <h3>5. Fire radiative power (FRP)</h3>
@@ -55,5 +56,5 @@
 {{ "sand_fire_smoke sand_fire_swir" | teach | safe }}
 {{ m.guideFigure("fire_smoke_flame_schematic", "The true-colour schematic highlights smoke, while the false-colour schematic shows a bright fire front.", "Look for a smoke plume in true colour and a bright burning front in SWIR false colour.") }}
 
-<h3 id="active-fire-example">10. Smoke and flames in a Sentinel-2 scene</h3>
+<h4 id="active-fire-example">Project example: smoke and flames in a Sentinel-2 scene</h4>
 {{ m.figure("p04_fig_03_af2019_01_s2_20190224.jpg", "Sentinel-2 view of AF2019_01 on 24 February 2019. Find the smoke in true colour and the bright fire front in SWIR false colour.", "Project data · outputs/04-active-fire/images") }}

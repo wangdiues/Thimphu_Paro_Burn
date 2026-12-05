@@ -16,7 +16,12 @@
 <p class="formula">CBI = (2.5 + 2.0 + 1.5 + 1.0 + 0.5) / 5 = 1.5</p>
 <p>All five strata are scored in this example. In the field, follow the CBI protocol for individual attributes and missing strata.</p>
 
-<h3>3. Why use two samples?</h3>
+<h3>3. Field plots and satellite pixels</h3>
+{{ m.guideFigure("cbi_plot_pixel_comparison", "A circular plot overlaps several Sentinel-2 cells and can cross the boundary of a Landsat cell.", "A 30 m diameter plot covers about 707 m². A 30 m Landsat cell covers 900 m². Sentinel-2 cells of 10 m and 20 m cover 100 m² and 400 m².") }}
+<p>A small positioning error can move the recorded plot centre into an adjacent pixel. Calibrating inside uniform areas reduces the chance that the assigned class changes.</p>
+
+<h3>4. Why use two samples?</h3>
+<p>Calibration plots therefore belong in uniform areas. Testing the map’s accuracy needs the opposite: points drawn at random, wherever they fall, including mixed areas and class boundaries. The design therefore uses two separate samples.</p>
 {{ m.guideFigure("cbi_two_samples", "Calibration points sit in uniform class interiors. Accuracy points include interiors and boundaries.", "Illustrative placements for Sample A (calibration) and Sample B (accuracy).") }}
 <div class="tbl"><table>
 <thead><tr><th scope="col">Sample</th><th scope="col">How points are selected</th><th scope="col">Question answered</th></tr></thead>
@@ -25,12 +30,8 @@
 </table></div>
 <p>Using the same uniform sites for both jobs would omit mixed and boundary pixels, where classification errors are often concentrated.</p>
 
-<h3>4. Field plots and satellite pixels</h3>
-{{ m.guideFigure("cbi_plot_pixel_comparison", "A circular plot overlaps several Sentinel-2 cells and can cross the boundary of a Landsat cell.", "A 30 m diameter plot covers about 707 m². A 30 m Landsat cell covers 900 m². Sentinel-2 cells of 10 m and 20 m cover 100 m² and 400 m².") }}
-<p>A small positioning error can move the recorded plot centre into an adjacent pixel. Calibrating inside uniform areas reduces the chance that the assigned class changes.</p>
-
 <h3>5. Homogeneous neighbourhoods</h3>
-<p>The 3 × 3 window compares the eight surrounding pixels with the centre. At least seven must match for No change, Moderate, and High. At least five must match for Low.</p>
+<p>Sample A keeps only pixels whose neighbourhood is uniform. The 3 × 3 window compares the eight surrounding pixels with the centre. At least seven must match for No change, Moderate, and High. At least five must match for Low.</p>
 <form class="guide-example" data-example="neighbours" aria-labelledby="cbi-neighbours-example">
 <h4 id="cbi-neighbours-example">Interactive neighbourhood example</h4>
 <div class="guide-fields">
@@ -44,5 +45,6 @@
 </form>
 
 <h3 id="cbi-homogeneous">6. Calibration plots on the class map</h3>
+<p>On a real fire map the classes form a patchwork. The uniformity screen places the Sample A plots inside the larger uniform parts of each class. Sample B is drawn separately, at random within each class, as described in Learn.</p>
 {{ m.guidePhotos([["cbi_class_map", "Mapped classes", "Example fire map showing a patchwork of spectral-change classes"]]) }}
 {{ m.figure("own_concepts__c03_05_plots_on_map.png", "Project example. Planned calibration points sit inside neighbourhoods dominated by one mapped class.", "Project data · Practical 03") }}

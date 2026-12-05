@@ -38,7 +38,7 @@
 {% else %}
 {% include "pg/active-fire-science.njk" %}
 {% endif %}
-<div class="assume"><h3>{% if cbi %}7.{% else %}11.{% endif %} Assumptions and limitations</h3>
+<div class="assume"><h3>{% if cbi %}7.{% else %}10.{% endif %} Assumptions and limitations</h3>
 <ul>{% for a in st.assumptions %}<li>{{ a }}</li>{% endfor %}</ul>
 <p>{% if cbi %}The maps give spectral-change strata. Field observations are required to calibrate severity and estimate map accuracy.{% else %}FIRMS detections and incident reports capture different parts of the fire record. A clear scene during a fire is needed to document visible smoke or flames.{% endif %}</p></div>
 </section>
