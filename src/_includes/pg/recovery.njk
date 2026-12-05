@@ -1,4 +1,5 @@
 {% import "pg/macros.njk" as m %}
+{% import "pg/practical-intro.njk" as cover %}
 {% macro stageHead(number, title, subtitle, goal) %}
 <div class="stage-head"><p class="stage-no" aria-hidden="true">{{ number }}</p><div><h2><span class="sr">{{ number }}. </span>{{ title }} — {{ subtitle }}</h2><p>{{ goal }}</p></div></div>
 {% endmacro %}
@@ -25,21 +26,7 @@
 <nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}-run">← Previous block</a>{% else %}<span></span>{% endif %}{% if b.next %}<a href="#{{ b.next }}-run">Next block →</a>{% else %}<a href="#{{ p.anchor }}-interpret">Continue to Interpret →</a>{% endif %}</nav>
 </article>
 {% endmacro %}
-<header class="intro sev-hero severity-hero guide-intro" id="{{ p.anchor }}" data-section="{{ p.anchor }}">
-<div class="sev-cover">
-<div class="sev-plate">
-<p class="p-kicker">Page {{ p.pageNo }} of 5 · Practical 02</p>
-<h1>Post-fire Recovery</h1>
-<p class="lead">{{ p.purpose }}</p>
-</div>
-<div class="sev-outcomes"><h2 class="lbl">By the end of this page you can</h2><ol>{% for o in p.outcomes %}<li>{{ o }}</li>{% endfor %}</ol></div>
-</div>
-<ol class="stage-map" aria-label="The five stages of this page">
-{% for stage in [["Understand", "Read the science"], ["Learn", "Review data and methods"], ["Execute", "Run the R code"], ["Generate", "Save your results"], ["Interpret", "Explain the findings"]] %}
-<li><a href="#{{ p.anchor }}-{{ stage[0] | lower }}"><b>0{{ loop.index }}</b><span>{{ stage[0] }}<small>{{ stage[1] }}</small></span></a></li>
-{% endfor %}
-</ol>
-</header>
+{{ cover.practicalIntro(p, "Post-fire Recovery", p.purpose, "guide_recovery_regrowth.jpg", "Green plants returning beneath standing dead trees after fire") }}
 
 <section id="{{ p.anchor }}-understand" class="stage stage-1 ideas" data-section="{{ p.anchor }}-understand">
 {{ stageHead("01", "UNDERSTAND", "Scientific foundation", "Understand how annual Landsat imagery helps track vegetation changes following forest fires.") }}
