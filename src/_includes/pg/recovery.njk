@@ -51,8 +51,8 @@
 {{ "conceptual_fire_recovery" | teach | safe }}
 
 <h3>3. Spectral response following fire</h3>
-{{ m.guidePhotos([["recovery_green_canopy", "Healthy vegetation", "Dense green canopy viewed from above"], ["recovery_burned_canopy", "Burned forest", "Dark, scorched tree trunks and forest floor"]]) }}
 <p>Satellites measure reflected sunlight at different wavelengths. Healthy green vegetation reflects strongly in near-infrared (NIR), while fire-related vegetation loss and exposed surfaces can change this reflection.</p>
+{{ m.guidePhotos([["recovery_green_canopy", "Healthy vegetation", "Dense green canopy viewed from above"], ["recovery_burned_canopy", "Burned forest", "Dark, scorched tree trunks and forest floor"]]) }}
 <p>The <strong>Normalized Burn Ratio (NBR)</strong> combines near-infrared and shortwave infrared (SWIR2) bands to measure these changes.</p>
 <p class="formula">NBR = (NIR − SWIR2) / (NIR + SWIR2)</p>
 <h4>Example</h4>
@@ -103,17 +103,20 @@
 
 <h3>6. Relative NBR and baseline</h3>
 <p>The analysis first calculates the difference between the burned patch and reference ring. It then compares this difference with the baseline year.</p>
+<h4>Year 0 and the baseline year</h4>
+<p>Fires happen at different times of year, so each trajectory is aligned on <b>year 0</b>, the first year whose annual composite mostly shows the land after the fire. The <b>baseline</b> is the year before it, <i>t</i> = −1.</p>
+<p>For January–June fires, year 0 represents the fire year. For July–December fires, year 0 represents the following calendar year.</p>
+{{ m.guideFigure("recovery_baseline_alignment", "For an early 2021 fire the baseline is 2020. For a late 2021 fire the baseline is 2021 and year zero is 2022.", "Align fire years before combining trajectories. The baseline is the composite immediately before year 0.") }}
+<p class="note"><strong>Late-year fires.</strong> The baseline uses the fire-year annual composite, which may contain observations collected after the fire.</p>
+<h4>The calculation</h4>
 <p class="formula">Relative NBR<sub>t</sub> = (NBR<sub>patch,t</sub> − NBR<sub>ring,t</sub>) − (NBR<sub>patch,−1</sub> − NBR<sub>ring,−1</sub>)</p>
-<p>The baseline is <i>t</i> = −1, and its relative NBR is zero by definition.</p>
+<p>At the baseline, <i>t</i> = −1, relative NBR is zero by definition.</p>
 <h4>Understanding the results</h4>
 <ul>
 <li><strong>Negative.</strong> The burned patch has a lower relative NBR than at baseline.</li>
 <li><strong>Zero.</strong> The contrast is unchanged from baseline.</li>
 <li><strong>Positive.</strong> The burned patch has a higher relative NBR than at baseline.</li>
 </ul>
-<p>For January–June fires, year 0 represents the fire year. For July–December fires, year 0 represents the following calendar year.</p>
-{{ m.guideFigure("recovery_baseline_alignment", "For an early 2021 fire the baseline is 2020. For a late 2021 fire the baseline is 2021 and year zero is 2022.", "Align fire years before combining trajectories. The baseline is the composite immediately before year 0.") }}
-<p class="note"><strong>Late-year fires.</strong> The baseline uses the fire-year annual composite, which may contain observations collected after the fire.</p>
 <h4>Worked example — December 2021 training fire</h4>
 <div class="tbl"><table class="params">
 <thead><tr><th scope="col">Year</th><th scope="col">Patch NBR</th><th scope="col">Ring NBR</th><th scope="col">Difference</th></tr></thead>
