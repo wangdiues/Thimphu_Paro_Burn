@@ -19,7 +19,7 @@
 <dl class="fn">{% for f in b.functions %}<dt><code>{{ f[0] }}</code></dt><dd>{{ f[1] | safe }}</dd>{% endfor %}</dl></li>
 <li class="st st-3"><div class="code-head"><p class="st-h"><span class="st-n">C</span> Run the code</p>
 <button class="copy-mini" type="button" data-copy-text="{{ b.copyText | escape }}" aria-label="Copy the code of block {{ b.number }}">Copy block</button><span class="copy-status" aria-live="polite"></span></div>
-<p class="run-how">Put the cursor in this block of <code>r_studio_run/{{ b.file }}</code> and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> (Run current section), or select the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p>
+<p class="run-how">Put the cursor in this block of <code>r_studio_run/{{ b.file }}</code> and press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> (Mac: <kbd>Cmd</kbd> + <kbd>Option</kbd> + <kbd>T</kbd>) (Run current section), or select the block and press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> (Mac: <kbd>Cmd</kbd> + <kbd>Return</kbd>).</p>
 <details class="code-more"{% if b.rows <= 40 %} open{% endif %}><summary>Show the code ({{ b.rows }} lines)</summary>
 <pre class="code"><code>{{ b.code | rcode | safe }}</code></pre></details></li>
 <li class="st st-4"><p class="st-h"><span class="st-n">D</span> Console</p>

@@ -1,5 +1,5 @@
 # Check the project | run once after 00_install_packages.R, before practical 01
-# Open forest_fire_thimphu_paro.Rproj first, then open this file and click Source (or press Ctrl+Shift+S).
+# Open forest_fire_thimphu_paro.Rproj first, then open this file and click Source (Ctrl+Shift+S; on a Mac Cmd+Shift+S).
 
 # Block 01: R and the spatial libraries ----
 # What this does: prints the R version and the GDAL/PROJ/GEOS libraries used by terra and sf.
@@ -16,7 +16,7 @@ if (requireNamespace("sf", quietly = TRUE)) {
 # Block 02: Find the project folder ----
 # What this does: finds the extracted project folder, exactly as the practicals do.
 # Why: if this fails, the practicals will fail too; fix it now.
-# What you should see: "Project folder: D:/forest_fire_thimphu_paro".
+# What you should see: "Project folder: D:/forest_fire_thimphu_paro" (Windows) or "/Users/<you>/forest_fire_thimphu_paro" (Mac).
 is_project <- function(folder) {
   settings <- file.path(folder, "config", "settings.json")
   length(folder) == 1L && !is.na(folder) && nzchar(folder) && file.exists(settings) &&
@@ -46,11 +46,11 @@ message("Project folder: ", project_folder)
 
 # Block 03: Path length and free space ----
 # What this does: checks that the folder path is short and that the drive has room for temporary files.
-# Why: Windows refuses paths over 260 characters; a full rebuild needs about 3 GB of free space.
+# Why: Windows refuses paths over 260 characters; a full rebuild needs about 3 GB of free space (on any system).
 # What you should see: "Path length OK" and the free space in GB.
 longest <- max(nchar(list.files(project_folder, recursive = TRUE, full.names = TRUE)))
 if (longest > 250) {
-  warning("Some paths are ", longest, " characters long: move the project to a shorter folder such as D:/forest_fire_thimphu_paro.")
+  warning("Some paths are ", longest, " characters long: move the project to a shorter folder such as D:/forest_fire_thimphu_paro (Windows) or ~/forest_fire_thimphu_paro (Mac).")
 } else {
   message("Path length OK (longest file path: ", longest, " characters)")
 }
@@ -62,6 +62,12 @@ if (.Platform$OS.type == "windows") {
     as.numeric(out[length(out)]) / 1024^3
   }, error = function(e) NA_real_, warning = function(w) NA_real_)
   if (length(free) == 1L && is.finite(free)) message(sprintf("Free space on %s %.1f GB%s", drive, free, if (free < 3) "  <- less than 3 GB: free some space before a rebuild" else ""))
+} else {   # macOS and Linux: df reports free space in 1-KB blocks
+  free <- tryCatch({
+    out <- system2("df", c("-k", shQuote(project_folder)), stdout = TRUE)
+    as.numeric(strsplit(trimws(out[length(out)]), "[[:space:]]+")[[1]][4]) / 1024^2
+  }, error = function(e) NA_real_, warning = function(w) NA_real_)
+  if (length(free) == 1L && is.finite(free)) message(sprintf("Free space on this disk %.1f GB%s", free, if (free < 10) "  <- less than 10 GB: free some space before Practical 01" else ""))
 }
 
 # Block 04: The key files ----

@@ -1,6 +1,6 @@
 # Practical 04 | Find satellite images of fires while burning | official results in outputs/04-active-fire/
 # Open forest_fire_thimphu_paro.Rproj first and start a fresh R session (Session > Restart R).
-# Run the blocks in order: put the cursor in a block and press Ctrl+Alt+T (Run current section).
+# Run the blocks in order: put the cursor in a block and press Ctrl+Alt+T (Mac: Cmd+Option+T), Run current section.
 # From Block 02 on, each block is one section of scripts/15_top6_active_fire.R and scripts/16_active_fire_results.R, unchanged.
 # Read the "What you should see" line of each block and check your Console before moving on.
 # This file is written by scripts/make_practical_scripts.py from R/workshop_steps.csv.

@@ -1,5 +1,6 @@
 # Install the R packages for the four practicals | run once on each laptop, before the workshop
 # Open forest_fire_thimphu_paro.Rproj, open this file and click Source. Needs internet; 5-15 minutes the first time.
+# Works on Windows and macOS (Intel and Apple silicon): packages come ready-made from CRAN, no compiler needed.
 
 # Block 01: List the packages ----
 # What this does: lists the required packages and the versions used to make the reference results.
@@ -14,16 +15,21 @@ reference <- c(
   rstudioapi = "0.17.1")
 
 # Block 02: Install the missing packages ----
-# What this does: installs only the packages that are not yet on this laptop, as Windows binaries from CRAN.
-# Why: binaries install in minutes and need no compiler (Rtools).
+# What this does: installs only the packages that are not yet on this laptop, as ready-made binaries from CRAN
+#   (Windows and macOS).
+# Why: binaries install in minutes and need no compiler (Rtools on Windows, Xcode tools on a Mac).
 # What you should see: "Installing: ..." and download progress, or "All packages are already installed."
+#   If the Wi-Fi drops, "Trying again (attempt 2 of 3) ..." and the failed packages download again.
+options(timeout = max(600, getOption("timeout")))   # 10 min per download: sf and terra are large on slow Wi-Fi
 missing <- setdiff(names(reference), rownames(installed.packages()))
-if (length(missing)) {
-  message("Installing: ", paste(missing, collapse = ", "))
-  install.packages(missing, repos = "https://cloud.r-project.org",
-    type = if (.Platform$OS.type == "windows") "binary" else getOption("pkgType"))
-} else {
-  message("All packages are already installed.")
+if (!length(missing)) message("All packages are already installed.")
+for (attempt in 1:3) {   # a dropped connection fails some downloads: try those again, up to 3 times
+  if (!length(missing)) break
+  if (attempt > 1) { message("Trying again (attempt ", attempt, " of 3) for: ", paste(missing, collapse = ", ")); Sys.sleep(10) }
+  else message("Installing: ", paste(missing, collapse = ", "))
+  try(install.packages(missing, repos = "https://cloud.r-project.org",
+    type = if (.Platform$pkgType == "source") "source" else "binary"))   # binary on Windows and macOS
+  missing <- setdiff(names(reference), rownames(installed.packages()))
 }
 
 # Block 03: Compare with the reference versions ----
