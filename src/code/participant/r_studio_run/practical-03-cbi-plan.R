@@ -142,7 +142,7 @@ short <- names(which(table(sel$stratum[sel$role == "primary"]) < FP$plots_per_cl
 write_health(run, notes = c(
   sprintf("(A) %d calibration plots: %d primary + %d reserve on %d fires; candidates per stratum: %s.", nrow(sel), sum(sel$role == "primary"), sum(sel$role == "reserve"),
           length(unique(sel$event_id)), paste(names(table(CA$stratum)), as.integer(table(CA$stratum)), collapse = ", ")),
-  sprintf("(B) %d accuracy points over %d mapped incidents; accessible population per stratum (pixels): %s.", nrow(acc), length(unique(AP$event_id)), paste(names(NH), as.integer(NH), collapse = ", ")),
+  sprintf("(B) %d accuracy points drawn from a population of %d mapped incidents; %d incidents represented in the sample; accessible population per stratum (pixels): %s.", nrow(acc), length(unique(AP$event_id)), length(unique(acc$event_id)), paste(names(NH), as.integer(NH), collapse = ", ")),
   sprintf("Field season assumed to start %s; months from fire to field visit range %.1f-%.1f (A) and %.1f-%.1f (B).", SEASON, min(sel$months_fire_to_field), max(sel$months_fire_to_field),
           min(acc$months_fire_to_field), max(acc$months_fire_to_field)),
   "Calibration plots are chosen in near-pure neighbourhoods and are NOT used for accuracy; accuracy uses only the probability sample, weighted by inclusion probability (Olofsson et al. 2014)."))

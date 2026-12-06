@@ -85,7 +85,7 @@ if (!file.exists(PLACES)) {
               st_sf(name = mv$name, class = mv$class, geometry = st_geometry(mv)))
   pl <- st_transform(pl[!is.na(pl$name) & nzchar(trimws(pl$name)), ], CRS)
   pl <- pl[lengths(st_intersects(pl, st_transform(study_buffer(), CRS))) > 0, ]
-  st_write(pl, PLACES, "places", delete_dsn = TRUE, quiet = TRUE)
+  st_write(pl, PLACES, "places", delete_dsn = file.exists(PLACES), quiet = TRUE)
 }
 places <- st_transform(st_read(PLACES, "places", quiet = TRUE), 32645)
 places <- places[!duplicated(cbind(tolower(trimws(places$name)), round(st_coordinates(places) / 300))), ]
@@ -184,7 +184,7 @@ panel <- function(r, idx, mode, eid, date, label, overlay) {
   # fixed 1000 m scale bar on every panel (user, 2026-11-30), drawn in map units: 0-500 m white, 500-1000 m black
   w <- e$xmax - e$xmin; h <- e$ymax - e$ymin
   x0 <- e$xmin + 0.05 * w; y0 <- e$ymin + 0.05 * h; bh <- 0.022 * h
-  sb <- data.frame(xmin = x0 + c(0, 500), xmax = x0 + c(500, 1000), ymin = y0, ymax = y0 + bh, fill = c("white", "black"))
+  sb <- data.frame(xmin = unname(x0 + c(0, 500)), xmax = unname(x0 + c(500, 1000)), ymin = unname(y0), ymax = unname(y0 + bh), fill = c("white", "black"))
   p + geom_rect(data = sb, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), fill = sb$fill, colour = "white", linewidth = 0.3) +
     annotate("text", x = x0 + 1000 + 0.025 * w, y = y0 + bh / 2, label = "1000 m", hjust = 0, vjust = 0.5,
              colour = "white", size = 2.3, family = SCI$font) +
@@ -225,7 +225,7 @@ for (i in seq_len(nrow(chk))) {
   writeRaster(r, file.path(qg, sprintf("%s_bands.tif", qtag(i))), datatype = "INT2U", gdal = "COMPRESS=DEFLATE", overwrite = TRUE)
 }
 qgp <- file.path(qg, "fire_layers.gpkg")
-st_write(st_transform(places, 4326), qgp, "place_names", delete_dsn = TRUE, quiet = TRUE)
+st_write(st_transform(places, 4326), qgp, "place_names", delete_dsn = file.exists(qgp), quiet = TRUE)
 st_write(st_transform(det, 4326)[c("detection_id", "event_id", "sensor", "acq_date", "acq_time", "frp", "confidence")], qgp, "firms_detections", append = TRUE, quiet = TRUE)
 st_write(st_transform(pat, 4326)[c("patch_id", "event_id", "area_ha")], qgp, "mapped_burn_scars", append = TRUE, quiet = TRUE)
 st_write(st_transform(dpt, 4326)[c("dofps", "locality", "gewog")], qgp, "dofps_points", append = TRUE, quiet = TRUE)
@@ -242,6 +242,8 @@ writeLines(c("QGIS layers for the active-fire images (open the .tif files and fi
 # Code: scripts/15_top6_active_fire.R, section "per-image plates"
 # What you should see: nothing printed; one plate per image appears in outputs/04-active-fire/images/ and figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Compare the panels: smoke in true colour, flames in SWIR, burn scar and FIRMS points in false colour.
+# How long: about 2-6 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- per-image plates (fig_03 ...)
 ord <- order(match(chk$event_id, names(TOP6)), chk$date_utc); chk <- chk[ord, ]
 n_fig <- 2
@@ -266,6 +268,8 @@ for (i in seq_len(nrow(chk))) {
 # Code: scripts/15_top6_active_fire.R, section "fig_01"
 # What you should see: [1] TRUE TRUE ... (one TRUE per copied image); fig_01 and the Figure_NN_... images appear in outputs/04-active-fire/; each figure also opens in the RStudio Plots pane.
 # How to read it: Smoke and flames rank first, then smoke only, then flames only.
+# How long: about 1-4 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- fig_01: best image per fire (true colour + SWIR)
 rank_ev <- c("Smoke and active burning" = 1, "Smoke" = 2, "Active burning (SWIR)" = 3, "Post-fire" = 4, "Pre-fire reference" = 5)
 best <- do.call(rbind, lapply(names(TOP6), function(e) { s <- chk[chk$event_id == e, ]; s[order(rank_ev[s$evidence], s$date_utc), ][1, ] }))
@@ -363,12 +367,13 @@ write.csv(cat6, file.path(run$dir, "afire_largest_catalogue.csv"), row.names = F
 write.csv(cat6, file.path(AFD, "afire_largest_catalogue.csv"), row.names = FALSE)
 write_process(run, cat6, "afire_largest_catalogue")
 g6 <- st_as_sf(cat6, coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
-st_write(g6, file.path(run$dir, "afire_largest.gpkg"), "images", delete_dsn = TRUE, quiet = TRUE)
+st_write(g6, file.path(run$dir, "afire_largest.gpkg"), "images", delete_dsn = file.exists(file.path(run$dir, "afire_largest.gpkg")), quiet = TRUE)
 st_write(st_transform(det, 4326)[c("detection_id", "event_id", "sensor", "acq_date", "acq_time", "frp", "confidence")],
          file.path(run$dir, "afire_largest.gpkg"), "firms_detections", append = TRUE, quiet = TRUE)
 st_write(st_transform(pat, 4326)[c("patch_id", "event_id", "area_ha")], file.path(run$dir, "afire_largest.gpkg"), "mapped_scars", append = TRUE, quiet = TRUE)
 kml <- g6[!duplicated(g6$fire_event), ]; kml$Name <- paste(kml$label, kml$gewog); kml$Description <- paste(kml$evidence_class, kml$acquisition_btt)
-st_write(kml[c("Name", "Description")], file.path(run$dir, "afire_largest.kml"), driver = "KML", delete_dsn = TRUE, quiet = TRUE)
+st_write(kml[c("Name", "Description")], file.path(run$dir, "afire_largest.kml"), driver = "KML",
+         delete_dsn = file.exists(file.path(run$dir, "afire_largest.kml")), quiet = TRUE)
 
 # Block 10: Write the data-health note and the report ----
 # What this does: writes the data-health note and the PDF report.
