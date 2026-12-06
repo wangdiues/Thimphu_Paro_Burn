@@ -21,6 +21,14 @@ if (!requireNamespace("pbkrtest", quietly = TRUE)) {
   stop("Install pbkrtest with r_studio_run/00_install_packages.R for Kenward–Roger confidence intervals.", call. = FALSE)
 }
 set.seed(20261124)
+# Workshop: each figure that save_fig() writes also opens in the Plots pane (the saved PNG, exactly as in outputs/).
+save_fig_to_file <- save_fig
+save_fig <- function(run, plot, n, slug, ...) {
+  base <- save_fig_to_file(run, plot, n, slug, ...)
+  png_file <- file.path(run$dir, "figures", "png", paste0(base, ".png"))
+  if (interactive() && file.exists(png_file)) { grid::grid.newpage(); grid::grid.raster(png::readPNG(png_file)) }
+  invisible(base)
+}
 
 # Block 02: Read the patches, points and annual NBR ----
 # What this does: reads the settings, the burned patches and incident points mapped in Practical 01 and the annual Landsat NBR composites, and builds the zone to exclude from the reference rings.
@@ -79,7 +87,7 @@ Dm <- D[D$t %in% c(-1, TS), ]; Dm$tf <- relevel(factor(Dm$t), ref = "-1")
 # Code: scripts/03_post_fire_recovery.R, section "model 1"
 # What you should see: nothing printed; em1 (year means) and ct1 (tests) appear in the Environment pane.
 # How to read it: The random effect lets fires with different follow-up lengths enter the same model.
-# ---- model 1: trajectory --------------------------------------------------------------------------------------------------------
+# ---- model 1: trajectory
 m1 <- lmer(rel ~ tf + (1 | event_id), data = Dm, REML = TRUE)
 year_means <- emmeans(m1, ~ tf, lmer.df = "kenward-roger")
 em1 <- as.data.frame(summary(year_means, infer = c(TRUE, FALSE)))
@@ -96,7 +104,7 @@ emb <- if (!is.null(mb)) { x <- as.data.frame(summary(emmeans(mb, ~ tf, lmer.df 
 # Code: scripts/03_post_fire_recovery.R, section "model 2"
 # What you should see: nothing printed; em2 and ct2 appear in the Environment pane.
 # How to read it: The class model runs only when each class has at least three fires.
-# ---- model 2: by dominant spectral-change class (moderate vs high) -------------------------------------------------------------------
+# ---- model 2: by dominant spectral-change class (moderate vs high)
 Dg <- Dm[Dm$class %in% c("Moderate", "High") & Dm$t %in% c(-1, TS[TS <= 3]), ]; Dg$class <- factor(Dg$class, c("Moderate", "High"))
 ng <- tapply(Dg$event_id, Dg$class, function(x) length(unique(x)))
 m2 <- if (all(!is.na(ng) & ng >= 3)) lmer(rel ~ tf * class + (1 | event_id), data = droplevels(Dg)) else NULL
@@ -108,7 +116,7 @@ ct2 <- if (!is.null(m2)) as.data.frame(summary(contrast(emmeans(m2, ~ class | tf
 # Code: scripts/03_post_fire_recovery.R, section "checks"
 # What you should see: nothing printed; RS and INC appear in the Environment pane.
 # How to read it: A stable ring shows that the patch change is not a regional change.
-# ---- checks -------------------------------------------------------------------------------------------------------------------------
+# ---- checks
 RS <- do.call(rbind, lapply(split(D[D$t %in% c(-1, TS), ], D$t[D$t %in% c(-1, TS)]), function(d) { m <- mean(d$ring_rel, na.rm = TRUE); s <- sd(d$ring_rel, na.rm = TRUE) / sqrt(sum(is.finite(d$ring_rel)))
   data.frame(t = d$t[1], ring_change = m, low = m - 1.96 * s, high = m + 1.96 * s, n = nrow(d)) }))
 INC <- do.call(rbind, lapply(split(D, D$event_id), function(d) { p <- d[d$t >= 0, ]; r0 <- p$rel[p$t == 0]; rl <- tail(p$rel, 1)
@@ -137,7 +145,7 @@ write_health(run, notes = c(
 # Block 08: Draw the trajectory figures (Figures 1-2) ----
 # What this does: draws figure 01 (the mean trajectory with its 95% CI) and figure 02 (moderate versus high spectral change).
 # Code: scripts/03_post_fire_recovery.R, section "FIGURES"
-# What you should see: nothing printed; fig_01 and fig_02 appear in outputs/02-recovery/figures/.
+# What you should see: nothing printed; fig_01 and fig_02 appear in outputs/02-recovery/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Figure 01 is the main result.
 # FIGURES
 p1 <- ggplot() + geom_hline(yintercept = 0, linetype = "dashed") +
@@ -171,7 +179,7 @@ if (!is.null(em2)) {
 # Block 09: Draw the reference-ring and follow-up figure (Figure 3) ----
 # What this does: draws figure 03: the reference rings' own change and the number of fires contributing each year.
 # Code: scripts/03_post_fire_recovery.R, from the line pa <- ggplot(RS
-# What you should see: nothing printed; fig_03 appears in outputs/02-recovery/figures/.
+# What you should see: nothing printed; fig_03 appears in outputs/02-recovery/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: A stable ring and shrinking follow-up are the two checks on the trajectory.
 pa <- ggplot(RS, aes(t, ring_change)) + geom_hline(yintercept = 0, linetype = "dashed") + geom_errorbar(aes(ymin = low, ymax = high), width = 0.15, linewidth = 0.35) + geom_point(size = 1.8) +
   scale_x_continuous(breaks = RS$t) + labs(x = "Years since fire", y = "Reference-ring NBR change from pre-fire year") + theme_sci()

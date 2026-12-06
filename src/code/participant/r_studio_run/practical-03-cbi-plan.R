@@ -16,11 +16,19 @@ burn_run <- burn_start(3)
 source(if (file.exists("thimphu_paro_burn_severity/R/tp_common.R")) "thimphu_paro_burn_severity/R/tp_common.R" else "R/tp_common.R")
 source(tp("R/sci_figure.R")); suppressPackageStartupMessages({ library(patchwork) })
 set.seed(20261124)
+# Workshop: each figure that save_fig() writes also opens in the Plots pane (the saved PNG, exactly as in outputs/).
+save_fig_to_file <- save_fig
+save_fig <- function(run, plot, n, slug, ...) {
+  base <- save_fig_to_file(run, plot, n, slug, ...)
+  png_file <- file.path(run$dir, "figures", "png", paste0(base, ".png"))
+  if (interactive() && file.exists(png_file)) { grid::grid.newpage(); grid::grid.raster(png::readPNG(png_file)) }
+  invisible(base)
+}
 
 # Block 02: Read the mapped fires, slope and walking time ----
 # What this does: reads the field-plan settings, empties the output folders, and reads the mapped fires, slope and walking time to the nearest road.
 # Code: scripts/04_cbi_field_plan.R, section "CONFIGURATION"
-# What you should see: nothing printed; ip, slope_all and walk appear in the Environment pane.
+# What you should see: Outputs: ./outputs/03-cbi-plan; ip, slope_all and walk appear in the Environment pane.
 # How to read it: Only fires mapped in Practical 01 can be sampled.
 # CONFIGURATION
 FP <- CFG$field_plan
@@ -37,7 +45,7 @@ tier <- function(y) ifelse(y %in% FP$priority_years, "1 priority", ifelse(y >= m
 months_since <- function(fd) round(as.numeric(SEASON - as.Date(fd)) / 30.44, 1)
 
 # Block 03: Find suitable pixels in every fire ----
-# What this does: checks every pixel of every mapped fire: its class, how many of its 8 neighbours share the class, slope, walking time and distance to the burned area.
+# What this does: checks every pixel of every mapped fire: its class, how many cells of its 3 x 3 window share its class, slope, walking time and distance to the burned area.
 # Code: scripts/04_cbi_field_plan.R, from the line cand <- list()
 # What you should see: nothing printed; CA (calibration candidates) and AP (accuracy population) appear in the Environment pane.
 # How to read it: Calibration plots need near-pure neighbourhoods; the accuracy sample uses every accessible pixel.
@@ -69,7 +77,7 @@ CA$elevation_m <- extract(dem, as.matrix(CA[, c("x", "y")]))[, 1]
 # Code: scripts/04_cbi_field_plan.R, section "(A) calibration"
 # What you should see: nothing printed; sel holds the calibration plots.
 # How to read it: These plots fit the RBR-CBI relationship; they are not used for accuracy.
-# ---- (A) calibration plots: priority tier first, round robin across fires, >= min spacing ----------------------------------
+# ---- (A) calibration plots: priority tier first, round robin across fires, >= min spacing
 sel <- CA[0, ]
 far <- function(S, x, y, d) !nrow(S) || all(sqrt((S$x - x)^2 + (S$y - y)^2) >= d)
 for (st in SEV_LEVELS) { pool <- CA[CA$stratum == st, ]; pool <- pool[sample(nrow(pool)), ]
@@ -85,7 +93,7 @@ sel$months_fire_to_field <- months_since(sel$fire_date); sel$component <- "A cal
 # Code: scripts/04_cbi_field_plan.R, section "(B) probability"
 # What you should see: nothing printed; acc holds the accuracy points.
 # How to read it: The inclusion probabilities let the accuracy and area estimates be weighted correctly.
-# ---- (B) probability accuracy sample: stratified random, fixed n per stratum, inclusion probabilities ------------------------------
+# ---- (B) probability accuracy sample: stratified random, fixed n per stratum, inclusion probabilities
 NH <- table(factor(AP$stratum, SEV_LEVELS))
 acc <- do.call(rbind, lapply(SEV_LEVELS, function(st) { pool <- AP[AP$stratum == st, ]; n <- min(FP$accuracy_sample_per_class, nrow(pool))
   if (!n) return(NULL); s <- pool[sample(nrow(pool), n), ]; s$inclusion_probability <- n / nrow(pool); s$stratum_pixels <- nrow(pool); s$stratum_area_ha <- sum(pool$px_ha); s }))
@@ -99,7 +107,7 @@ acc$too_close_to_other_point_m <- vapply(seq_len(nrow(acc)), function(i) min(sqr
 # Code: scripts/04_cbi_field_plan.R, section "outputs"
 # What you should see: nothing printed; the files appear in data/derived/field_plan/.
 # How to read it: The GPX file goes on the GPS; the forms go to the field team.
-# ---- outputs ----------------------------------------------------------------------------------------------------------------
+# ---- outputs
 to_sf <- function(d) { s <- st_as_sf(d, coords = c("x", "y"), crs = CRS, remove = FALSE); ll <- st_coordinates(st_transform(s, 4326)); s$longitude <- round(ll[, 1], 6); s$latitude <- round(ll[, 2], 6); s }
 sA <- to_sf(sel); sB <- to_sf(acc)
 colsA <- c("plot_id", "component", "role", "stratum", "event_id", "fire_date", "months_fire_to_field", "dzongkhag", "sensor", "tier", "longitude", "latitude", "elevation_m", "slope_deg", "walk_time_h", "neighbourhood_purity")
@@ -142,7 +150,7 @@ write_health(run, notes = c(
 # Block 08: Draw the field-design map (Figure 1) ----
 # What this does: draws figure 01: the map of the calibration plots and the accuracy points.
 # Code: scripts/04_cbi_field_plan.R, from the line dz <- study_dzongkhags()
-# What you should see: nothing printed; fig_01 appears in outputs/03-cbi-plan/figures/.
+# What you should see: nothing printed; fig_01 appears in outputs/03-cbi-plan/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: The two samples are kept separate: calibration fits the model, the accuracy sample tests the map.
 dz <- study_dzongkhags()
 both <- rbind(data.frame(st_drop_geometry(sA)[, c("x", "y", "stratum")], component = paste0("A calibration (", sel$role, ")")), data.frame(st_drop_geometry(sB)[, c("x", "y", "stratum")], component = "B accuracy"))
@@ -161,7 +169,7 @@ save_fig(run, p1, 1, "field_design_map", as.data.frame(table(component = both$co
 # Block 09: Draw the time from fire to fieldwork (Figure 2) ----
 # What this does: draws figure 02: the months between each sampled fire and the field season.
 # Code: scripts/04_cbi_field_plan.R, from the line mt <- rbind(
-# What you should see: nothing printed; fig_02 appears in outputs/03-cbi-plan/figures/.
+# What you should see: nothing printed; fig_02 appears in outputs/03-cbi-plan/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: CBI is best measured in the season after the fire; the elapsed time is recorded for every plot.
 mt <- rbind(data.frame(component = "A calibration", months = sel$months_fire_to_field), data.frame(component = "B accuracy", months = acc$months_fire_to_field))
 p2 <- ggplot(mt, aes(months)) + geom_histogram(binwidth = 3, fill = "#bbbbbb", colour = "black", linewidth = 0.25, boundary = 0) + facet_wrap(~ component, ncol = 1, scales = "free_y") +
