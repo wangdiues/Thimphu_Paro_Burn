@@ -16,17 +16,24 @@ burn_run <- burn_start(1)
 source(if (file.exists("thimphu_paro_burn_severity/R/tp_common.R")) "thimphu_paro_burn_severity/R/tp_common.R" else "R/tp_common.R")
 source(tp("R/sci_figure.R"))
 suppressPackageStartupMessages({ library(patchwork); library(lme4); library(spdep) })
-# v1.1: terra temp files go to drive D (drive C has ~11 GB free and filled up); cleared per incident and at the end.
+# terra keeps its temporary files in _tmp_terra inside the project folder, not on drive C; they are cleared per fire and at the end.
 TMPD <- normalizePath(tp("_tmp_terra"), mustWork = FALSE); dir.create(TMPD, showWarnings = FALSE)
 terraOptions(memfrac = 0.4, tempdir = TMPD, progress = 0)
-# TMPD is removed by unlink() at the end of this script. No top-level on.exit(): it does nothing under Rscript,
-# but under source() (RStudio, r_studio_run/practical-01-severity.R) it fires at once and deletes TMPD before use.
+# The folder is removed by unlink() at the end of the script.
 set.seed(20261124)
+# Workshop: each figure that save_fig() writes also opens in the Plots pane (the saved PNG, exactly as in outputs/).
+save_fig_to_file <- save_fig
+save_fig <- function(run, plot, n, slug, ...) {
+  base <- save_fig_to_file(run, plot, n, slug, ...)
+  png_file <- file.path(run$dir, "figures", "png", paste0(base, ".png"))
+  if (interactive() && file.exists(png_file)) { grid::grid.newpage(); grid::grid.raster(png::readPNG(png_file)) }
+  invisible(base)
+}
 
 # Block 02: Read the settings, incidents, imagery list and thermal records ----
 # What this does: reads the severity settings, the DoFPS incidents in Paro and Thimphu, the list of downloaded image composites, the DEM, the forest-type map and the FIRMS and MODIS thermal records, and empties outputs/01-severity.
 # Code: scripts/02_severity_mapping.R, section "CONFIGURATION"
-# What you should see: nothing printed; inc, pairs, dem, ftype and therm appear in the Environment pane.
+# What you should see: Outputs: ./outputs/01-severity; inc, pairs, dem, ftype and therm appear in the Environment pane.
 # How to read it: Each row of pairs is one incident imaged by one sensor (Landsat or Sentinel-2); later blocks loop over these pairs.
 # CONFIGURATION
 SV <- CFG$severity; WIN <- SV$windows; PL <- SV$placebo; TH <- SV$thermal
@@ -58,7 +65,7 @@ therm <- rbind(data.frame(src = "FIRMS", x = firms$x, y = firms$y, date = firms$
 # Code: scripts/02_severity_mapping.R, section "layer readers"
 # What you should see: nothing printed; prep, candidates, apply_rule and main_cfg appear as functions in the Environment pane.
 # How to read it: Defining a function does not run it; Blocks 04 to 08 call these functions for every pair.
-# ---- layer readers: v1.0 adjacent windows (pre90, p90) and v1.1 seasonal windows (preM, p30, p60, ext) -------------------
+# ---- layer readers: v1.0 adjacent windows (pre90, p90) and v1.1 seasonal windows (preM, p30, p60, ext)
 img_dates <- function(ids) sort(unique(vapply(ids, function(i) { b <- sub(".*/", "", i); regmatches(b, regexpr("\\d{8}", b)) }, "")))
 layer <- function(key, tag, tmpl) {
   if (tag %in% c("pre90", "p90")) {
@@ -79,7 +86,7 @@ layer <- function(key, tag, tmpl) {
 }
 fmt_dates <- function(d) if (!length(d)) "" else sprintf("%s to %s (%d dates)", format(as.Date(min(d), "%Y%m%d")), format(as.Date(max(d), "%Y%m%d")), length(d))
 
-# ---- one incident x sensor x window configuration --------------------------------------------------------------------
+# ---- one incident x sensor x window configuration
 prep <- function(k, cfg) {
   e <- pairs$event_id[k]; s <- pairs$sensor[k]; key <- paste(e, s, sep = "_")
   tmpl <- rast(file.path(EV, paste0(key, "_pre.tif")))[[1]]   # v1.0 grid is the master grid for every configuration
@@ -138,7 +145,7 @@ main_cfg <- function(k) { P <- prep(k, WIN$main); if (!is.null(P) && P$ok) retur
 # Code: scripts/02_severity_mapping.R, section "1. calibration"
 # What you should see: one line that starts with "Rule (selection zones):" and gives the chosen q, minimum area and rates.
 # How to read it: Only the selection zones choose the rule; the held-out zones stay unused until Block 08.
-# ---- 1. calibration on SELECTION placebo zones (main configuration) --------------------------------------------------------
+# ---- 1. calibration on SELECTION placebo zones (main configuration)
 GRID <- expand.grid(q = SV$noise_quantile_grid, min_ha = SV$min_patch_ha_grid)
 cal <- list(); PCACHE <- list()
 for (k in seq_len(nrow(pairs))) {
@@ -162,7 +169,7 @@ message(sprintf("Rule (selection zones): q %.3f, min %.2f ha -> detection %.0f%%
 # Code: scripts/02_severity_mapping.R, section "2. main mapping"
 # What you should see: one line per incident x sensor pair: window, ring offset, number of patches and mapped area (reported area in brackets).
 # How to read it: M has one row per pair; POLY has one polygon per burned patch.
-# ---- 2. main mapping, held-out placebo, thermal evidence, radius sensitivity ------------------------------------------------
+# ---- 2. main mapping, held-out placebo, thermal evidence, radius sensitivity
 metrics <- list(); patch_rows <- list(); pix_rows <- list(); polys <- list(); cls_files <- character(); zone_rows <- list(); radius_rows <- list(); vec_main <- list()
 for (k in seq_len(nrow(pairs))) {
   P <- main_cfg(k); e <- pairs$event_id[k]; s <- pairs$sensor[k]; key <- paste(e, s, sep = "_")
@@ -232,7 +239,7 @@ Z <- do.call(rbind, zone_rows); RAD <- do.call(rbind, radius_rows)
 # Code: scripts/02_severity_mapping.R, section "3. window"
 # What you should see: "window sensitivity: <window>" once for each window configuration.
 # How to read it: WSUM gives detection and overlap (Jaccard) for each configuration; low overlap means the window changes the map.
-# ---- 3. window-configuration sensitivity (same rule) --------------------------------------------------------------------------
+# ---- 3. window-configuration sensitivity (same rule)
 WS <- list(); WAG <- list()
 for (nm in names(WIN$sensitivity)) { cfg <- WIN$sensitivity[[nm]]
   for (k in seq_len(nrow(pairs))) { key <- paste(pairs$event_id[k], pairs$sensor[k], sep = "_")
@@ -256,7 +263,7 @@ rm(vec_main, WAG); invisible(gc())   # workshop: free memory, not used again
 # Code: scripts/02_severity_mapping.R, section "4. map per incident"
 # What you should see: nothing printed; four atlas GeoTIFFs are written to data/derived/.
 # How to read it: AT_DZ and AT_TOT give the unique mapped area by class, per dzongkhag and in total.
-# ---- 4. map per incident (Sentinel-2 when detected, else Landsat); sensor-specific maps ------------------------------------------
+# ---- 4. map per incident (Sentinel-2 when detected, else Landsat); sensor-specific maps
 # Map per incident: season-matched pairs first (reviewer R1.1), then Sentinel-2 before Landsat; detected pairs preferred.
 choose <- do.call(rbind, lapply(split(M, M$event_id), function(d) { d <- d[order(d$window_config != "season-matched", d$sensor != "sentinel"), ]
   hit <- d[d$detected, ]; if (nrow(hit)) hit[1, ] else d[1, ] }))
@@ -278,7 +285,7 @@ SC <- do.call(rbind, lapply(both_ev, function(e) { a <- M[M$event_id == e & M$se
              landsat_high_share = a$high_ha / max(1e-9, a$mapped_area_ha), sentinel_high_share = b$high_ha / max(1e-9, b$mapped_area_ha), jaccard = jac) }))
 agree <- mean(SC$landsat_detected == SC$sentinel_detected)
 
-# ---- 5. atlas layers (20 m) -------------------------------------------------------------------------------------------------------
+# ---- 5. atlas layers (20 m)
 bv <- vect(study_buffer()); tmpl <- rast(ext(bv), resolution = 20, crs = CRS)
 # Memory-light atlas: incident pieces stay on their own small windows (aligned to the 20 m template) and are combined
 # with mosaic(); nothing is expanded to the full two-dzongkhag grid until the final extend().
@@ -312,7 +319,7 @@ rm(AT, PX); invisible(gc())   # workshop: free memory, not used again
 # Code: scripts/02_severity_mapping.R, section "6. provisional"
 # What you should see: nothing printed; RANGE, ZS and TV appear in the Environment pane.
 # How to read it: RANGE shows how much the total area depends on analysis choices; ZS gives the held-out background rate with its 95% CI.
-# ---- 6. provisional area range across analysis choices ------------------------------------------------------------------------------
+# ---- 6. provisional area range across analysis choices
 elig <- CAL[CAL$eligible, ]
 rule_tot <- do.call(rbind, lapply(seq_len(nrow(elig)), function(j) { tot <- 0
   for (k in seq_len(nrow(pairs))) { key <- paste(pairs$event_id[k], pairs$sensor[k], sep = "_"); if (!key %in% key_ch) next
@@ -325,7 +332,7 @@ RANGE <- rbind(data.frame(choice = "Main analysis (sum of selected incident maps
                data.frame(choice = paste0("Search radius ", rad_tot$radius_m, " m"), sum_ha = rad_tot$area_ha), win_tot)
 RANGE$note <- ifelse(grepl("only", RANGE$choice), "union over all incidents mapped by that sensor", "sum over the incidents of the main map")
 
-# ---- 7. independent evaluation tables -------------------------------------------------------------------------------------------------
+# ---- 7. independent evaluation tables
 Z$band_label <- vapply(Z$band, function(b) sprintf("%.1f-%.1f km", band_rng(b)[1] / 1000, band_rng(b)[2] / 1000), "")
 Z$set <- ifelse(Z$selection, "Selection zones", "Held-out zones")
 ZS <- do.call(rbind, lapply(split(Z, list(Z$set, Z$band_label), drop = TRUE), function(d) { u <- d[!is.na(d$detected), ]; ci <- wilson_ci(sum(u$detected), nrow(u))
@@ -343,7 +350,7 @@ patch_thermal_share <- mean(M$thermal_in_patch[M$detected], na.rm = TRUE)
 # Code: scripts/02_severity_mapping.R, section "8. Non-Forest"
 # What you should see: nothing printed when the fuel layer is present; without it, a message that the fuel models are skipped.
 # How to read it: These are exploratory associations, not causes: the fuel maps postdate some fires.
-# ---- 8. Non-Forest composition and fuels / terrain models ----------------------------------------------------------------------------
+# ---- 8. Non-Forest composition and fuels / terrain models
 dw_at <- function(d) { out <- rep(NA_integer_, nrow(d)); for (y in unique(d$fire_year)) { f <- file.path(VD, sprintf("dw_label_30m_%d.tif", y - 1)); if (!file.exists(f)) next
   s <- d$fire_year == y; out[s] <- extract(rast(f), as.matrix(d[s, c("x", "y")]))[, 1] }; out }
 PX_CH$dw_prefire <- DWNAME[as.character(dw_at(PX_CH))]
@@ -385,9 +392,9 @@ moran <- if (is.null(res_f)) NULL else tryCatch(moran.test(res_f, nb2listw(knn2n
 # Block 10: Save the spatial products and the data-health note ----
 # What this does: saves the burned patches, incident points and placebo zones in a GeoPackage and the per-pair tables as CSV, then writes the data-health note.
 # Code: scripts/02_severity_mapping.R, section "9. spatial"
-# What you should see: nothing printed; data/derived/burn_severity_paro_thimphu.gpkg and outputs/01-severity/00_data_health.md appear.
+# What you should see: only [1] TRUE; data/derived/burn_severity_paro_thimphu.gpkg and outputs/01-severity/00_data_health.md appear.
 # How to read it: Practicals 02, 03 and 04 read this GeoPackage.
-# ---- 9. spatial products and tables --------------------------------------------------------------------------------------------------
+# ---- 9. spatial products and tables
 gpkg <- file.path(DER, "burn_severity_paro_thimphu.gpkg"); if (file.exists(gpkg)) file.remove(gpkg)
 st_write(POLY_CH[, c("patch_id", "event_id", "sensor", "fire_date", "dzongkhag", "area_ha", "low_ha", "moderate_ha", "high_ha", "mean_rbr", "dominant_class",
                      "dominant_forest_type", "dominant_aspect", "northness", "mean_elevation_m", "mean_slope_deg")], gpkg, "burned_patches_selected", quiet = TRUE)
@@ -417,7 +424,7 @@ write_health(run, notes = c(
 # Block 11: Draw the incident map and the largest fires (Figures 1-2) ----
 # What this does: draws figure 01 (map of all incidents and their map status) and figure 02 (spectral-change maps of the six largest mapped fires).
 # Code: scripts/02_severity_mapping.R, section "FIGURES"
-# What you should see: nothing printed; fig_01 and fig_02 appear in outputs/01-severity/figures/ with their data workbooks.
+# What you should see: only lines "Using plotunit = 'm'"; fig_01 and fig_02 appear in outputs/01-severity/figures/ with their data workbooks; each figure also opens in the RStudio Plots pane.
 # How to read it: Every figure has a data workbook (process_data/fig_NN_data.xlsx), so each plotted value can be checked.
 # FIGURES
 dz <- study_dzongkhags(); gw <- study_gewogs()
@@ -452,7 +459,7 @@ save_fig(run, p, 2, "change_maps_top6", top[, c("event_id", "sensor", "fire_date
 # Block 12: Draw the rule choice and its evaluation (Figures 3-4) ----
 # What this does: draws figure 03 (every tested rule and the chosen one) and figure 04 (background detection in the held-out zones and the thermal evaluation).
 # Code: scripts/02_severity_mapping.R, from the line pc <- ggplot(CAL
-# What you should see: nothing printed; fig_03 and fig_04 appear in outputs/01-severity/figures/.
+# What you should see: nothing printed; fig_03 and fig_04 appear in outputs/01-severity/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: These two figures show that the rule was chosen and tested on different zones.
 pc <- ggplot(CAL, aes(placebo_selection, detection)) + geom_vline(xintercept = SV$max_placebo_rate, linetype = "dashed") + geom_path(aes(group = factor(q)), colour = "#bbbbbb", linewidth = 0.4) +
   geom_point(aes(shape = factor(sprintf("%.1f", 100 * q))), size = 2) + ggrepel::geom_text_repel(aes(label = paste0(min_ha, " ha")), size = 2.3, family = SCI$font, min.segment.length = 0.3, segment.size = 0.2, seed = 1) +
@@ -484,7 +491,7 @@ save_fig(run, p, 4, "independent_evaluation", rbind(cbind(panel = "a", ZB[, c("b
 # Block 13: Draw detection by fire size and search radius (Figures 5-6) ----
 # What this does: draws figure 05 (detection by reported fire size and sensor) and figure 06 (detection and area by search radius).
 # Code: scripts/02_severity_mapping.R, from the line M$area_class <- cut(
-# What you should see: nothing printed; fig_05 and fig_06 appear in outputs/01-severity/figures/.
+# What you should see: nothing printed; fig_05 and fig_06 appear in outputs/01-severity/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Small fires are rarely detected; the search radius changes both detection and area.
 M$area_class <- cut(M$reported_area_ha, c(-Inf, 1, 10, Inf), labels = c("< 1 ha", "1-10 ha", ">= 10 ha"))
 d5 <- do.call(rbind, lapply(split(M, list(M$sensor, M$area_class), drop = TRUE), function(d) { ci <- wilson_ci(sum(d$detected), nrow(d))
@@ -516,7 +523,7 @@ save_fig(run, p, 6, "search_radius_sensitivity", RADS, c(
 # Block 14: Draw the window and area comparisons (Figures 7-8) ----
 # What this does: draws figure 07 (image-window sensitivity) and figure 08 (mapped versus reported area, Landsat versus Sentinel-2).
 # Code: scripts/02_severity_mapping.R, from the line WSUM$config <- factor(
-# What you should see: nothing printed; fig_07 and fig_08 appear in outputs/01-severity/figures/.
+# What you should see: nothing printed; fig_07 and fig_08 appear in outputs/01-severity/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Window choice and sensor both change the mapped area.
 WSUM$config <- factor(WSUM$config, names(WIN$sensitivity))
 pa <- ggplot(WSUM, aes(config, detection)) + geom_col(fill = "#bbbbbb", colour = "black", linewidth = 0.25, width = 0.6) + geom_text(aes(label = paste0("n=", pairs_available)), vjust = -0.4, size = 2.5, family = SCI$font) +
@@ -548,7 +555,7 @@ save_fig(run, p, 8, "area_agreement", rbind(data.frame(panel = "a", x = d4$repor
 # Block 15: Draw Non-Forest, index and fuel figures (Figures 9-11) ----
 # What this does: draws figure 09 (what Non-Forest burns are), figure 10 (RBR versus RdNBR) and figure 11 (fuel models).
 # Code: scripts/02_severity_mapping.R, from the line nfp <- NFT;
-# What you should see: nothing printed; fig_09 to fig_11 appear in outputs/01-severity/figures/.
+# What you should see: nothing printed; fig_09 to fig_11 appear in outputs/01-severity/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Figure 10 is why RBR, not RdNBR, defines the classes.
 nfp <- NFT; nfp$class <- factor(nfp$class, unique(nfp$class[order(-nfp$Freq)]))
 p <- ggplot(nfp, aes(Freq, class)) + geom_col(fill = "#888888", colour = "black", linewidth = 0.2, width = 0.65) + facet_wrap(~ source, scales = "free_y") +
@@ -588,7 +595,7 @@ save_fig(run, p, 11, "fuel_models", FM, c(
 # Code: scripts/02_severity_mapping.R, section "process data and results"
 # What you should see: nothing printed; 01_ to 15_ workbooks appear in outputs/01-severity/process_data/.
 # How to read it: These tables hold every number the report quotes.
-# ---- process data and results ---------------------------------------------------------------------------------------------------------
+# ---- process data and results
 write_process(run, CAL, "rule_selection_and_heldout")
 write_process(run, ZS, "placebo_by_band_and_set")
 write_process(run, TV, "thermal_evaluation")

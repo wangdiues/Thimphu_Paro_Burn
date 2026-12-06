@@ -16,11 +16,19 @@ burn_run <- burn_start(4)
 source(if (file.exists("thimphu_paro_burn_severity/R/tp_common.R")) "thimphu_paro_burn_severity/R/tp_common.R" else "R/tp_common.R")
 source(tp("R/sci_figure.R"))
 suppressPackageStartupMessages({ library(patchwork) })
+# Workshop: each figure that save_fig() writes also opens in the Plots pane (the saved PNG, exactly as in outputs/).
+save_fig_to_file <- save_fig
+save_fig <- function(run, plot, n, slug, ...) {
+  base <- save_fig_to_file(run, plot, n, slug, ...)
+  png_file <- file.path(run$dir, "figures", "png", paste0(base, ".png"))
+  if (interactive() && file.exists(png_file)) { grid::grid.newpage(); grid::grid.raster(png::readPNG(png_file)) }
+  invisible(base)
+}
 
 # Block 02: Read the image review, fire events and burned patches ----
 # What this does: lists the fires, empties outputs/04-active-fire, and reads the visual image review (images with smoke or flames only), the FIRMS events, the DoFPS incidents, the burned patches and the place names.
 # Code: scripts/15_top6_active_fire.R, section "CONFIGURATION"
-# What you should see: nothing printed; chk (one row per image) and fi (one row per fire) appear in the Environment pane.
+# What you should see: Outputs: ./outputs/04-active-fire; chk (one row per image) and fi (one row per fire) appear in the Environment pane.
 # How to read it: The evidence class of every image was decided by eye and recorded in config/afire_visual_check.csv.
 # CONFIGURATION
 SLUG <- "04-active-fire"
@@ -87,7 +95,7 @@ places <- places[!duplicated(cbind(tolower(trimws(places$name)), round(st_coordi
 # Code: scripts/15_top6_active_fire.R, section "per-image metadata"
 # What you should see: nothing printed; meta appears in the Environment pane.
 # How to read it: The acquisition time shows how long after the reported start the image was taken.
-# ---- per-image metadata, official product records --------------------------------------------------------------
+# ---- per-image metadata, official product records
 meta <- do.call(rbind, lapply(seq_len(nrow(chk)), function(i) {
   m <- fromJSON(file.path(SC, paste0(chk$tag[i], ".json")))
   s2 <- grepl("_S2_", chk$tag[i])
@@ -134,7 +142,7 @@ chk$acquisition_btt <- format(as.POSIXct(chk$acquisition_utc, tz = "UTC") + 6 * 
 # Code: scripts/15_top6_active_fire.R, section "image rendering"
 # What you should see: nothing printed; rasters holds one cropped scene per image.
 # How to read it: True colour shows smoke; the SWIR composite shows flames as bright orange-white pixels.
-# ---- image rendering -----------------------------------------------------------------------------------------
+# ---- image rendering
 stretch <- function(m, lo, hi, gamma = 1) { v <- pmin(pmax((m - lo) / (hi - lo), 0), 1); v^(1 / gamma) }
 rgb_df <- function(r, idx, mode) {
   a <- terra::values(r[[idx]], mat = TRUE) / 10000
@@ -198,7 +206,7 @@ names(rasters) <- chk$tag
 # Code: scripts/15_top6_active_fire.R, section "QGIS package"
 # What you should see: nothing printed; the files appear in outputs/04-active-fire/qgis/.
 # How to read it: Open these files in QGIS to explore the images at full resolution.
-# ---- QGIS package: display-ready 8-bit RGB GeoTIFFs (same stretch as the figures) + vector layers ----------------
+# ---- QGIS package: display-ready 8-bit RGB GeoTIFFs (same stretch as the figures) + vector layers
 rgb_rast <- function(r, idx, mode) {
   d <- rgb_df(r, idx, mode); out <- rast(r[[1:3]]); cells <- cellFromXY(out, as.matrix(d[c("x", "y")]))
   m <- col2rgb(d$col)
@@ -232,9 +240,9 @@ writeLines(c("QGIS layers for the active-fire images (open the .tif files and fi
 # Block 06: Draw one plate per image ----
 # What this does: draws one three-panel plate per image: true colour with place names, SWIR, and false colour with the burn scar and FIRMS points.
 # Code: scripts/15_top6_active_fire.R, section "per-image plates"
-# What you should see: nothing printed; one plate per image appears in outputs/04-active-fire/images/ and figures/.
+# What you should see: nothing printed; one plate per image appears in outputs/04-active-fire/images/ and figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: Compare the panels: smoke in true colour, flames in SWIR, burn scar and FIRMS points in false colour.
-# ---- per-image plates (fig_03 ...) ----------------------------------------------------------------------------
+# ---- per-image plates (fig_03 ...)
 ord <- order(match(chk$event_id, names(TOP6)), chk$date_utc); chk <- chk[ord, ]
 n_fig <- 2
 for (i in seq_len(nrow(chk))) {
@@ -256,9 +264,9 @@ for (i in seq_len(nrow(chk))) {
 # Block 07: Draw the best image of each fire (Figure 1) ----
 # What this does: picks the best image of each fire and draws figure 01 from them.
 # Code: scripts/15_top6_active_fire.R, section "fig_01"
-# What you should see: nothing printed; fig_01 and the Figure_NN_... images appear in outputs/04-active-fire/.
+# What you should see: [1] TRUE TRUE ... (one TRUE per copied image); fig_01 and the Figure_NN_... images appear in outputs/04-active-fire/; each figure also opens in the RStudio Plots pane.
 # How to read it: Smoke and flames rank first, then smoke only, then flames only.
-# ---- fig_01: best image per fire (true colour + SWIR) --------------------------------------------------------
+# ---- fig_01: best image per fire (true colour + SWIR)
 rank_ev <- c("Smoke and active burning" = 1, "Smoke" = 2, "Active burning (SWIR)" = 3, "Post-fire" = 4, "Pre-fire reference" = 5)
 best <- do.call(rbind, lapply(names(TOP6), function(e) { s <- chk[chk$event_id == e, ]; s[order(rank_ev[s$evidence], s$date_utc), ][1, ] }))
 pl <- list()
@@ -289,9 +297,9 @@ invisible(gc())
 # Block 08: Draw the location map (Figure 2) ----
 # What this does: draws figure 02, the location map of the fires.
 # Code: scripts/15_top6_active_fire.R, section "fig_02"
-# What you should see: nothing printed; figure 02 appears in outputs/04-active-fire/figures/.
+# What you should see: nothing printed; figure 02 appears in outputs/04-active-fire/figures/; each figure also opens in the RStudio Plots pane.
 # How to read it: The map shows where the imaged fires lie in Paro and Thimphu.
-# ---- fig_02: location map -----------------------------------------------------------------------------------
+# ---- fig_02: location map
 dz <- st_transform(study_dzongkhags(), 32645); gw <- st_transform(study_gewogs(), 32645)
 allev <- read.csv(file.path(AFD, "fire_events.csv"))
 allev <- st_transform(st_as_sf(allev[allev$n_detections > 0, ], coords = c("lon_peak", "lat_peak"), crs = 4326), 32645)
@@ -324,7 +332,7 @@ invisible(gc())
 # Code: scripts/15_top6_active_fire.R, section "catalogue"
 # What you should see: nothing printed; afire_largest_catalogue.csv, afire_largest.gpkg and afire_largest.kml appear in outputs/04-active-fire/.
 # How to read it: The catalogue has one row per image, with links to the original product.
-# ---- catalogue (GIS-ready) -------------------------------------------------------------------------------------
+# ---- catalogue (GIS-ready)
 E <- chk$event_id
 cat6 <- data.frame(
   fire_event = E, label = FI(E, "label"), dofps_incident = FI(E, "dofps"), dofps_match = FI(E, "match_note"),
