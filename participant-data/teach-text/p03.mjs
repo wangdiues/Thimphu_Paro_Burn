@@ -32,8 +32,8 @@ export default {
         ["terrain()", "Computes slope in degrees from the DEM."],
         ["sci_run()", "Starts the output folder <code>outputs/03-cbi-plan</code>."],
       ],
-      meaning: (v) => `<p>The plan starts from the fires mapped in Practical 01. One calibration class needs <b>${v.cfg_per_class}</b> primary plots plus reserves, ${Math.ceil(v.cfg_per_class * (1 + v.cfg_reserve_pct / 100))} in all (<code>plots_per_class_with_reserve</code>). In the map, the crosses are the mapped fires and the colours show how many hours they lie from a road.</p>`,
-      check: "<p>No error. The look command prints the number of mapped fires and their years, then the walking-time map with the fires as crosses.</p>",
+      meaning: (v) => `<p>The plan starts from the fires mapped in Practical 01. One calibration class needs <b>${v.cfg_per_class}</b> primary plots plus reserves, ${Math.ceil(v.cfg_per_class * (1 + v.cfg_reserve_pct / 100))} in all (<code>plots_per_class_with_reserve</code>). In the map, the white crosses are the mapped fires and the colours show how many hours they lie from a road. A few remote cells are thousands of hours from a road, so the map shows every time above 20 h as 20 h; this changes only the display, not <code>walk</code>.</p>`,
+      check: "<p>No error. The look command prints the number of mapped fires and their years, then the walking-time map (capped at 20 h) with the fires as white crosses.</p>",
     },
     "03": {
       concept: "<p>Every pixel of every mapped fire is checked. For <b>calibration (A)</b> a pixel must sit in a near-<i>pure</i> neighbourhood: most of its 8 neighbours have the same class, so a GPS error of a few metres will not move the plot into another class. It must also be on a slope the team can work on and within walking time. For <b>accuracy (B)</b> there is no purity filter: every reachable mapped pixel, plus unburned land near the patches, belongs to the population, because the accuracy sample must represent the whole map.</p>",

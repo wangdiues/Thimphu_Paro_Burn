@@ -15,21 +15,46 @@ reference <- c(
   rstudioapi = "0.17.1")
 
 # Block 02: Install the missing packages ----
-# What this does: installs only the packages that are not yet on this laptop, as ready-made binaries from CRAN
-#   (Windows and macOS).
-# Why: binaries install in minutes and need no compiler (Rtools on Windows, Xcode tools on a Mac).
+# What this does: checks R, makes sure you have a personal package folder you can write to, then installs the
+#   packages that are missing or older than the reference, as ready-made binaries from CRAN (Windows and macOS).
+# Why: binaries install in minutes and need no compiler (no Rtools on Windows, no Xcode tools on a Mac).
 # What you should see: "Installing: ..." and download progress, or "All packages are already installed."
 #   If the Wi-Fi drops, "Trying again (attempt 2 of 3) ..." and the failed packages download again.
-options(timeout = max(600, getOption("timeout")))   # 10 min per download: sf and terra are large on slow Wi-Fi
-missing <- setdiff(names(reference), rownames(installed.packages()))
+if (getRversion() < "4.3.0") {
+  stop("This is ", R.version.string, ". The practicals need R 4.3 or newer: install the current R from ",
+    "https://cloud.r-project.org, restart RStudio and run this file again.", call. = FALSE)
+}
+if (.Platform$pkgType == "source") {   # R from Homebrew, conda or Linux: CRAN has no ready-made packages for it
+  stop("This R installs packages from source code, which needs compilers and the GDAL, GEOS and PROJ libraries. ",
+    "Install R from https://cloud.r-project.org (the official Windows or macOS installer), then run this file again.",
+    call. = FALSE)
+}
+# A fresh R cannot always write to its own library (for example C:/Program Files/R): use the personal folder instead.
+user_lib <- Sys.getenv("R_LIBS_USER")
+if (nzchar(user_lib) && file.access(.libPaths()[1], 2) != 0) {
+  dir.create(user_lib, recursive = TRUE, showWarnings = FALSE)
+  .libPaths(c(user_lib, .libPaths()))
+  message("Packages go to your personal folder: ", normalizePath(user_lib, winslash = "/"))
+}
+options(timeout = max(600, getOption("timeout")),   # 10 min per download: sf and terra are large on slow Wi-Fi
+  install.packages.compile.from.source = "never")    # never compile, even if a newer source version exists
+outdated <- function() {   # packages that are missing or older than the reference version
+  Filter(function(p) {
+    have <- tryCatch(packageVersion(p), error = function(e) NULL)
+    is.null(have) || have < package_version(reference[[p]])
+  }, names(reference))
+}
+missing <- outdated()
 if (!length(missing)) message("All packages are already installed.")
 for (attempt in 1:3) {   # a dropped connection fails some downloads: try those again, up to 3 times
   if (!length(missing)) break
   if (attempt > 1) { message("Trying again (attempt ", attempt, " of 3) for: ", paste(missing, collapse = ", ")); Sys.sleep(10) }
   else message("Installing: ", paste(missing, collapse = ", "))
-  try(install.packages(missing, repos = "https://cloud.r-project.org",
-    type = if (.Platform$pkgType == "source") "source" else "binary"))   # binary on Windows and macOS
-  missing <- setdiff(names(reference), rownames(installed.packages()))
+  try(install.packages(missing, lib = .libPaths()[1], repos = "https://cloud.r-project.org", type = "binary",
+    dependencies = c("Depends", "Imports", "LinkingTo")))
+  still <- outdated()
+  # On an older R, CRAN may have no newer binary: the older version is kept (it works); retry only missing packages.
+  missing <- if (identical(still, missing)) setdiff(still, rownames(installed.packages())) else still
 }
 
 # Block 03: Compare with the reference versions ----

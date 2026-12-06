@@ -145,6 +145,8 @@ main_cfg <- function(k) { P <- prep(k, WIN$main); if (!is.null(P) && P$ok) retur
 # Code: scripts/02_severity_mapping.R, section "1. calibration"
 # What you should see: one line that starts with "Rule (selection zones):" and gives the chosen q, minimum area and rates.
 # How to read it: Only the selection zones choose the rule; the held-out zones stay unused until Block 08.
+# How long: about 2-6 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- 1. calibration on SELECTION placebo zones (main configuration)
 GRID <- expand.grid(q = SV$noise_quantile_grid, min_ha = SV$min_patch_ha_grid)
 cal <- list(); PCACHE <- list()
@@ -169,6 +171,8 @@ message(sprintf("Rule (selection zones): q %.3f, min %.2f ha -> detection %.0f%%
 # Code: scripts/02_severity_mapping.R, section "2. main mapping"
 # What you should see: one line per incident x sensor pair: window, ring offset, number of patches and mapped area (reported area in brackets).
 # How to read it: M has one row per pair; POLY has one polygon per burned patch.
+# How long: about 2-5 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- 2. main mapping, held-out placebo, thermal evidence, radius sensitivity
 metrics <- list(); patch_rows <- list(); pix_rows <- list(); polys <- list(); cls_files <- character(); zone_rows <- list(); radius_rows <- list(); vec_main <- list()
 for (k in seq_len(nrow(pairs))) {
@@ -239,6 +243,8 @@ Z <- do.call(rbind, zone_rows); RAD <- do.call(rbind, radius_rows)
 # Code: scripts/02_severity_mapping.R, section "3. window"
 # What you should see: "window sensitivity: <window>" once for each window configuration.
 # How to read it: WSUM gives detection and overlap (Jaccard) for each configuration; low overlap means the window changes the map.
+# How long: about 5-16 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- 3. window-configuration sensitivity (same rule)
 WS <- list(); WAG <- list()
 for (nm in names(WIN$sensitivity)) { cfg <- WIN$sensitivity[[nm]]
@@ -319,6 +325,8 @@ rm(AT, PX); invisible(gc())   # workshop: free memory, not used again
 # Code: scripts/02_severity_mapping.R, section "6. provisional"
 # What you should see: nothing printed; RANGE, ZS and TV appear in the Environment pane.
 # How to read it: RANGE shows how much the total area depends on analysis choices; ZS gives the held-out background rate with its 95% CI.
+# How long: about 1-2 min, depending on the laptop. While it runs, the Console shows a red Stop button;
+#   wait until the > prompt comes back before you run the next block.
 # ---- 6. provisional area range across analysis choices
 elig <- CAL[CAL$eligible, ]
 rule_tot <- do.call(rbind, lapply(seq_len(nrow(elig)), function(j) { tot <- 0

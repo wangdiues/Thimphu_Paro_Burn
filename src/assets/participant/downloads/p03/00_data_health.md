@@ -1,11 +1,11 @@
 # Data health report: Field design: CBI calibration plots and independent accuracy sample, Paro and Thimphu
 
-Generated 2026-11-30 15:20. Produced before any figure was drawn.
+Generated 2026-12-06 19:28.
 
 ## Analyst notes
 
 - (A) 100 calibration plots: 80 primary + 20 reserve on 7 fires; candidates per stratum: High spectral change 5470, Low spectral change 714, Moderate spectral change 4820, No detected change 76300.
-- (B) 200 accuracy points over 21 mapped incidents; accessible population per stratum (pixels): No detected change 98771, Low spectral change 2726, Moderate spectral change 10376, High spectral change 8023.
+- (B) 200 accuracy points drawn from a population of 21 mapped incidents; 20 incidents represented in the sample; accessible population per stratum (pixels): No detected change 98771, Low spectral change 2726, Moderate spectral change 10376, High spectral change 8023.
 - Field season assumed to start 2027-01-15; months from fire to field visit range 13.0-24.3 (A) and 13.0-94.7 (B).
 - Calibration plots are chosen in near-pure neighbourhoods and are NOT used for accuracy; accuracy uses only the probability sample, weighted by inclusion probability (Olofsson et al. 2014).
 
