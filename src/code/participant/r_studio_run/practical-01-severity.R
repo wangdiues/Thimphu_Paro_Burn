@@ -1,6 +1,6 @@
 # Practical 01 | Detect and map spectral change after forest fires | official results in outputs/01-severity/
 # Open forest_fire_thimphu_paro.Rproj first and start a fresh R session (Session > Restart R).
-# Run the blocks in order: put the cursor in a block and press Ctrl+Alt+T (Run current section).
+# Run the blocks in order: put the cursor in a block and press Ctrl+Alt+T (Mac: Cmd+Option+T), Run current section.
 # From Block 02 on, each block is one section of scripts/02_severity_mapping.R, unchanged.
 # Read the "What you should see" line of each block and check your Console before moving on.
 # This file is written by scripts/make_practical_scripts.py from R/workshop_steps.csv.

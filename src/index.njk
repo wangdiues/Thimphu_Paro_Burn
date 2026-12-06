@@ -25,13 +25,19 @@ toc: [["get", "Getting started"], ["sources", "Where the data come from"]]
 <section id="get" class="setup-guide" data-section="get">
 <h2>Getting started with the workshop</h2>
 <p>Complete these steps before attending the workshop.</p>
-<p class="note"><b>Your laptop needs:</b> Windows with 8 GB of RAM or more, about 3 GB free on the drive where you extract the project, and <b>at least 10 GB free on drive C:</b>. R keeps its temporary files on C:, and Windows uses C: for extra memory while Practical 01 builds the analysis. If C: is nearly full, Practical 01 can stop with <code>std::bad_alloc</code> and Practical 02 with <code>No space left on device</code>.</p>
+<p class="note"><b>Your laptop needs:</b> Windows 10/11 or macOS 11 or later (Intel or Apple M chip) with 8 GB of RAM or more, about 3 GB free where you extract the project, and <b>at least 10 GB free on the system drive</b> (C: on Windows, the main disk on a Mac). R keeps its temporary files there, and the system uses it for extra memory while Practical 01 builds the analysis. If C: is nearly full, Practical 01 can stop with <code>std::bad_alloc</code> and Practical 02 with <code>No space left on device</code>.</p>
 <ol class="getting setup-steps" role="list">
 <li class="setup-step setup-step-install">
 <div>
 <h3>Install R and RStudio</h3>
 <ul>
-<li>Download and install <a href="https://cran.r-project.org/bin/windows/base/old/4.4.3/R-4.4.3-win.exe">R for Windows</a> (R 4.4.3, the version used for the workshop results).</li>
+<li>Download and install R 4.4.3, the version used for the workshop results:
+<ul>
+<li>Windows: <a href="https://cran.r-project.org/bin/windows/base/old/4.4.3/R-4.4.3-win.exe">R for Windows</a>.</li>
+<li>Mac with an Apple M chip (M1, M2, M3, M4): <a href="https://cran.r-project.org/bin/macosx/big-sur-arm64/base/R-4.4.3-arm64.pkg">R for macOS, Apple silicon</a>.</li>
+<li>Mac with an Intel chip: <a href="https://cran.r-project.org/bin/macosx/big-sur-x86_64/base/R-4.4.3-x86_64.pkg">R for macOS, Intel</a>.</li>
+</ul>
+Not sure which Mac you have? Apple menu → <b>About This Mac</b>: "Chip Apple M…" or "Processor … Intel".</li>
 <li>Download and install <a href="https://docs.posit.co/ide/user/download.html">RStudio Desktop</a>: click <b>Download installer</b>.</li>
 <li>Install R first, followed by RStudio.</li>
 </ul>
@@ -42,8 +48,8 @@ toc: [["get", "Getting started"], ["sources", "Where the data come from"]]
 <h3>Download the workshop project</h3>
 <ul>
 <li>Download <a href="{{ rel.direct }}">{{ rel.file }}</a>.</li>
-<li>Create a folder named <code>forest_fire_thimphu_paro</code> in drive D: (or C:).</li>
-<li>Extract the entire ZIP file into this folder.</li>
+<li>Windows: create a folder named <code>forest_fire_thimphu_paro</code> in drive D: (or C:) and extract the entire ZIP file into this folder (below).</li>
+<li>Mac: double-click the ZIP in <b>Downloads</b>. Rename the folder that appears to <code>forest_fire_thimphu_paro</code> and drag it to your home folder (Finder → <b>Go</b> → <b>Home</b>).</li>
 </ul>
 <div class="dialog" role="img" aria-label="Windows Extract All dialog with the destination set to D:\forest_fire_thimphu_paro">
 <p class="dialog-title">Extract Compressed (Zipped) Folders</p>
@@ -51,7 +57,7 @@ toc: [["get", "Getting started"], ["sources", "Where the data come from"]]
 <p class="dialog-field">D:\forest_fire_thimphu_paro</p>
 <p class="dialog-check">☑ Show extracted files when complete</p>
 </div>
-<p class="aside">Right-click the ZIP in <b>Downloads</b> and choose <b>Extract All…</b>, then type the folder above as the destination.</p>
+<p class="aside">Windows: right-click the ZIP in <b>Downloads</b> and choose <b>Extract All…</b>, then type the folder above as the destination.</p>
 </li>
 <li class="setup-step">
 <h3>Open the project</h3>
@@ -67,7 +73,7 @@ toc: [["get", "Getting started"], ["sources", "Where the data come from"]]
   data\              all workshop data
   config\ R\ scripts\ settings and analysis scripts</pre>
 <p class="aside">The ZIP holds data and scripts only. You copy each practical script from its page when you start the practical, and the results are written to <code>outputs\</code> and <code>teaching_outputs\</code> as you run it.</p>
-<p class="aside">If you see only one folder named <code>forest_fire_thimphu_paro</code> inside, open it: the <code>.Rproj</code> is one level down.</p>
+<p class="aside">On a Mac the folder is <code>~/forest_fire_thimphu_paro</code> and the paths use <code>/</code>. If you see only one folder named <code>forest_fire_thimphu_paro</code> inside, open it: the <code>.Rproj</code> is one level down.</p>
 </li>
 <li class="setup-step">
 <h3>Install packages</h3>
@@ -98,7 +104,7 @@ Ready. Open r_studio_run/00_check_project.R next.</pre>
 <li>Confirm that the project is ready.</li>
 </ul>
 <pre class="tree">R version 4.4.x …
-Project folder: D:/forest_fire_thimphu_paro
+Project folder: D:/forest_fire_thimphu_paro   (Mac: /Users/&lt;you&gt;/forest_fire_thimphu_paro)
 Path length OK (longest file path: … characters)
                                      file present
                      config/settings.json    TRUE
