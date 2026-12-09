@@ -1086,6 +1086,7 @@ table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
 /* Seven-part teaching cards (stepwise practicals): A Concept ... G Check. Layout from the Thimphu WUI workshop. */
 .blk.teach .teach-stages { list-style: none; padding: 0; margin: .8rem 0 0; }
 .blk.teach .teach-stages > .st { padding: .2rem 0 .9rem; }
+.blk.teach .teach-stages > .st::before { display: none; }
 .blk.teach .teach-stages > .st:not(:last-child) { border-bottom: 1px dashed var(--line); margin-bottom: .6rem; }
 .blk.teach .st-h { font-weight: 700; margin: .2rem 0 .4rem; }
 .blk.teach .st-n { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--teal); color: var(--teal-ink); font: 700 .8rem/1 var(--sans); margin-right: .45rem; }
