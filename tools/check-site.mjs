@@ -22,7 +22,7 @@ if (!offline && !/url=index\.html/.test(text("participant-guide.html"))) throw n
 const DOWNLOAD = /^assets\/participant\/downloads\/p0[1-4]\/[A-Za-z0-9_.-]+\.(xlsx|pdf|gpkg|json|md|csv|gpx|kml)$/;
 for (const f of files) {
   if (PAGES.includes(f) || f === "participant-guide.html") continue;
-  if (/^assets\/(tokens|participant)\.css$/.test(f) || /^assets\/(theme|participant)\.js$/.test(f)) continue;
+  if (/^assets\/(tokens|participant)\.css$/.test(f) || /^assets\/(theme|participant|stars)\.js$/.test(f)) continue;
   if (/^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(f)) continue;
   if (DOWNLOAD.test(f) && statSync(resolve(root, f)).size < 100 * 1024 * 1024) continue;   // teaching-card downloads (GitHub limit 100 MB)
   throw new Error("Unexpected published file: " + f);
