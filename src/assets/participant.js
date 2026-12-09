@@ -35,26 +35,30 @@
     for (const el of document.querySelectorAll("[data-progress]")) {
       const mine = boxes.filter((b) => b.dataset.done.startsWith(el.dataset.progress + "-b"));
       const n = mine.filter((b) => b.checked).length;
-      el.textContent = `${n} of ${mine.length} blocks ticked`;
-      el.classList.toggle("is-full", mine.length > 0 && n === mine.length);
-      const btn = document.querySelector(`[data-clear-progress="${el.dataset.progress}"]`);
-      if (btn) btn.hidden = n === 0;
+      el.textContent = mine.length && n === mine.length ? `All ${n} blocks run ✓` : `${n} of ${mine.length} blocks run`;
+      const panel = el.closest("[data-run-progress]");
+      panel?.classList.toggle("is-full", mine.length > 0 && n === mine.length);
+      panel?.querySelector(".rp-fill")?.style.setProperty("transform", `scaleX(${mine.length ? n / mine.length : 0})`);
+      panel?.querySelector(".rp-bar")?.setAttribute("aria-valuenow", String(n));
     }
+    for (const twin of document.querySelectorAll("[data-twin]")) twin.checked = done.has(twin.dataset.twin);
   };
-  // "Clear progress": untick every block of one practical (two clicks, so a stray click does no harm).
+  // Second "I ran this block" box at the foot of each card: it drives the box in the card's header.
+  for (const twin of document.querySelectorAll("[data-twin]"))
+    twin.addEventListener("change", () => { twin.checked ? done.add(twin.dataset.twin) : done.delete(twin.dataset.twin); store.set(KEY, [...done]); paint(); });
+  // "Clear my ticks on this page": unticks every block of this practical. Two clicks, so one stray click cannot wipe a morning's ticks.
   for (const btn of document.querySelectorAll("[data-clear-progress]")) {
-    let timer;
-    const reset = () => { clearTimeout(timer); delete btn.dataset.armed; btn.textContent = "Clear progress"; };
+    let timer = null;
+    const label = btn.textContent;
+    const disarm = () => { clearTimeout(timer); timer = null; btn.classList.remove("armed"); btn.textContent = label; };
     btn.addEventListener("click", () => {
-      if (!btn.dataset.armed) {
-        btn.dataset.armed = "1"; btn.textContent = "Click again to clear";
-        timer = setTimeout(reset, 6000);
-        return;
-      }
+      if (!timer) { btn.classList.add("armed"); btn.textContent = "Click again to clear all ticks"; timer = setTimeout(disarm, 6000); return; }
+      disarm();
       const prefix = btn.dataset.clearProgress + "-b";
       for (const id of [...done]) if (id.startsWith(prefix)) done.delete(id);
-      store.set(KEY, [...done]); reset(); paint();
+      store.set(KEY, [...done]); paint();
     });
+    btn.addEventListener("blur", () => { if (timer) disarm(); });
   }
   for (const box of boxes)
     box.addEventListener("change", () => { box.checked ? done.add(box.dataset.done) : done.delete(box.dataset.done); store.set(KEY, [...done]); paint(); });
@@ -349,6 +353,41 @@
     lightbox.addEventListener("click", (event) => { if (event.target === lightbox) lightbox.close(); });
   }
 
+  // Same-page links: open any closed section around the target, then keep the target in place while
+  // images and code above it finish loading (otherwise the page moves and the link stops short or overshoots).
+  let release = null;   // only one target is held at a time: a new link click releases the previous one
+  const settle = (target) => {
+    release?.();
+    for (let d = target.closest("details:not([open])"); d; d = d.parentElement?.closest("details:not([open])")) d.open = true;
+    const align = () => target.scrollIntoView({ block: "start", behavior: "instant" });
+    align();
+    const ro = new ResizeObserver(align);
+    const timer = setTimeout(() => release?.(), 2500);
+    const events = ["wheel", "touchstart", "keydown", "mousedown"];
+    const stop = () => {
+      ro.disconnect(); clearTimeout(timer);
+      for (const ev of events) window.removeEventListener(ev, stop);
+      if (release === stop) release = null;
+    };
+    release = stop;
+    ro.observe(document.body);
+    // A link click's own mousedown has already fired, so only the reader's next action ends the hold.
+    for (const ev of events) window.addEventListener(ev, stop, { passive: true });
+  };
+  document.addEventListener("click", (event) => {
+    const a = event.target.closest('a[href^="#"]');
+    if (!a || a.classList.contains("zoom") || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    event.preventDefault();
+    history.pushState(null, "", "#" + id);
+    settle(target);
+    if (id === "main") target.focus?.({ preventScroll: true });
+  });
+  window.addEventListener("popstate", () => { const t = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) settle(t); });
+  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) settle(t); }
+
   // Where am I: the section in the rail, and on practical pages "Step 1 › Block 08 of 10" in the sticky bar.
   const links = new Map([...document.querySelectorAll("[data-rail]")].map((a) => [a.dataset.rail, a]));
   const now = document.querySelector("[data-now]");
@@ -374,8 +413,9 @@
     let label = pageTitle;
     if (blk) {
       document.querySelector(`[data-tick="${blk.dataset.step}"]`)?.classList.add("here");
-      const step = blk.dataset.step.includes("-concepts-") ? "Step 1" : "Step 2";
-      label = `${pageTitle}${step ? " › " + step : ""} › Block ${blk.dataset.pos} of ${blk.dataset.total}`;
+      const stage = sec && links.get(sec) ? links.get(sec).textContent.trim() : "";
+      const step = stage || (blk.dataset.step.includes("-concepts-") ? "Step 1" : "Step 2");
+      label = stage ? `${stage} › Block ${blk.dataset.pos} of ${blk.dataset.total}` : `${pageTitle}${step ? " › " + step : ""} › Block ${blk.dataset.pos} of ${blk.dataset.total}`;
     } else if (sec && links.get(sec)) label = `${pageTitle} › ${links.get(sec).textContent.trim()}`;
     if (now) now.textContent = label;
   };

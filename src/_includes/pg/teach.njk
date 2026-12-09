@@ -7,10 +7,13 @@
 
 {#- Block index of an Execute stage, with this practical's progress and a button to clear its ticks. -#}
 {%- macro index(p) -%}
-<nav class="blk-index" aria-label="Blocks of Practical 0{{ p.number }}">
-<div class="blk-prog"><p class="lbl">Blocks of Practical 0{{ p.number }}</p>
-<span class="prog-text" data-progress="{{ p.anchor }}" aria-live="polite">0 of {{ p.blocks.length }} blocks ticked</span>
-<button class="clear-prog" type="button" data-clear-progress="{{ p.anchor }}" hidden>Clear progress</button></div>
+<div class="run-progress" data-run-progress="{{ p.anchor }}">
+<span class="rp-text" data-progress="{{ p.anchor }}" aria-live="polite">0 of {{ p.blocks.length }} blocks run</span>
+<span class="rp-bar" role="progressbar" aria-label="Blocks of Practical 0{{ p.number }} run" aria-valuemin="0" aria-valuemax="{{ p.blocks.length }}" aria-valuenow="0"><span class="rp-fill"></span></span>
+<button type="button" data-clear-progress="{{ p.anchor }}">Clear my ticks on this page</button>
+<p class="rp-hint">Tick <b>I ran this block</b> once a block finishes with no <code>Error</code> in the Console. Ticks stay in this browser only.</p>
+</div>
+<nav class="blk-index" aria-label="Blocks of Practical 0{{ p.number }}"><p class="lbl">Blocks of Practical 0{{ p.number }}</p>
 <ol>{% for b in p.blocks %}<li><a href="#{{ p.anchor }}-b{{ b.number }}" data-tick="{{ p.anchor }}-b{{ b.number }}"><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
 {%- endmacro -%}
 
@@ -49,6 +52,6 @@
 <li class="st st-6"><p class="st-h"><span class="st-n">F</span> What it means</p><div class="meaning">{{ b.meaning | safe }}</div></li>
 <li class="st st-7"><p class="st-h"><span class="st-n">G</span> Check</p>{{ b.check | safe }}</li>
 </ol>
-<nav class="blk-nav" aria-label="Block navigation">{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
+<nav class="blk-nav" aria-label="Block navigation"><label class="done foot-done"><input type="checkbox" data-twin="{{ id }}"> I ran this block</label>{% if b.prev %}<a href="#{{ b.prev }}">← Previous block</a>{% else %}<span></span>{% endif %}<span class="blk-pos">Block {{ pos }} of {{ total }}</span>{% if b.next %}<a href="#{{ b.next }}">Next block →</a>{% else %}<span></span>{% endif %}</nav>
 </article>
 {%- endmacro -%}
