@@ -32,7 +32,8 @@ for (const f of files) {
 // page 1 the official data sources listed in participant-sources.mjs.
 const dataSourceLinks = dataSources.flatMap((g) => g.items.flatMap((d) => (d.links ?? []).map(([, u]) => u)));
 const ALLOWED_EXTERNAL = [/^https:\/\/github\.com\/wangdiues\/Thimphu_Paro_Burn\/releases\/download\/workshop-v[\d.]+\/forest_fire_thimphu_paro_v[\d.]+\.zip$/,
-  /^https:\/\/cran\.r-project\.org\/bin\/windows\/base\/old\/4\.4\.3\/R-4\.4\.3-win\.exe$/, /^https:\/\/cran\.r-project\.org\/bin\/macosx\/big-sur-(arm64|x86_64)\/base\/R-4\.4\.3-(arm64|x86_64)\.pkg$/, /^https:\/\/docs\.posit\.co\/ide\/user\/download\.html$/];
+  /^https:\/\/cran\.r-project\.org\/bin\/windows\/base\/old\/4\.4\.3\/R-4\.4\.3-win\.exe$/, /^https:\/\/cran\.r-project\.org\/bin\/macosx\/big-sur-(arm64|x86_64)\/base\/R-4\.4\.3-(arm64|x86_64)\.pkg$/, /^https:\/\/docs\.posit\.co\/ide\/user\/download\.html$/,
+  /^https:\/\/wangdiues\.github\.io\/Thimphu-WUI-Workshop\/$/];   // the companion WUI workshop (linked from every page since 2026-12-09)
 const decode = (t) => t?.replace(/<[^>]+>/g, "").replace(/&(amp|quot|lt|gt|#\d+);/g, (_, e) =>
   e.startsWith("#") ? String.fromCodePoint(Number(e.slice(1))) : ({ amp: "&", quot: '"', lt: "<", gt: ">" })[e]);
 for (const page of PAGES) {

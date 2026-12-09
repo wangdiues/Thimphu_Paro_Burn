@@ -1149,3 +1149,13 @@ img { max-width: 100%; height: auto; }
 /* Dark theme: teal and rust turn light, so the letters and numbers on them turn dark (white on light rust was 2.3:1). */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.st-3 .st-n, .st-4 .st-n, .blk.teach .st-6 .st-n, .blk.teach .st-7 .st-n, .stage-5 .stage-no, .stage-6 .stage-no) { color: var(--teal-ink); } }
 :root[data-theme="dark"] :is(.st-3 .st-n, .st-4 .st-n, .blk.teach .st-6 .st-n, .blk.teach .st-7 .st-n, .stage-5 .stage-no, .stage-6 .stage-no) { color: var(--teal-ink); }
+
+/* Link to the other workshop: a top-bar link (wide screens) and a card at the foot of the contents menu (all screens). */
+a.xsite { text-decoration: none; display: inline-block; }
+.xsite-card { display: block; margin: .9rem .25rem .3rem; padding: .7rem .85rem; border: 1px solid var(--line); border-left: 3px solid var(--teal); border-radius: 10px; text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--teal) 8%, transparent); }
+.xsite-card:hover, .xsite-card:focus-visible { border-color: var(--teal); }
+.xsite-card .xsite-k { display: block; font: 600 .72rem var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.xsite-card b { display: block; color: var(--teal); margin: .15rem 0 .2rem; }
+.xsite-card small { display: block; color: var(--dim); font-size: .82rem; line-height: 1.4; }
+@media (max-width: 40rem) { a.xsite { display: none; } }
+@media print { a.xsite, .xsite-card { display: none; } }
