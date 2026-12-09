@@ -28,11 +28,34 @@
       const id = box.dataset.done;
       box.checked = done.has(id);
       box.closest(".blk")?.classList.toggle("is-done", box.checked);
-      document.querySelector(`[data-tick="${id}"]`)?.classList.toggle("on", box.checked);
+      for (const t of document.querySelectorAll(`[data-tick="${id}"]`)) t.classList.toggle("on", box.checked);
     }
     const counted = boxes.filter((b) => b.dataset.done.startsWith("practical-"));
     if (count && counted.length) count.textContent = `${counted.filter((b) => b.checked).length} of ${counted.length} run`;
+    for (const el of document.querySelectorAll("[data-progress]")) {
+      const mine = boxes.filter((b) => b.dataset.done.startsWith(el.dataset.progress + "-b"));
+      const n = mine.filter((b) => b.checked).length;
+      el.textContent = `${n} of ${mine.length} blocks ticked`;
+      el.classList.toggle("is-full", mine.length > 0 && n === mine.length);
+      const btn = document.querySelector(`[data-clear-progress="${el.dataset.progress}"]`);
+      if (btn) btn.hidden = n === 0;
+    }
   };
+  // "Clear progress": untick every block of one practical (two clicks, so a stray click does no harm).
+  for (const btn of document.querySelectorAll("[data-clear-progress]")) {
+    let timer;
+    const reset = () => { clearTimeout(timer); delete btn.dataset.armed; btn.textContent = "Clear progress"; };
+    btn.addEventListener("click", () => {
+      if (!btn.dataset.armed) {
+        btn.dataset.armed = "1"; btn.textContent = "Click again to clear";
+        timer = setTimeout(reset, 6000);
+        return;
+      }
+      const prefix = btn.dataset.clearProgress + "-b";
+      for (const id of [...done]) if (id.startsWith(prefix)) done.delete(id);
+      store.set(KEY, [...done]); reset(); paint();
+    });
+  }
   for (const box of boxes)
     box.addEventListener("change", () => { box.checked ? done.add(box.dataset.done) : done.delete(box.dataset.done); store.set(KEY, [...done]); paint(); });
   paint();

@@ -9,7 +9,7 @@
 {% for q in participant.practicals %}
 <tr data-practical="{{ q.number }}">
 <td><span class="row-name">{{ q.pageNo }}. {{ q.short }}</span><small>{{ q.title }}</small></td>
-<td class="num" data-count-ids="{% for b in q.blocks %}{% if b.number < "11" %}{{ q.anchor }}-b{{ b.number }} {% endif %}{% endfor %}">0 of 10</td>
+<td class="num" data-count-ids="{% for b in q.blocks %}{{ q.anchor }}-b{{ b.number }} {% endfor %}">0 of {{ q.blocks.length }}</td>
 </tr>
 {% endfor %}
 </tbody></table></div>

@@ -454,7 +454,7 @@ textarea[data-copy-fallback]:not([hidden]) { display: block; box-sizing: border-
 .rail-list > li > a[aria-current] small { color: inherit; opacity: .8; }
 .rail-p { margin-top: .25rem !important; }
 .ticks { display: flex; gap: 3px; padding: .15rem .6rem .45rem; }
-.tick { display: block; flex: 1; height: 5px; border-radius: 2px; background: var(--line); }
+.tick { display: block; flex: 1; min-width: 0; padding: 0 !important; height: 5px; border-radius: 2px; background: var(--line); }
 .tick.g { background: color-mix(in srgb, var(--rust) 35%, var(--line)); }
 .tick.on { background: var(--teal); }
 .tick.g.on { background: var(--rust); }
@@ -1110,3 +1110,15 @@ table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
 .blk.teach details.console pre { max-height: 26rem; overflow: auto; }
 .blk.teach .written-list { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9em; columns: 2 18rem; }
 .blk.teach .written-list li { break-inside: avoid; }
+
+/* Execute stage: this practical's progress and the Clear progress button */
+.blk-prog { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin: 0 0 .4rem; }
+.blk-prog .lbl { margin: 0; }
+.prog-text { font-size: .9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.prog-text.is-full { color: var(--teal); font-weight: 600; }
+.clear-prog { margin-left: auto; font: inherit; font-size: .85rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
+.clear-prog:hover, .clear-prog:focus-visible { border-color: var(--rust); color: var(--rust); }
+.clear-prog[data-armed] { border-color: var(--rust); background: var(--rust); color: #fff; }
+.blk-index a span { min-width: 2.4rem; }
+.blk-index a.on span::after { content: "✓"; font-size: .8rem; margin-left: .15rem; }
+@media print { .blk-prog .clear-prog { display: none; } }
