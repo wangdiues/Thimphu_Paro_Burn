@@ -13,7 +13,7 @@
 </ol>
 <div class="part-head" id="{{ p.anchor }}-step2"><h3>Run the analysis, step by step</h3></div>
 <p class="note"><b>Every block from Block 02 on is one section of <code>{{ p.teachSource }}</code></b>, the official analysis, copied unchanged. Together the blocks write every file in <code>outputs/{{ p.folder }}</code>.{% if p.teachMinutes %} On the reference laptop the whole practical ran in about {{ p.teachMinutes }} minute{% if p.teachMinutes != 1 %}s{% endif %}.{% endif %} Each card shows: <b>A</b> the concept, <b>B</b> the functions used, <b>C</b> the code, <b>D</b> the Console, <b>E</b> a short look command and the result, <b>F</b> what it means and <b>G</b> how to check it.</p>
-<nav class="blk-index" aria-label="Blocks of Practical 0{{ p.number }}"><p class="lbl">Blocks of Practical 0{{ p.number }}</p><ol>{% for b in p.blocks %}<li><a href="#{{ p.anchor }}-b{{ b.number }}"><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
+{{ t.index(p) }}
 {% for b in p.blocks %}{% if not loop.last %}{{ t.card(b, p.anchor, loop.index, p.blocks.length) }}{% endif %}{% endfor %}
 </section>
 

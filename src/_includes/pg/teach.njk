@@ -5,6 +5,15 @@
 <details class="console" open><summary>{{ label }}</summary><pre><code>{{ text | plain | safe }}</code></pre></details>
 {%- endmacro -%}
 
+{#- Block index of an Execute stage, with this practical's progress and a button to clear its ticks. -#}
+{%- macro index(p) -%}
+<nav class="blk-index" aria-label="Blocks of Practical 0{{ p.number }}">
+<div class="blk-prog"><p class="lbl">Blocks of Practical 0{{ p.number }}</p>
+<span class="prog-text" data-progress="{{ p.anchor }}" aria-live="polite">0 of {{ p.blocks.length }} blocks ticked</span>
+<button class="clear-prog" type="button" data-clear-progress="{{ p.anchor }}" hidden>Clear progress</button></div>
+<ol>{% for b in p.blocks %}<li><a href="#{{ p.anchor }}-b{{ b.number }}" data-tick="{{ p.anchor }}-b{{ b.number }}"><span>{{ b.number }}</span> {{ b.title }}</a></li>{% endfor %}</ol></nav>
+{%- endmacro -%}
+
 {%- macro card(b, pid, pos, total) -%}
 {%- set id = pid + "-b" + b.number -%}
 <article class="blk teach" id="{{ id }}" data-step="{{ id }}" data-pos="{{ pos }}" data-total="{{ total }}">
