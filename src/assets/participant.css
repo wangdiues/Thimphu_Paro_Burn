@@ -1145,3 +1145,7 @@ img { max-width: 100%; height: auto; }
   .run-progress button { min-height: 40px; }
   .guide-check { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; }
 }
+
+/* Dark theme: teal and rust turn light, so the letters and numbers on them turn dark (white on light rust was 2.3:1). */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.st-3 .st-n, .st-4 .st-n, .blk.teach .st-6 .st-n, .blk.teach .st-7 .st-n, .stage-5 .stage-no, .stage-6 .stage-no) { color: var(--teal-ink); } }
+:root[data-theme="dark"] :is(.st-3 .st-n, .st-4 .st-n, .blk.teach .st-6 .st-n, .blk.teach .st-7 .st-n, .stage-5 .stage-no, .stage-6 .stage-no) { color: var(--teal-ink); }
