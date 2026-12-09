@@ -43,7 +43,8 @@
 <div class="code-head"><span></span><button class="copy-mini" type="button" data-copy-look="{{ b.look.code | escape }}" aria-label="Copy the look command of block {{ b.number }}">Copy</button><span class="copy-status" aria-live="polite"></span></div>
 <pre class="code"><code>{{ b.look.code | rcode | safe }}</code></pre>
 {% if b.look.output %}{{ console(b.look.output, "What R prints") }}{% endif %}
-{% if b.look.plots.length %}<div class="run-figs">{% for img in b.look.plots %}<figure class="blk-fig"><a href="assets/participant/{{ img }}" class="zoom"><img src="assets/participant/{{ img }}" alt="Plot drawn by the look command of Block {{ b.number }}" loading="lazy"></a><figcaption>Your plot{% if b.look.plots.length > 1 %} {{ loop.index }}{% endif %}, from the verified run</figcaption></figure>{% endfor %}</div>{% endif %}
+{% if b.look.plots.length %}<div class="run-figs">{% for img in b.look.plots %}<figure class="blk-fig"><a href="assets/participant/{{ img }}" class="zoom">{%- set pc = b.look | plotCaption(loop.index0, b.look.plots.length) -%}
+<img src="assets/participant/{{ img }}" alt="Plot drawn by the look command of Block {{ b.number }}{% if pc %}: {{ pc }}{% endif %}" loading="lazy"></a><figcaption class="plot-cap"><b>Your plot{% if b.look.plots.length > 1 %} {{ loop.index }}{% endif %}:</b> {% if pc %}{{ pc }}. {% endif %}Drawn by the look command above; this copy is from the verified run.</figcaption></figure>{% endfor %}</div>{% endif %}
 </div>{% endif %}
 {% if b.figures.length or b.downloads.length %}<p class="result-label">Official result in <code>outputs/</code></p>
 {% if b.figures.length %}<div class="run-figs">{% for f in b.figures %}<figure class="blk-fig"><a href="assets/participant/{{ f.img }}" class="zoom"><img src="assets/participant/{{ f.img }}" alt="{{ f.caption | truncate(180) }}" loading="lazy"></a><figcaption>{{ f.caption }} <span class="src">{{ f.source }}</span></figcaption></figure>{% endfor %}</div>{% endif %}
