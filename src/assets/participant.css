@@ -1135,3 +1135,13 @@ table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
 img { max-width: 100%; height: auto; }
 /* Same-page links: leave room above the target (on narrow screens, room for the sticky contents bar) */
 @media (max-width: 68rem) { html { scroll-padding-top: 3.8rem; } }
+
+/* Phones: comfortable touch targets (about 40 px) for small controls */
+@media (max-width: 40rem) {
+  .copy-mini { min-height: 40px; padding-inline: .9rem; }
+  .blk-nav a, .blk-next { display: inline-flex; align-items: center; min-height: 40px; }
+  .code-more > summary, .console > summary, .ans > summary, .full > summary, .p1-disclosure > summary, .p3-details > summary { padding-block: .55rem; }
+  main input[type="radio"], main input[type="checkbox"] { width: 20px; height: 20px; }
+  .run-progress button { min-height: 40px; }
+  .guide-check { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; }
+}
