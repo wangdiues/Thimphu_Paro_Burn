@@ -7,7 +7,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-padding-top: 4.5rem; -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: 1rem; -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.65 var(--sans); }
 ::selection { background: color-mix(in srgb, var(--teal) 28%, transparent); }
@@ -770,7 +770,7 @@ table.params code { background: none; padding: 0; }
 .stage-toc li { break-inside: avoid; margin: .15rem 0; }
 .stage-toc p { margin: .5rem 0 0; }
 .stage-toc a { color: var(--ink); }
-.outline-part { scroll-margin-top: 1rem; }
+.outline-part { scroll-margin-top: 0; }
 .step-h { margin: 2.2rem 0 .3rem; padding-top: .8rem; border-top: 1px solid var(--line); font-size: 1.05rem; color: var(--teal); }
 .flow { list-style: none; counter-reset: flow; padding: 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: .45rem; max-width: var(--wide); }
 .flow li { counter-increment: flow; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: .92rem; }
@@ -1112,14 +1112,26 @@ table.fits { min-width: 40rem; } table.fits code { white-space: nowrap; }
 .blk.teach .written-list { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9em; columns: 2 18rem; }
 .blk.teach .written-list li { break-inside: avoid; }
 
-/* Execute stage: this practical's progress and the Clear progress button */
-.blk-prog { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin: 0 0 .4rem; }
-.blk-prog .lbl { margin: 0; }
-.prog-text { font-size: .9rem; color: var(--dim); font-variant-numeric: tabular-nums; }
-.prog-text.is-full { color: var(--teal); font-weight: 600; }
-.clear-prog { margin-left: auto; font: inherit; font-size: .85rem; padding: .2rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
-.clear-prog:hover, .clear-prog:focus-visible { border-color: var(--rust); color: var(--rust); }
-.clear-prog[data-armed] { border-color: var(--rust); background: var(--rust); color: #fff; }
+/* Execute stage: progress panel with "Clear my ticks on this page" (same pattern as the WUI workshop) */
+.run-progress { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 1.2rem 0 .8rem; padding: .7rem .9rem; border: 1px solid var(--line); border-radius: 8px; max-width: var(--wide); background: var(--paper); }
+.run-progress .rp-text { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 9.5rem; }
+.run-progress.is-full .rp-text { color: var(--teal); }
+.run-progress .rp-bar { display: block; flex: 1 1 12rem; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.run-progress .rp-fill { display: block; height: 100%; width: 100%; background: var(--teal); transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+@media (prefers-reduced-motion: reduce) { .run-progress .rp-fill { transition: none; } }
+.run-progress button { font: inherit; font-size: .85rem; padding: .25rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
+.run-progress button:hover, .run-progress button:focus-visible { border-color: var(--rust); color: var(--rust); }
+.run-progress button.armed { border-color: var(--rust); background: var(--rust); color: #fff; font-weight: 650; }
+.run-progress .rp-hint { flex-basis: 100%; margin: 0; font-size: .85rem; color: var(--dim); }
+.blk-index { margin-top: 0; }
 .blk-index a span { min-width: 2.4rem; }
 .blk-index a.on span::after { content: "✓"; font-size: .8rem; margin-left: .15rem; }
-@media print { .blk-prog .clear-prog { display: none; } }
+.blk.teach.is-done > .blk-head h4::after { content: "✓ Ran"; margin-left: .6rem; font: 650 .78rem var(--sans); color: var(--teal-ink); background: var(--teal); border-radius: 999px; padding: .08rem .55rem; vertical-align: middle; white-space: nowrap; }
+.blk-nav .foot-done { margin-right: auto; font-weight: 600; font-size: .92rem; }
+.blk-nav:has(.foot-done) { flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+@media print { .run-progress, .blk-nav .foot-done { display: none !important; } }
+
+/* Images keep their proportions now that the HTML carries width and height */
+img { max-width: 100%; height: auto; }
+/* Same-page links: leave room above the target (on narrow screens, room for the sticky contents bar) */
+@media (max-width: 68rem) { html { scroll-padding-top: 3.8rem; } }
