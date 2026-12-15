@@ -41,3 +41,8 @@ For an end-to-end run, check the guide extracted from the workshop ZIP with `nod
 1. `node tools/make-offline-guide.mjs <staging-folder> --version X.Y.Z`, then `node tools/check-site.mjs <staging-folder> --offline`.
 2. From the analysis project, build the archive with `python -I scripts/make_participant_zip.py --guide-dir <staging-folder> --version X.Y.Z`.
 3. Upload the ZIP to the GitHub Release `workshop-vX.Y.Z` and set `release` in `participant.mjs`.
+
+## Contributors
+
+- [@jygcen05](https://github.com/jygcen05)
+- [@wangdiues](https://github.com/wangdiues)
