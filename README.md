@@ -12,6 +12,12 @@ The practicals use five stages. **Understand** introduces the science. **Learn**
 
 `participant-guide.html` only redirects to page 1 (the old address printed in the ZIP).
 
+## Reading the satellite results
+
+From the [workshop background and theory](participant-data/concepts.md)
+
+> Satellites measure **spectral change**: how much the light reflected from the land changed.
+
 ## Build
 
 ```sh
@@ -44,5 +50,4 @@ For an end-to-end run, check the guide extracted from the workshop ZIP with `nod
 
 ## Contributors
 
-- [@jygcen05](https://github.com/jygcen05)
-- [@wangdiues](https://github.com/wangdiues)
+Workshop development by [Jigme Wangchuk (@jygcen05)](https://github.com/jygcen05) and [Wangdi (@wangdiues)](https://github.com/wangdiues).
