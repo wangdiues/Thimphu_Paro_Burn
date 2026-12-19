@@ -29,7 +29,7 @@ for (const f of files)
 const EXTERNAL = [/^https:\/\/code\.earthengine\.google\.com\/(register)?$/, /^https:\/\/firms\.modaps\.eosdis\.nasa\.gov\//, /^https:\/\/knowledge\.dea\.ga\.gov\.au\//, /^https:\/\/un-spider\.org\//, /^https:\/\/(qgis\.org\/download|earthexplorer\.usgs\.gov|www\.geoboundaries\.org)\/$/, /^https:\/\/opensciencedata\.esa\.int\//, /^https:\/\/code\.usgs\.gov\/western-geographic-science-center-public\//,
   /^https:\/\/(colab\.research\.google\.com\/)?(github\.com|github)\/(UN-SPIDER|bcgov|sig-gis|SchmidtDSE|GeoscienceAustralia|RSPaW|ClimateMatchAcademy|ESA-EarthCODE)\//,
   /^https:\/\/worldview\.earthdata\.nasa\.gov\//, /^https:\/\/browser\.dataspace\.copernicus\.eu\//,
-  /^https:\/\/github\.com\/wangdiues\/Thimphu_Paro_Burn\/(releases\/download\/toolkit-v[\d.]+\/fire_toolkit_v[\d.]+\.zip|blob\/main\/LICENSE)$/];
+  /^https:\/\/github\.com\/wangdiues\/Thimphu_Paro_Burn\/(releases\/download\/toolkit-v[\d.]+\/fire_toolkit_v[\d.]+\.zip|blob\/main\/LICENSE)$/, /^https:\/\/wangdiues\.github\.io\/$/];
 const PRIVATE = [[/[A-Z]:[\\/](?:Users|20\d\d|fire_release|Program)/i, "machine path"], [/\/(?:Users|home)\/[a-z]/i, "machine path"], [/[\w.]+@[\w-]+\.(?:com|org|bt|edu)\b/, "e-mail address"],
   [/\bee-(?!yourname)[a-z0-9]{3,}/, "Earth Engine project"], [/AIza[\w-]{20,}|map_key["'\s:=]+[0-9a-f]{20,}/i, "key"], [/buildings?_exposed|buildings \(number\)\s*\||validation_design_OFFICE_ONLY/, "restricted file"]];
 const content = Object.fromEntries(html.map((p) => [p, read(resolve(root, "notebooks", p))]));

@@ -4,7 +4,7 @@
 
 > Wangdi (2026). *Forest Fire Burn Severity: Bhutan Fire Toolkit*, version 2.0.0. Department of Forests and Park Services, Bhutan. https://wangdiues.github.io/Thimphu_Paro_Burn/
 
-**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan.
+**Author:** [Wangdi](https://wangdiues.github.io/), Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan.
 
 ## Licence
 
