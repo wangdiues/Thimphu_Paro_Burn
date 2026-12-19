@@ -247,7 +247,7 @@ function build(p) {
 }
 export const home = { slug: "index", url: "index.html", trail: [] };
 export function library() {
-  const all = [build({ ...home, title: "Forest Fire Burn Severity" }), ...pages.map(build)];
+  const all = [build({ ...home, title: "Forest Fire Burn Severity Mapping" }), ...pages.map(build)];
   const search = all.flatMap((p) => {
     const parts = p.html.split(/(?=<h[23] id=")/);
     return parts.map((x) => {

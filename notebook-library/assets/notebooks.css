@@ -179,7 +179,7 @@ mark { background: #ffe9a8; color: #2b3236; }
 .lightbox img { display: block; width: 100%; height: auto; margin-top: .7rem; background: #fff; }
 .lightbox p { margin: .6rem 0 0; font-size: .9rem; }
 
-@media (max-width: 1240px) { .frame { grid-template-columns: 290px minmax(0, 1fr); } main { padding-inline: 3.6rem 2rem; } .find { min-width: 0; } }
+@media (max-width: 1240px) { .frame { grid-template-columns: 290px minmax(0, 1fr); } main { padding-inline: 3.6rem 2rem; } .find { min-width: 0; padding-inline: .7rem; } .find svg { flex: none; } .brand { margin-right: 0; } .main-nav a { white-space: nowrap; } }
 @media (max-width: 1000px) {
   .frame { grid-template-columns: minmax(0, 1fr); }
   .js .menu { display: inline-flex; }

@@ -1,4 +1,4 @@
-# Forest Fire Burn Severity, Bhutan
+# Forest Fire Burn Severity Mapping, Bhutan
 
 **Site:** https://wangdiues.github.io/forest_fire_burn_severity/
 

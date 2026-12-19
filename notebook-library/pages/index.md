@@ -1,4 +1,4 @@
-# Forest Fire Burn Severity
+# Forest Fire Burn Severity Mapping
 
 @badges
 
