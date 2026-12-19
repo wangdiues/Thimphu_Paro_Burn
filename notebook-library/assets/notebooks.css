@@ -209,3 +209,4 @@ mark { background: #ffe9a8; color: #2b3236; }
   h1 { font-size: 1.75rem; } h2 { font-size: 1.32rem; }
 }
 @media print { .top, .side, .lang, .tabs, .pager, .code-h button { display: none !important; } .frame { display: block; } pre { white-space: pre-wrap; max-height: none; } }
+.rel { margin: .2rem 0 1rem; font-size: .95rem; }

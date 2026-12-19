@@ -1,6 +1,6 @@
 # How-to guides
 
-Start with the complete notebooks, which analyse one fire from the first image to the final report. Below them are short guides for one task each, with the same code.
+Start with the complete notebooks, which analyse one fire from the first image to the final report. Below them are short guides for single steps, sorted by notebook.
 
 Choose Python or R on any page with code. The choice stays when you open another page.
 
@@ -22,32 +22,27 @@ Select a title to read the notebook here, with explanations and the steps in QGI
 
 A second fire to practise on: [Gidakom 2019](gidakom-2019.html).
 
-## Find and prepare images
+## Short guides for each notebook
 
-- [Find satellite images for a forest fire](find-satellite-images.html)
-- [Select suitable pre-fire and post-fire dates](choose-image-dates.html)
-- [Apply cloud and shadow masks](apply-masks.html)
-- [Check image alignment](check-image-alignment.html)
-- [Display natural-colour and false-colour composites](display-composites.html)
+Each guide explains one step of a notebook, with the same code. They are in the order of the steps.
 
-## Measure change
+### 00 Find and prepare satellite imagery
 
-- [Calculate NBR and dNBR](calculate-nbr-and-dnbr.html)
-- [Calculate RdNBR and RBR](calculate-rdnbr-and-rbr.html)
-- [Compare corrected and uncorrected dNBR](correct-dnbr-background.html)
-- [Apply burn severity thresholds](apply-severity-thresholds.html)
+@list notebook-00
 
-## Map the burned area
+### 01 Forest fire burn severity
 
-- [Delineate a burned-area perimeter](delineate-a-perimeter.html)
-- [Classify burned areas using Random Forest](classify-with-random-forest.html)
-- [Calculate burned area in hectares](calculate-area-in-hectares.html)
+@list notebook-01
 
-## Judge and share the result
+### 02 Machine learning classification
 
-- [Compare mapping methods](compare-mapping-methods.html)
-- [Assess uncertainty and map agreement](assess-uncertainty.html)
-- [Export GeoTIFFs, GeoPackages and summary tables](export-results.html)
+@list notebook-02
+
+### 03 Validation and uncertainty
+
+@list notebook-03
+
+Notebooks [04](notebook-04.html), [05](notebook-05.html) and [06](notebook-06.html) have no short guides yet. Their pages explain every step.
 
 ## Without code
 

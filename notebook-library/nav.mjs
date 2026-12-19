@@ -8,23 +8,25 @@ const lessons = [
   ["making-a-burn-severity-map", "Making a burn severity map", "Classify dNBR, draw the map and measure the area.", "Creating and interpreting a burn severity map"],
 ].map(([slug, title, text, basics], i) => ({ slug, title: `${i + 1}. ${title}`, text, basics }));
 
+// The short guides: [address, title, the notebook and the step (heading) they explain], in the order of the steps.
+// The menu, the how-to page, the link in the notebook and the link in the guide all come from this list.
 const guides = [
-  ["find-satellite-images", "Find satellite images for a forest fire"],
-  ["choose-image-dates", "Select suitable pre-fire and post-fire dates"],
-  ["apply-masks", "Apply cloud and shadow masks"],
-  ["check-image-alignment", "Check image alignment"],
-  ["display-composites", "Display natural-colour and false-colour composites"],
-  ["calculate-nbr-and-dnbr", "Calculate NBR and dNBR"],
-  ["calculate-rdnbr-and-rbr", "Calculate RdNBR and RBR"],
-  ["apply-severity-thresholds", "Apply burn severity thresholds"],
-  ["correct-dnbr-background", "Compare corrected and uncorrected dNBR"],
-  ["delineate-a-perimeter", "Delineate a burned-area perimeter"],
-  ["classify-with-random-forest", "Classify burned areas using Random Forest"],
-  ["calculate-area-in-hectares", "Calculate burned area in hectares"],
-  ["compare-mapping-methods", "Compare mapping methods"],
-  ["assess-uncertainty", "Assess uncertainty and map agreement"],
-  ["export-results", "Export GeoTIFFs, GeoPackages and summary tables"],
-].map(([slug, title]) => ({ slug, title }));
+  ["find-satellite-images", "Find satellite images for a forest fire", "00", "find-and-choose-the-images"],
+  ["choose-image-dates", "Select suitable pre-fire and post-fire dates", "00", "find-and-choose-the-images"],
+  ["apply-masks", "Apply cloud and shadow masks", "00", "mask-cloud-shadow-and-water"],
+  ["check-image-alignment", "Check image alignment", "00", "check-the-alignment-of-the-images"],
+  ["display-composites", "Display natural-colour and false-colour composites", "00", "display-natural-and-false-colour"],
+  ["calculate-nbr-and-dnbr", "Calculate NBR and dNBR", "01", "calculate-dnbr"],
+  ["delineate-a-perimeter", "Delineate a burned-area perimeter", "01", "draw-the-burned-area"],
+  ["apply-severity-thresholds", "Apply burn severity thresholds", "01", "classify-burn-severity"],
+  ["calculate-area-in-hectares", "Calculate burned area in hectares", "01", "classify-burn-severity"],
+  ["calculate-rdnbr-and-rbr", "Calculate RdNBR and RBR", "01", "calculate-rdnbr-and-rbr"],
+  ["export-results", "Export GeoTIFFs, GeoPackages and summary tables", "01", "export-the-results"],
+  ["correct-dnbr-background", "Compare corrected and uncorrected dNBR", "01", "test-other-settings"],
+  ["classify-with-random-forest", "Classify burned areas using Random Forest", "02", "train-the-random-forest"],
+  ["compare-mapping-methods", "Compare mapping methods", "03", "compare-the-area-of-ten-maps"],
+  ["assess-uncertainty", "Assess uncertainty and map agreement", "03", "map-the-uncertainty"],
+].map(([slug, title, of, step]) => ({ slug, title, of, step }));
 
 const qgis = [
   ["qgis-practice-data", "Get the data", "The files for the guide, and a second fire to download yourself."],
@@ -40,7 +42,7 @@ const notebooks = [
   ["notebook-04", "04", "Post-fire impact assessment", "Forest, terrain, biomass and roads inside and near the burned area."],
   ["notebook-05", "05", "Vegetation recovery", "Follow NDVI and NBR for years and compare them with unburned land."],
   ["notebook-06", "06", "Mapping and reporting", "Put all results into one report, as HTML, PDF and Excel."],
-].map(([slug, nb, title, text]) => ({ slug, nb, title: `${nb} ${title}`, text }));
+].map(([slug, nb, title, text]) => ({ slug, nb, title: `${nb} ${title}`, text, children: guides.some((g) => g.of === nb) ? guides.filter((g) => g.of === nb) : undefined }));
 
 const start = [
   { slug: "introduction-to-burn-severity", title: "Introduction", text: "What burn severity is, and how a satellite can see it." },
@@ -88,7 +90,7 @@ export const nav = [
   ] },
   { group: "Explore the notebooks", items: [
     { slug: "data-products", title: "Data products", children: [...data, ...second] },
-    { slug: "how-to-guides", title: "How-to guides", children: [...notebooks, ...guides] },
+    { slug: "how-to-guides", title: "How-to guides", children: notebooks },
     { slug: "qgis-guides", title: "QGIS guides", children: qgis },
     { slug: "interactive-apps", title: "Interactive apps", children: apps },
   ] },

@@ -218,6 +218,11 @@ function build(p) {
   const background = p.trail[0]?.slug === "data-products" || p.slug.startsWith("method-") ? "## Background\n\n" : "";
   let tables = 0, inner = body(background + m[2].replace(/^\*\*(Task|Objective)\.\*\* /, "## Description\n\n"))
     .replace(/<p><strong>Objective\.<\/strong> /g, "<h2>Description</h2>\n<p>");
+  if (p.of) {
+    const parent = p.trail.at(-1), name = read(`pages/${parent.slug}.md`).match(new RegExp(`^## (.+)$`, "gm")).map((t) => t.slice(3)).find((t) => slug(t) === p.step);
+    if (!name) throw new Error(`${p.slug}: no step "${p.step}" in ${parent.slug}`);
+    inner = `<p class="rel"><strong>Part of:</strong> <a href="${parent.slug}.html#${p.step}">Notebook ${esc(parent.title)}</a>, step <em>${esc(name)}</em></p>\n` + inner;
+  }
   const about = facts[p.slug];
   if (about) {
     const has = (l) => inner.includes(`data-l="${l}"`), soft = [has("py") && "<code>Python 3.10+</code>", has("r") && "<code>R 4.4</code>", has("qgis") && "<code>QGIS 3.44</code>"].filter(Boolean);
@@ -229,6 +234,12 @@ function build(p) {
     .replace(/<th\b[^>]*>(?:\s|&nbsp;)*<\/th>/g, "<td></td>")
     .replace(/(<figcaption>|Enlarge figure: )Figure \d+\. /g, p.slug === "burn-severity-in-qgis" ? "$&" : "$1");     // the numbers belong to the QGIS guide
   const h = headings(content);
+  if (p.nb) for (const step of new Set((p.children ?? []).map((g) => g.step))) {            // the guides of this notebook, at the step they explain
+    const at = new RegExp(`(<h2 id="${step}">.*?</h2>\\n?)`);
+    if (!at.test(h.html)) throw new Error(`${p.slug} has no step "${step}" for its guide`);
+    const links = p.children.filter((g) => g.step === step).map((g) => `<a href="${g.slug}.html">${esc(g.title)}</a>`);
+    h.html = h.html.replace(at, `$1<p class="rel"><strong>Short guide${links.length > 1 ? "s" : ""}:</strong> ${links.join(" · ")}</p>\n`);
+  }
   const langs = paneOf(h.html);
   h.toc.forEach((t) => { t.lang = langs[t.id]; });
   const description = plain(md.render(numbers(m[2]).split(/\n\s*\n/).find((x) => /^[A-Z]/.test(x)) ?? m[1])).slice(0, 180);
