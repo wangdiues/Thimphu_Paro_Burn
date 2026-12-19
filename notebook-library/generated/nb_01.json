@@ -57,7 +57,7 @@
   {
    "type": "code",
    "id": "c04",
-   "code": "hs = ft.load_hotspots(cfg)\nprint(f'{len(hs)} hotspot detections inside the box')\nif len(hs):\n    display(hs.groupby(['acq_date', 'instrument']).size().rename('detections').to_frame())\nref, ref_gdf = ft.read_reference(cfg)\nREF_KIND = 'mapped' if ref is not None else 'provisional'\nif ref is not None:\n    print(f'Mapped reference: {ft.reference_path(cfg).name}, {ref.sum() * HA:.1f} ha on the grid')\n    display(ref_gdf.drop(columns='geometry').head())\nelse:\n    print('No reference perimeter in config.json: a provisional outline will be built in section 6.')",
+   "code": "hs = ft.load_hotspots(cfg)\nprint(f'{len(hs)} hotspot detections inside the box')\nif len(hs):\n    display(hs.groupby(['acq_date', 'instrument']).size().rename('detections').to_frame())\nref, ref_gdf = ft.read_reference(cfg)\nREF_KIND = 'mapped' if ref is not None else 'provisional'\nif ref is not None:\n    print(f'Mapped reference: {ft.reference_path(cfg).name}, {ref.sum() * HA:.1f} ha on the grid')\n    display(ref_gdf.drop(columns='geometry').head())\nelse:\n    print('No reference perimeter in config.json: a provisional outline will be built below.')",
    "out": [
     {
      "type": "console",
@@ -69,7 +69,7 @@
     },
     {
      "type": "console",
-     "text": "No reference perimeter in config.json: a provisional outline will be built in section 6.\n"
+     "text": "No reference perimeter in config.json: a provisional outline will be built below.\n"
     }
    ]
   },
@@ -323,16 +323,16 @@
   },
   {
    "type": "text",
-   "md": "## 2 · Hotspots and reference outline\n\nThe **mapped** outline is the file named in `config.json → reference`. Without one, a **provisional** outline is\nbuilt in section 6. It shows where the fire most likely was, but it is not an independent check, so agreement\nwith it is not accuracy."
+   "md": "## 2 · Hotspots and reference outline\n\nThe **mapped** outline is the file named in `config.json → reference`. Without one, a **provisional** outline is\nbuilt below. It shows where the fire most likely was, but it is not an independent check, so agreement\nwith it is not accuracy."
   },
   {
    "type": "code",
    "id": "reference",
-   "code": "hs <- ft_hotspots(cfg, grid)\ncat(nrow(hs), \"hotspot detections inside the box\\n\")\nif (nrow(hs)) print(table(hs$acq_date, hs$instrument, useNA = \"ifany\"))\nref <- ft_reference(cfg, grid)\nREF_KIND <- if (is.null(ref)) \"provisional\" else \"mapped\"\nif (!is.null(ref)) cat(sprintf(\"Mapped reference: %.1f ha on the grid\\n\", sum(ref) * ha)) else\n  cat(\"No reference perimeter in config.json: a provisional outline is built in section 6.\\n\")",
+   "code": "hs <- ft_hotspots(cfg, grid)\ncat(nrow(hs), \"hotspot detections inside the box\\n\")\nif (nrow(hs)) print(table(hs$acq_date, hs$instrument, useNA = \"ifany\"))\nref <- ft_reference(cfg, grid)\nREF_KIND <- if (is.null(ref)) \"provisional\" else \"mapped\"\nif (!is.null(ref)) cat(sprintf(\"Mapped reference: %.1f ha on the grid\\n\", sum(ref) * ha)) else\n  cat(\"No reference perimeter in config.json: a provisional outline is built below.\\n\")",
    "out": [
     {
      "type": "console",
-     "text": "18 hotspot detections inside the box\n            \n             VIIRS\n  2023-02-12    18\nNo reference perimeter in config.json: a provisional outline is built in section 6."
+     "text": "18 hotspot detections inside the box\n            \n             VIIRS\n  2023-02-12    18\nNo reference perimeter in config.json: a provisional outline is built below."
     }
    ]
   },

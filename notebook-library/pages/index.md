@@ -8,13 +8,13 @@ These are the burn severity notebooks for forest fires in Bhutan. You can read t
 
 **Status** — All maps are provisional. Nobody has checked them on the ground, and the severity limits are not calibrated for Bhutan.
 
-**Licence** — Not chosen yet. The satellite images contain modified Copernicus Sentinel data.
+**Licence** — The code and text are open source under the [MIT licence](citation.html#licence). The satellite images contain modified Copernicus Sentinel data.
 
 **Documentation** — See [Download and installation](installation.html) and the [Glossary](glossary.html).
 
-**Citation** — If you use these notebooks, please refer to them as follows until the toolkit has a full citation.
+**Citation** — If you use these notebooks, please use the following citation.
 
-> *Forest Fire Burn Severity*, notebooks for Mewang 2023, Bhutan. Add the web address and the date you read it. See [Citation and licence](citation.html).
+> Wangdi (2026). *Forest Fire Burn Severity: Bhutan Fire Toolkit*, version 2.0.0. Department of Forests and Park Services, Bhutan. https://wangdiues.github.io/Thimphu_Paro_Burn/
 
 ## Introduction
 
@@ -33,9 +33,9 @@ You can browse the following sections.
 
 ## Run on your computer
 
-The images of the study area come with the toolkit, so notebooks 01 to 04 and the beginner lessons need no account and no download of images. Learn how to [install Python, R or QGIS](installation.html).
+The images of the study area come with the toolkit, so notebooks 01 to 06 and the beginner lessons need no account and no search for images. Learn how to [install Python, R or QGIS](installation.html).
 
-The [toolkit](toolkit.html) has not been released yet.
+**[Download the toolkit](https://github.com/wangdiues/Thimphu_Paro_Burn/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)** (134 MB), or read [what is inside](toolkit.html).
 
 ## Run without code
 

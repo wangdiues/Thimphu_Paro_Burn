@@ -138,7 +138,7 @@ function steps(lines) {
 // ---- lists, cards, result tables ---------------------------------------------------------------------------------------------
 const linkList = (items) => `<ul class="links">${items.map((p) => `<li><a href="${p.slug}.html">${esc(p.title)}</a>${p.text ? `<span>${esc(p.text)}</span>` : ""}</li>`).join("")}</ul>\n`;
 const list = (what) => linkList(groups[what] ?? pages.find((p) => p.slug === what).children);
-const badges = () => { usedFigures.add("banner"); return `<ul class="badges">${[["Status", "provisional", "warn"], ["Python", "3.10+", ""], ["R", "4.4", ""], ["QGIS", cases.qgis.version, "ok"], ["Licence", "pending", "warn"]].map(([a, b, c]) => `<li><span>${a}</span><b class="${c}">${b}</b></li>`).join("")}</ul>
+const badges = () => { usedFigures.add("banner"); return `<ul class="badges">${[["Status", "provisional", "warn"], ["Python", "3.10+", ""], ["R", "4.4", ""], ["QGIS", cases.qgis.version, "ok"], ["Licence", "MIT", "ok"]].map(([a, b, c]) => `<li><span>${a}</span><b class="${c}">${b}</b></li>`).join("")}</ul>
 `; };
 
 export const cases = { ...JSON.parse(read("generated/cases.json")), practice: JSON.parse(read("generated/practice.json")), qgis: JSON.parse(read("generated/qgis.json")), explore: JSON.parse(read("generated/explore.json")), lessons: JSON.parse(read("generated/qgis_lessons.json")) };

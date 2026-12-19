@@ -1,14 +1,16 @@
 # Citation and licence
 
-> **Pending.** The author list, licence and version of the toolkit have not been settled. Please do not copy or redistribute the code or figures until a licence is stated here.
-
 ## How to cite
 
-A full citation, with authors, version and a permanent link, will be added when the toolkit is released. Until then, refer to the page by its title, *Forest Fire Burn Severity*, its web address and the date you read it.
+> Wangdi (2026). *Forest Fire Burn Severity: Bhutan Fire Toolkit*, version 2.0.0. Department of Forests and Park Services, Bhutan. https://wangdiues.github.io/Thimphu_Paro_Burn/
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan.
 
 ## Licence
 
-No licence has been chosen yet. Without one, normal copyright applies.
+The code, notebooks and text are under the [MIT licence](https://github.com/wangdiues/Thimphu_Paro_Burn/blob/main/LICENSE). You may use, change and share them, also commercially, if you keep the copyright notice. They come without any warranty.
+
+The licence does not yet cover the archived workshop pages, which have a second contributor. It also does not cover the satellite images and other data. The data keep the terms of their providers.
 
 ## Data you must credit
 

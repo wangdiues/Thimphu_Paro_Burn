@@ -2,7 +2,18 @@
 
 The toolkit holds the notebooks shown in this library, the functions they call, and the two example fires with their images.
 
-> **Not released yet.** There is no download at present. The link to the checked package will be placed here when it is released.
+**[Download fire_toolkit_v2.0.0.zip](https://github.com/wangdiues/Thimphu_Paro_Burn/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)** (134 MB, version 2.0.0, 19 December 2026)
+
+1. Right-click the file, choose **Extract All** and use a short folder such as `C:\`. You then have `C:\fire_toolkit`.
+2. [Install](installation.html) Python, R or QGIS.
+3. Open `notebooks/notebook_basics` for the first exercise, or `qgis/Forest_Fire_Burn_Severity.qgz` in QGIS.
+
+The notebooks have the same titles and step names as the pages here. The licence is MIT, see [Citation and licence](citation.html).
+
+## What is not in the package
+
+- Maps of forest type, land cover, buildings, roads and biomass. Notebook 04 skips the tables it has no map for. Add your own maps in `layers.json`.
+- A Google Earth Engine account. Only notebook 00 needs one, and notebook 05 for a new fire.
 
 ## Notebooks in this library
 
@@ -14,7 +25,7 @@ The toolkit holds the notebooks shown in this library, the functions they call, 
 | [02 Random Forest classification](notebook-02.html) | `.ipynb` | `.Rmd` | no |
 | [03 Validation and uncertainty](notebook-03.html) | `.ipynb` | `.Rmd` | no |
 | [04 Post-fire impact assessment](notebook-04.html) | `.ipynb` | `.Rmd` | no, but it needs map layers |
-| [05 Vegetation recovery](notebook-05.html) | `.ipynb` | `.Rmd` | for the first download |
+| [05 Vegetation recovery](notebook-05.html) | `.ipynb` | `.Rmd` | not for Mewang; yes for a new fire |
 | [06 Fire assessment report](notebook-06.html) | `.ipynb` | `.Rmd` | no |
 
 ## The QGIS folder

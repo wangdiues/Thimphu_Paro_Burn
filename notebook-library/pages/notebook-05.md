@@ -150,7 +150,7 @@ Use the file that begins with `2024-08-15` and compare the burn with the ring in
 
 ## Additional information
 
-**Licence:** not chosen yet, see [Citation and licence](citation.html).
+**Licence:** MIT for the code and text. Data keep the terms of their providers, see [Citation and licence](citation.html).
 
 ### Limitations
 

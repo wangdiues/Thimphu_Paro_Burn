@@ -186,7 +186,7 @@ Set `rf_n_burned` to 200 in the fire’s `config.json` and run the notebook agai
 
 ## Additional information
 
-**Licence:** not chosen yet, see [Citation and licence](citation.html).
+**Licence:** MIT for the code and text. Data keep the terms of their providers, see [Citation and licence](citation.html).
 
 ### Limitations
 

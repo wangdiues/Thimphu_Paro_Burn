@@ -1,5 +1,5 @@
 ---
-title: "Forest fire assessment"
+title: "Mapping and reporting"
 subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
 date: "`r Sys.Date()`"
 params:

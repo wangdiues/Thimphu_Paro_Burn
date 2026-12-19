@@ -1,5 +1,5 @@
 ---
-title: "Random Forest classification of burned area"
+title: "Machine learning classification"
 subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
 params:
   fire_id: "MEWANG_2023"
@@ -11,7 +11,32 @@ output:
     theme: readable
 ---
 
-## How to use this notebook
+* **Compatibility:** R 4.4. The Python version is `02_Random_Forest_Burned_Area.ipynb`.
+* **Products used:** Sentinel-2 Level-2A
+* **Guide for this notebook:** [Machine learning classification](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-02.html), with background, explanations and the same steps in QGIS
+
+## Description
+
+Let a computer learn from examples what burned land looks like, and then test it fairly.
+
+You will learn to:
+
+- choose training samples, and leave out the uncertain edge
+- explain what a Random Forest does with several bands
+- read a map of burn probability
+- tell a fair test from an unfair one
+
+The notebook contains the following steps:
+
+1. Choose training samples
+2. Calculate predictors
+3. Train the Random Forest
+4. Test the model
+5. Map the burn probability
+6. Export the results
+7. Compare models fairly
+
+## Getting started
 
 Use **Knit ▸ Knit with Parameters…** in RStudio and type the `fire_id` of a fire in `fire_toolkit/fires/`, or
 render it from the console with
@@ -22,6 +47,8 @@ A **Random Forest** is many decision trees, each trained on a random sample of l
 Here it learns burned and unburned pixels of **this fire** from the reference outline. That is your **mapped**
 perimeter or, if there is none, the **provisional** dNBR + hotspot outline, built with the same rules as notebook
 01. It then classifies every pixel. Results go to `fires/<FIRE_ID>/outputs/R/`.
+
+### Load packages and data
 
 ```{r setup, message=FALSE, warning=FALSE}
 FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
@@ -44,7 +71,7 @@ ft_summary(cfg)
 cat("predictors:", cfg$rf_features, "\n")
 ```
 
-## 1 · Images, masks and outline
+### Images, masks and outline
 
 ```{r inputs}
 A <- ft_read_scene(cfg, "pre")
@@ -63,7 +90,7 @@ if (is.null(ref)) {
 cat(sprintf("%s outline %.1f ha; clear on both dates %.1f%% of the box\n", REF_KIND, sum(ref) * ha, 100 * mean(clear)))
 ```
 
-## 2 · Training zones and samples
+## Choose training samples
 
 **Burned** pixels are at least 2 pixels inside the outline, with dNBR ≥ 0.10. **Unburned** pixels are more than 20 pixels outside it, with
 dNBR < 0.10. The uncertain edge in between is left out. More unburned pixels are drawn because unburned land is more
@@ -94,7 +121,7 @@ with(samples, points(col + .5, nr - row - .5, pch = 16, cex = .25, col = c("cyan
 legend("bottomright", c("Unburned", "Burned"), pch = 16, col = c("cyan", "red"), bg = "grey20", text.col = "white")
 ```
 
-## 3 · Predictors
+## Calculate predictors
 
 One function builds the predictors for training and for the full map, so their order and units match. `"post"`
 uses the post-fire bands and indices. `"pre_post"` also adds dNBR, dNDVI and dNDMI (set it in `config.json`).
@@ -119,7 +146,7 @@ dim(X)
 round(aggregate(X, list(Burnt = samples$Burnt), median), 3)
 ```
 
-## 4 · Split and tune
+## Train the Random Forest
 
 30% of each class is held back for testing. The other 70% is split into 5 stratified folds. Missing values are
 filled with medians of the training part only. The grid matches the Python notebook. A depth of 0 means unlimited
@@ -157,7 +184,7 @@ best
 write.csv(grid_rf, file.path(out, paste0(FIRE_ID, "_RF_grid.csv")), row.names = FALSE)
 ```
 
-## 5 · Test on held-back pixels
+## Test the model
 
 These scores are **optimistic**, because training and test pixels come from the same fire and from well inside or
 outside the outline. With a provisional outline they show how well the forest reproduces dNBR.
@@ -186,7 +213,7 @@ saveRDS(list(forest = forest, medians = med, columns = names(X), settings = best
              rf_features = cfg$rf_features), file.path(out, paste0(FIRE_ID, "_RF_model.rds")))
 ```
 
-## 6 · Map the whole image
+## Map the burn probability
 
 ```{r map}
 valid <- !B$bad & (if (cfg$rf_features == "pre_post") !A$bad else TRUE)
@@ -216,7 +243,7 @@ cat(sprintf("RF burned area of this fire: %.1f ha%s\n", sum(fire_burned) * ha,
             if (!is.null(cfg$reported_area_ha)) sprintf("  (reported %s ha)", cfg$reported_area_ha) else ""))
 ```
 
-## 7 · Save
+## Export the results
 
 ```{r save}
 ft_export(probability, grid, file.path(out, paste0(FIRE_ID, "_RF_probability.tif")))
@@ -232,7 +259,7 @@ write_json(list(fire_id = FIRE_ID, reference = REF_KIND, cv_F1 = round(best$mean
 list.files(out)
 ```
 
-## 8 · Fair comparison of models (toolkit 2.0)
+## Compare models fairly
 
 Sections 1 to 7 keep the original method. Its random split puts neighbouring pixels in both training and test, so its scores are too high. Here:
 
@@ -287,3 +314,21 @@ ft_log(cfg, "02")
 Test scores from the same fire are optimistic. To judge transfer, test on another fire with an independent
 perimeter. With a provisional outline the forest learns *dNBR's* idea of the burn, so its result is not independent
 evidence.
+
+## Additional information
+
+**Licence:** the code and text are under the MIT licence, see `LICENSE`. The satellite images contain modified Copernicus Sentinel data.
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. How to cite: see `CITATION.cff`.
+
+### Limitations
+
+- Training and test pixels come from one fire. The scores do not tell you how the model works elsewhere.
+- This is **not** a burned-area model for Bhutan.
+- Only points checked on the ground, or in better images, would give a real test.
+
+### References
+
+Breiman, L. (2001), *Machine Learning* 45, 5–32. More in [Random Forest](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/method-random-forest.html) and [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+
+**Tags:** machine learning, Random Forest, classification, burned area

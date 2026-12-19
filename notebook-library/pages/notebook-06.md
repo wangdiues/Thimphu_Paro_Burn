@@ -132,7 +132,7 @@ Show your map to someone who was not in the course. Ask: *Where did it burn most
 
 ## Additional information
 
-**Licence:** not chosen yet, see [Citation and licence](citation.html).
+**Licence:** MIT for the code and text. Data keep the terms of their providers, see [Citation and licence](citation.html).
 
 ### Limitations
 

@@ -150,7 +150,7 @@ How much of the *moderate-high* and *high* classes is steeper than 30°? In QGIS
 
 ## Additional information
 
-**Licence:** not chosen yet, see [Citation and licence](citation.html).
+**Licence:** MIT for the code and text. Data keep the terms of their providers, see [Citation and licence](citation.html).
 
 ### Limitations
 

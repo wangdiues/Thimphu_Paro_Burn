@@ -11,13 +11,37 @@ output:
     theme: readable
 ---
 
-## How to use this notebook
+* **Compatibility:** R 4.4. The Python version is `04_Post_Fire_Impact.ipynb`.
+* **Products used:** Sentinel-2 Level-2A, Copernicus DEM, your own forest, land cover, biomass and road maps
+* **Guide for this notebook:** [Post-fire impact assessment](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-04.html), with background, explanations and the same steps in QGIS
+
+## Description
+
+Find out what stood on the burned land: which forest, on which slopes, and which roads are near.
+
+You will learn to:
+
+- divide a burned area by forest type, land cover, elevation and slope
+- read a biomass estimate together with its uncertainty
+- tell **exposure** from **damage**
+- order places for a field visit
+
+The notebook contains the following steps:
+
+1. Calculate area by forest, land cover and terrain
+2. Estimate biomass and carbon
+3. Find roads and farmland
+4. Rank places for a field visit
+
+## Getting started
 
 What lies inside the burned outline, and what is close to it. Layers are listed in `fire_toolkit/layers.json`; a missing layer only skips
 its own table. **Exposure is not damage**, and biomass inside the outline is **not** biomass burned.
 In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
 `rmarkdown::render("04_Post_Fire_Impact.Rmd", params = list(fire_id = "MY_FIRE"))`.
 Results go to `fires/<FIRE_ID>/outputs/R/`. Extra package: `install.packages("sf")`.
+
+### Load packages and data
 
 ```{r setup, message=FALSE, warning=FALSE}
 FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
@@ -43,7 +67,7 @@ cat(sprintf("%s outline: %.1f ha\n", F$ref_kind, sum(F$ref) * F$ha))
 if (!any(F$ref)) { cat("The outline is empty: there is no impact to assess.\n"); knitr::knit_exit() }
 ```
 
-## 1 · Forest, land cover and administration
+## Calculate area by forest, land cover and terrain
 
 ```{r layers, results="asis"}
 forest <- NULL
@@ -57,14 +81,14 @@ for (k in c("forest_type", "land_cover", "dzongkhag", "gewog", "forest_division"
 }
 ```
 
-## 2 · Terrain
+### Terrain
 
 ```{r terrain, results="asis"}
 tc <- ft_try(ft_terrain_classes(cfg, F), "terrain")
 for (k in names(tc)) print(show(ft_save_table(cfg, ft_area_by(cfg, F, tc[[k]], k), paste0("impact_", k)), caption = gsub("_", " ", k)))
 ```
 
-## 3 · Biomass and carbon
+## Estimate biomass and carbon
 
 Standing stock in the year before the fire. Two uncertainties are given: errors fully shared between cells (the cautious one) and fully
 independent. Loss and emissions are calculated only if you enter validated fractions in `config.json → impact`.
@@ -75,7 +99,7 @@ if (!is.null(bio)) { ft_save_table(cfg, bio$summary, "biomass_summary"); ft_save
 if (!is.null(bio)) show(bio$by)
 ```
 
-## 4 · Buildings, roads and farmland
+## Find roads and farmland
 
 ```{r exposure}
 ex <- ft_exposure(cfg, F)
@@ -87,7 +111,7 @@ if (!is.null(ex$table)) {
 for (k in names(ex$notes)) cat(k, "|", ex$notes[[k]], "\n")
 ```
 
-## 5 · Where to go first
+## Rank places for a field visit
 
 A weighted mean of simple criteria. It orders places for a visit; it does not predict erosion or forest recovery. The last column shows how much
 of the top third stays the same if one weight is doubled.
@@ -100,3 +124,21 @@ ft_export(rs$class, F$grid, ft_out(cfg, "restoration_priority.tif"), classes = T
 ft_fig(cfg, "impact", function() ft_plot_impact(cfg, F, forest, ex$buildings, rs$class), height = 5.2)
 ft_log(cfg, "04")
 ```
+
+## Additional information
+
+**Licence:** the code and text are under the MIT licence, see `LICENSE`. The satellite images contain modified Copernicus Sentinel data.
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. How to cite: see `CITATION.cff`.
+
+### Limitations
+
+- All results inherit the errors of the outline and of each map.
+- The road layer has no survey date, so new roads may be missing.
+- The terrain model has pixels of 30 m and misses narrow gullies.
+
+### References
+
+Copernicus DEM GLO-30. IPCC (2006), *Guidelines for National Greenhouse Gas Inventories*. More in [Digital elevation model](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/digital-elevation-model.html) and [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+
+**Tags:** overlay, exposure, forest type, biomass, terrain

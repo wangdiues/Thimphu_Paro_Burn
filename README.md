@@ -2,7 +2,9 @@
 
 **Site:** https://wangdiues.github.io/Thimphu_Paro_Burn/
 
-Seven notebooks that map one forest fire, Mewang 2023 in Thimphu, from the first satellite image to the final report, in Python, R and QGIS. With beginner lessons, data pages, how-to guides and interactive apps. All maps are provisional: nobody has checked them on the ground. No licence has been chosen yet.
+Seven notebooks that map one forest fire, Mewang 2023 in Thimphu, from the first satellite image to the final report, in Python, R and QGIS. With beginner lessons, data pages, how-to guides and interactive apps. All maps are provisional: nobody has checked them on the ground. Author: Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. Licence: [MIT](LICENSE) for the code and text of the notebook library and the toolkit, not yet for the archived workshop, which has a second contributor; data keep the terms of their providers.
+
+**Toolkit:** [fire_toolkit_v2.0.0.zip](https://github.com/wangdiues/Thimphu_Paro_Burn/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)
 
 ## Archived workshop
 

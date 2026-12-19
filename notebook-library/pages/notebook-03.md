@@ -159,7 +159,7 @@ The mean is the CBI of the plot. With enough plots you can see which dNBR belong
 @steps
 @cell 03 py=c07 r=accuracy
 @qgis
-1. Add `outputs/gis/MEWANG_2023_validation_points_CREW.gpkg`. It does not tell the observer what the map says.
+1. Run notebook 03 in Python or R first: it makes `outputs/gis/MEWANG_2023_validation_points_CREW.gpkg`. Add this file. It does not tell the observer what the map says.
 2. Switch on editing (the pencil) and fill in `label`, `confidence`, `observer` and `date` for each point you visit.
 3. For a new fire, run **Random points in polygons** on your outline, and again on the land around it.
 
@@ -192,7 +192,7 @@ Two maps have 40 ha in common. Map A has 10 ha more and map B has 30 ha more. Ca
 
 ## Additional information
 
-**Licence:** not chosen yet, see [Citation and licence](citation.html).
+**Licence:** MIT for the code and text. Data keep the terms of their providers, see [Citation and licence](citation.html).
 
 ### Limitations
 

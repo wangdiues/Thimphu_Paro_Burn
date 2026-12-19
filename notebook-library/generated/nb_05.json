@@ -21,7 +21,7 @@
   {
    "type": "code",
    "id": "c02",
-   "code": "import ftk_recovery as rc\nft.connect_ee()\ns, tab = rc.run(cfg)          # finished time windows are kept, so a broken download continues\nprint(s['windows'], 'time windows; last one ends', s['last_window'])",
+   "code": "import ftk_recovery as rc\ntry:\n    ft.connect_ee(); online = True\nexcept ft.NoEarthEngine:      # no account: use the images that are already in processed/recovery\n    online = False; print('No Earth Engine account: only the images already downloaded are used.')\ns, tab = rc.run(cfg, download=online)          # finished time windows are kept, so a broken download continues\nprint(s['windows'], 'time windows; last one ends', s['last_window'])",
    "out": [
     {
      "type": "console",

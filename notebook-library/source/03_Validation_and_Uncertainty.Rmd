@@ -11,13 +11,39 @@ output:
     theme: readable
 ---
 
-## How to use this notebook
+* **Compatibility:** R 4.4. The Python version is `03_Validation_and_Uncertainty.ipynb`.
+* **Products used:** Sentinel-2 Level-2A
+* **Guide for this notebook:** [Validation and uncertainty](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-03.html), with background, explanations and the same steps in QGIS
+
+## Description
+
+Ask how far a burn map can be trusted, and what you must do to find out.
+
+You will learn to:
+
+- tell **agreement** from **accuracy**
+- compare two maps with a confusion matrix, F1 and overlap
+- find the places where the maps disagree
+- plan a field check with the Composite Burn Index (CBI)
+
+The notebook contains the following steps:
+
+1. Compare the area of ten maps
+2. Compare two maps
+3. Compare with other perimeters
+4. Map the uncertainty
+5. Check the map in the field
+6. Save the results
+
+## Getting started
 
 **Accuracy** needs reference points that were not used to make the map. Without them this notebook reports **agreement** between
 methods, and says so. It also draws the sample for a field check.
 In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
 `rmarkdown::render("03_Validation_and_Uncertainty.Rmd", params = list(fire_id = "MY_FIRE"))`.
 Results go to `fires/<FIRE_ID>/outputs/R/`. The R machine-learning maps of notebook 02 are used if they exist, otherwise the Python ones.
+
+### Load packages and data
 
 ```{r setup, message=FALSE, warning=FALSE}
 FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
@@ -46,7 +72,7 @@ STATUS <- if (is.null(acc)) "NOT VALIDATED: agreement between methods only" else
 cat("STATUS:", STATUS, "\n")
 ```
 
-## 1 · Area by method
+## Compare the area of ten maps
 
 All maps use the same clear pixels. The last column adds every unseen hectare near the fire: the effect of masking, not of mapping error.
 
@@ -55,7 +81,7 @@ areas <- ft_save_table(cfg, ft_area_table(cfg, maps, F), "area_comparison")
 show(areas)
 ```
 
-## 2 · Agreement between maps (intersection over union)
+## Compare two maps
 
 Most maps use the same two images, so they can agree and all be wrong. Column numbers follow the row order.
 
@@ -65,7 +91,7 @@ knitr::kable(iou)
 ft_save_table(cfg, data.frame(map = rownames(iou), iou, check.names = FALSE), "map_agreement_iou")
 ```
 
-## 3 · Other perimeters
+## Compare with other perimeters
 
 Listed in `config.json → comparison_perimeters`. Only a perimeter with `"independent": true` measures accuracy.
 
@@ -74,7 +100,7 @@ cmp <- ft_compare_perimeters(cfg, maps, F)
 if (is.null(cmp)) cat("No comparison perimeter in config.json.\n") else { ft_save_table(cfg, cmp, "perimeter_comparison"); show(cmp[c("perimeter", "measures", "map", "map_ha", "precision_users", "recall_producers", "F1", "IoU")]) }
 ```
 
-## 4 · Where is the map uncertain?
+## Map the uncertainty
 
 ```{r uncertainty, fig.height=4.6}
 share <- ifelse(F$clear, Reduce(`+`, maps) / length(maps), NA)
@@ -89,7 +115,7 @@ ft_fig(cfg, "uncertainty", function() {
 }, height = 4.6)
 ```
 
-## 5 · Check the map with reference points
+## Check the map in the field
 
 1. Give `outputs/gis/…_validation_points_CREW.gpkg` to the observers. It does not show the map class. Keep `…_OFFICE_ONLY.gpkg`.
 2. They fill `label` with `burned`, `unburned` or `uncertain` in `outputs/tables/…_validation_form_CREW.csv`.
@@ -102,7 +128,7 @@ cat(nrow(design), "points in the sample\n")
 if (is.null(acc)) cat("Accuracy is unknown.\n") else show(ft_save_table(cfg, acc, "accuracy"))
 ```
 
-## 6 · Limits
+## Save the results
 
 * Severity classes are not calibrated for Bhutan.
 * Agreement between maps is not proof that they are right.
@@ -113,3 +139,21 @@ write_json(list(status = STATUS, maps_compared = length(maps), area_range_ha = r
                 design_points = nrow(design)), ft_out(cfg, "03_summary.json"), auto_unbox = TRUE, pretty = TRUE)
 ft_log(cfg, "03")
 ```
+
+## Additional information
+
+**Licence:** the code and text are under the MIT licence, see `LICENSE`. The satellite images contain modified Copernicus Sentinel data.
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. How to cite: see `CITATION.cff`.
+
+### Limitations
+
+- The comparison outline was derived from satellite images too.
+- A range of areas from different settings is not a confidence interval.
+- One fire says nothing about other fires in Bhutan.
+
+### References
+
+Olofsson, P. and others (2014), *Remote Sensing of Environment* 148, 42–57. Key, C. H. and Benson, N. C. (2006), *Landscape Assessment*, USDA Forest Service. The archived workshop has a page on [CBI](https://wangdiues.github.io/Thimphu_Paro_Burn/cbi.html). More in [Accuracy assessment](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/method-accuracy-uncertainty.html).
+
+**Tags:** validation, agreement, uncertainty, Composite Burn Index

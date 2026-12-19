@@ -13,7 +13,7 @@ You can read every page without installing anything. To do the work yourself, ch
 | Google Earth Engine account | only notebook 00, which searches and downloads images | you need your own project |
 | Internet connection | only notebook 00 | the two example fires already include their images |
 
-The images of both example fires come with the toolkit, so notebooks 01 to 04 and the beginner exercise run without an account. Notebook 05 needs one for its first download.
+The images of both example fires come with the toolkit, so the beginner exercise and notebooks 01 to 04 and 06 run without an account. Notebook 05 also runs for Mewang, and needs an account for any other fire.
 
 ## Install QGIS
 
@@ -64,6 +64,6 @@ You need this only to download images of a new fire.
 
 ## Get and run the toolkit
 
-The toolkit package has not been released yet. When it is, the link will be on [Toolkit download](toolkit.html).
+Download the package from [Toolkit download](toolkit.html) and extract it to a short folder, such as `C:\fire_toolkit`.
 
 To run a notebook in Python, open it in Jupyter or VS Code, choose the kernel and select *Run All*. In R, open the `.Rmd` file in RStudio and select *Knit*. Change only `FIRE_ID` (Python) or `fire_id` (R) to use another fire.
