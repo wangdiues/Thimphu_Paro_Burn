@@ -13,7 +13,7 @@ output:
 
 * **Compatibility:** R 4.4. The Python version is `01_Burned_Area_Indices_Change_Detection.ipynb`.
 * **Products used:** Sentinel-2 Level-2A, VIIRS active fire
-* **Guide for this notebook:** [Forest fire burn severity](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-01.html), with background, explanations and the same steps in QGIS
+* **Guide for this notebook:** [Forest fire burn severity](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/notebook-01.html), with background, explanations and the same steps in QGIS
 
 ## Description
 
@@ -355,6 +355,6 @@ ft_log(cfg, "01")
 
 ### References
 
-Key, C. H. and Benson, N. C. (2006), *Landscape Assessment*, USDA Forest Service. Miller, J. D. and Thode, A. E. (2007), *Remote Sensing of Environment* 109, 66–80. Parks, S. A., Dillon, G. K. and Miller, C. (2014), *Remote Sensing* 6, 1827–1844. More in [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+Key, C. H. and Benson, N. C. (2006), *Landscape Assessment*, USDA Forest Service. Miller, J. D. and Thode, A. E. (2007), *Remote Sensing of Environment* 109, 66–80. Parks, S. A., Dillon, G. K. and Miller, C. (2014), *Remote Sensing* 6, 1827–1844. More in [References](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/references.html).
 
 **Tags:** NDVI, NBR, dNBR, RdNBR, RBR, burn severity, burned area

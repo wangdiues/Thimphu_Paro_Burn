@@ -23,7 +23,7 @@ output:
 
 * **Compatibility:** R 4.4. The Python version is `00_Find_and_Download_Fire_Scenes.ipynb`.
 * **Products used:** Sentinel-2 Level-2A, VIIRS active fire, Copernicus DEM
-* **Guide for this notebook:** [Find and prepare satellite imagery](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-00.html), with background, explanations and the same steps in QGIS
+* **Guide for this notebook:** [Find and prepare satellite imagery](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/notebook-00.html), with background, explanations and the same steps in QGIS
 
 ## Description
 
@@ -209,6 +209,6 @@ Next: **01**, then 02 to 06, with the same `fire_id`.
 
 ### References
 
-Images: [Sentinel-2](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/sentinel-2.html) and [Landsat](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/landsat.html). Detections: [MODIS and VIIRS](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/modis-viirs-firms.html). Masks: [Image quality](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/quality-masks.html). More in [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+Images: [Sentinel-2](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/sentinel-2.html) and [Landsat](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/landsat.html). Detections: [MODIS and VIIRS](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/modis-viirs-firms.html). Masks: [Image quality](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/quality-masks.html). More in [References](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/references.html).
 
 **Tags:** satellite images, cloud mask, false colour, active fire

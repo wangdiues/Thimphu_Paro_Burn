@@ -13,7 +13,7 @@ output:
 
 * **Compatibility:** R 4.4. The Python version is `04_Post_Fire_Impact.ipynb`.
 * **Products used:** Sentinel-2 Level-2A, Copernicus DEM, your own forest, land cover, biomass and road maps
-* **Guide for this notebook:** [Post-fire impact assessment](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-04.html), with background, explanations and the same steps in QGIS
+* **Guide for this notebook:** [Post-fire impact assessment](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/notebook-04.html), with background, explanations and the same steps in QGIS
 
 ## Description
 
@@ -139,6 +139,6 @@ ft_log(cfg, "04")
 
 ### References
 
-Copernicus DEM GLO-30. IPCC (2006), *Guidelines for National Greenhouse Gas Inventories*. More in [Digital elevation model](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/digital-elevation-model.html) and [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+Copernicus DEM GLO-30. IPCC (2006), *Guidelines for National Greenhouse Gas Inventories*. More in [Digital elevation model](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/digital-elevation-model.html) and [References](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/references.html).
 
 **Tags:** overlay, exposure, forest type, biomass, terrain

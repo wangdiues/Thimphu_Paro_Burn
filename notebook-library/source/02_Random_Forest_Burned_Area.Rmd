@@ -13,7 +13,7 @@ output:
 
 * **Compatibility:** R 4.4. The Python version is `02_Random_Forest_Burned_Area.ipynb`.
 * **Products used:** Sentinel-2 Level-2A
-* **Guide for this notebook:** [Machine learning classification](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-02.html), with background, explanations and the same steps in QGIS
+* **Guide for this notebook:** [Machine learning classification](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/notebook-02.html), with background, explanations and the same steps in QGIS
 
 ## Description
 
@@ -329,6 +329,6 @@ evidence.
 
 ### References
 
-Breiman, L. (2001), *Machine Learning* 45, 5–32. More in [Random Forest](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/method-random-forest.html) and [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+Breiman, L. (2001), *Machine Learning* 45, 5–32. More in [Random Forest](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/method-random-forest.html) and [References](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/references.html).
 
 **Tags:** machine learning, Random Forest, classification, burned area

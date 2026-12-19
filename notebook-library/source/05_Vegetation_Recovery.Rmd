@@ -14,7 +14,7 @@ output:
 
 * **Compatibility:** R 4.4. The Python version is `05_Vegetation_Recovery.ipynb`.
 * **Products used:** Sentinel-2 Level-2A
-* **Guide for this notebook:** [Vegetation recovery](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-05.html), with background, explanations and the same steps in QGIS
+* **Guide for this notebook:** [Vegetation recovery](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/notebook-05.html), with background, explanations and the same steps in QGIS
 
 ## Description
 
@@ -141,6 +141,6 @@ ft_log(cfg, "05")
 
 ### References
 
-The archived workshop follows many fires with Landsat on its page [Recovery](https://wangdiues.github.io/Thimphu_Paro_Burn/recovery.html). Its method and numbers are different. More in [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+The archived workshop follows many fires with Landsat on its page [Recovery](https://wangdiues.github.io/forest_fire_burn_severity/recovery.html). Its method and numbers are different. More in [References](https://wangdiues.github.io/forest_fire_burn_severity/notebooks/references.html).
 
 **Tags:** recovery, time series, NBR, NDVI

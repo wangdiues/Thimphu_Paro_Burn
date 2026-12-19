@@ -2,7 +2,7 @@
 
 The toolkit holds the notebooks shown in this library, the functions they call, and the two example fires with their images.
 
-**[Download fire_toolkit_v2.0.0.zip](https://github.com/wangdiues/Thimphu_Paro_Burn/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)** (134 MB, version 2.0.0, 19 December 2026)
+**[Download fire_toolkit_v2.0.0.zip](https://github.com/wangdiues/forest_fire_burn_severity/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)** (134 MB, version 2.0.0, 19 December 2026)
 
 1. Right-click the file, choose **Extract All** and use a short folder such as `C:\`. You then have `C:\fire_toolkit`.
 2. [Install](installation.html) Python, R or QGIS.
