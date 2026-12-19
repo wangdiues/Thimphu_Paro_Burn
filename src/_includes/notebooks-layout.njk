@@ -22,8 +22,8 @@
 {%- endfor %}
 {%- endmacro -%}
 {%- set top = doc.slug if not doc.trail.length else doc.trail[0].slug %}
-{%- set links = [["index", "Notebooks"], ["data-products", "Data products"], ["qgis-guides", "QGIS guides"], ["scientific-methods", "Methods"], ["workshop-and-notebooks", "Archive"]] %}
-{%- set at = top if top in ["data-products", "qgis-guides", "scientific-methods", "workshop-and-notebooks"] else "index" %}
+{%- set links = [["index", "Notebooks"], ["data-products", "Data products"], ["how-to-guides", "How-to guides"], ["qgis-guides", "QGIS guides"], ["scientific-methods", "Methods"]] %}
+{%- set at = top if top in ["data-products", "qgis-guides", "scientific-methods", "how-to-guides"] else "index" %}
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
 <button type="button" class="menu" data-menu aria-expanded="false" aria-controls="side" aria-label="Menu"><span aria-hidden="true"></span><b>Menu</b></button>

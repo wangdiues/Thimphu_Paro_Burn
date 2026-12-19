@@ -26,10 +26,9 @@ You can browse the following sections.
 
 - [Beginner’s guide](beginners-guide.html) — Introductory pages on burn severity, Jupyter, R Markdown and QGIS, and your first calculation in six short lessons.
 - [Data products](data-products.html) — The study area, satellite images, fire detections and terrain, with the bands and limits of each.
-- [How-to guides](how-to-guides.html) — Short examples in Python and R for one task each, such as masking cloud or measuring hectares.
+- [How-to guides](how-to-guides.html) — The seven complete notebooks, to read or download in Python and R, and short examples for one task each.
 - [QGIS guides](qgis-guides.html) — The same work with menus and without code.
 - [Interactive apps](interactive-apps.html) — Maps and calculators that run on the page and need no software.
-- [Burn severity notebooks](notebooks.html) — The complete analysis of one fire in seven notebooks.
 
 ## Run on your computer
 

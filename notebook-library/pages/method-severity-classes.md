@@ -24,7 +24,7 @@ Forest type, undergrowth, slope and season all change the link between dNBR and 
 3. Set limits where the CBI classes change, and test them on plots that were not used to set them.
 4. Repeat for the main forest types.
 
-The [CBI page of the workshop](../cbi.html) shows how such plots are planned. Until the plots exist, describe the classes as *provisional* or as *spectral change*.
+[Notebook 03](notebook-03.html#check-the-map-in-the-field) explains the field check. Until the plots exist, describe the classes as *provisional* or as *spectral change*.
 
 ## No data is not unburned
 

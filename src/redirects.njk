@@ -1,0 +1,9 @@
+---
+pagination: { data: redirects, size: 1, alias: r }
+permalink: "{{ r.from }}"
+eleventyExcludeFromCollections: true
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Forest Fire Burn Severity</title>
+<meta http-equiv="refresh" content="0; url={{ r.to }}"><meta name="viewport" content="width=device-width, initial-scale=1">{% if r.from != "index.html" %}<meta name="robots" content="noindex">{% endif %}</head>
+<body><p><a href="{{ r.to }}">Forest Fire Burn Severity</a></p></body></html>

@@ -35,5 +35,3 @@ The notebooks report the offset and leave dNBR unchanged. To subtract it, set th
 - If the offset is within ±0.05, report the uncorrected area and state the offset.
 - If it is larger, choose image dates closer together, or apply the correction and say so.
 - If the two areas differ as much as they do for Mewang, report both.
-
-The workshop always subtracts an offset. This is one reason why its areas differ from the ones here.

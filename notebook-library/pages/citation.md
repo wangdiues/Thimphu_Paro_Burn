@@ -10,7 +10,7 @@
 
 The code, notebooks and text are under the [MIT licence](https://github.com/wangdiues/Thimphu_Paro_Burn/blob/main/LICENSE). You may use, change and share them, also commercially, if you keep the copyright notice. They come without any warranty.
 
-The licence does not yet cover the archived workshop pages, which have a second contributor. It also does not cover the satellite images and other data. The data keep the terms of their providers.
+The licence does not yet cover the two drawings of fire intensity and of reflectance, which were made for an earlier workshop with a second contributor. It also does not cover the satellite images and other data. The data keep the terms of their providers.
 
 ## Data you must credit
 

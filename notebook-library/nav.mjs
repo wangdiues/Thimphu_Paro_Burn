@@ -42,9 +42,6 @@ const notebooks = [
   ["notebook-06", "06", "Mapping and reporting", "Put all results into one report, as HTML, PDF and Excel."],
 ].map(([slug, nb, title, text]) => ({ slug, nb, title: `${nb} ${title}`, text }));
 
-// The multi-fire workshop, kept as an archive at its own addresses.
-export const workshop = [["setup", "Setup"], ["severity", "Severity"], ["recovery", "Recovery"], ["cbi", "CBI"], ["active-fire", "Active fire"]].map(([slug, title], i) => ({ href: `../${slug}.html`, title: `${i + 1}. ${title}` }));
-
 const start = [
   { slug: "introduction-to-burn-severity", title: "Introduction", text: "What burn severity is, and how a satellite can see it." },
   { slug: "installation", title: "Download and installation", text: "Set up Python, R or QGIS." },
@@ -90,11 +87,10 @@ export const nav = [
     { slug: "beginners-guide", title: "Beginner’s guide", children: [...start, ...lessons] },
   ] },
   { group: "Explore the notebooks", items: [
-    { slug: "data-products", title: "Data products", children: data },
-    { slug: "how-to-guides", title: "How-to guides", children: guides },
+    { slug: "data-products", title: "Data products", children: [...data, ...second] },
+    { slug: "how-to-guides", title: "How-to guides", children: [...notebooks, ...guides] },
     { slug: "qgis-guides", title: "QGIS guides", children: qgis },
     { slug: "interactive-apps", title: "Interactive apps", children: apps },
-    { slug: "notebooks", title: "Burn severity notebooks", children: [...notebooks, ...second] },
   ] },
   { group: "Reference", items: [
     { slug: "scientific-methods", title: "Scientific methods", children: methods },
@@ -103,7 +99,6 @@ export const nav = [
     { slug: "references", title: "Scientific references" },
     { slug: "glossary", title: "Glossary" },
     { slug: "citation", title: "Citation and licence" },
-    { slug: "workshop-and-notebooks", title: "Archived workshop", links: workshop },
   ] },
 ];
 export const groups = { "beginner-start": start, lessons, notebooks, second, guides, qgis, "data-products": data, "interactive-apps": apps, "scientific-methods": methods };

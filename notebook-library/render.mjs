@@ -13,7 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import MarkdownIt from "markdown-it";
 import { imageSize } from "../tools/image-dims.mjs";
 import { exploreFigures, interactive, mapFigures } from "./interactive.mjs";
-import { nav, pages, groups, workshop, facts } from "./nav.mjs";
+import { nav, pages, groups, facts } from "./nav.mjs";
 
 const here = new URL("./", import.meta.url);
 const read = (p) => readFileSync(new URL(p, here), "utf8").replaceAll("\r\n", "\n");
@@ -246,5 +246,5 @@ export function library() {
   });
   const unused = figureFiles.filter((f) => !usedFigures.has(f.replace(".webp", "")));
   if (unused.length) throw new Error("Figures no page uses: " + unused.join(", "));
-  return { pages: all, nav, workshop, search };
+  return { pages: all, nav, search };
 }

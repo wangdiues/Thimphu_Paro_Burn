@@ -202,6 +202,6 @@ Two maps have 40 ha in common. Map A has 10 ha more and map B has 30 ha more. Ca
 
 ### References
 
-Olofsson, P. and others (2014), *Remote Sensing of Environment* 148, 42–57. Key, C. H. and Benson, N. C. (2006), *Landscape Assessment*, USDA Forest Service. The archived workshop has a page on [CBI](../cbi.html). More in [Accuracy assessment](method-accuracy-uncertainty.html).
+Olofsson, P. and others (2014), *Remote Sensing of Environment* 148, 42–57. Key, C. H. and Benson, N. C. (2006), *Landscape Assessment*, USDA Forest Service. More in [Accuracy assessment](method-accuracy-uncertainty.html).
 
 **Next.** [Notebook 04](notebook-04.html) asks what stood on the burned land.

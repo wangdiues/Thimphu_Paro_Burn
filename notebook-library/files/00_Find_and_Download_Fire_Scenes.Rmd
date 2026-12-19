@@ -1,0 +1,214 @@
+---
+title: "Find and prepare satellite imagery"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+params:
+  fire_id: "MEWANG_2023"
+  lat: 27.40341
+  lon: 89.58737
+  start_date: "2023-02-12"
+  start_time: ""
+  end_date: "2023-02-12"
+  end_time: ""
+  name: ""
+  buffer_km: 4
+  sensor: "S2"
+  download: "auto"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+    theme: readable
+---
+
+* **Compatibility:** R 4.4. The Python version is `00_Find_and_Download_Fire_Scenes.ipynb`.
+* **Products used:** Sentinel-2 Level-2A, VIIRS active fire, Copernicus DEM
+* **Guide for this notebook:** [Find and prepare satellite imagery](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-00.html), with background, explanations and the same steps in QGIS
+
+## Description
+
+Turn a place and a date into two clean images that can be compared.
+
+You will learn to:
+
+- describe a fire by its place and its dates
+- explain which light a satellite measures, how small its pixels are and how often it returns
+- choose an image from before and one from after the fire
+- remove cloud, shadow and water, and check that the images line up
+- read active-fire detections without taking them for a burned area
+
+The notebook contains the following steps:
+
+1. Find and choose the images
+2. Mask cloud, shadow and water
+3. Add active-fire detections
+4. Open daily images
+
+## Getting started
+
+Three facts are enough: **where** the fire was, **when it started** and **when it ended** (Bhutan time, UTC+6).
+In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
+`rmarkdown::render("00_Find_and_Download_Fire_Scenes.Rmd", params = list(fire_id = "MY_FIRE"))`.
+Results go to `fires/<FIRE_ID>/outputs/R/`. 
+
+| Parameter | Meaning |
+|---|---|
+| `fire_id` | folder name, one word. If the fire exists, its `config.json` is used and the values below are ignored |
+| `lat`, `lon` | decimal degrees, e.g. 27.40341 and 89.58737 |
+| `start_date`, `end_date` | `YYYY-MM-DD` |
+| `start_time`, `end_time` | `HH:MM`, or empty if unknown |
+| `buffer_km` | half-width of the box; 6 to 10 for big fires |
+| `sensor` | `S2` Sentinel-2, `L89` Landsat 8/9, `L57` Landsat 5/7 |
+| `download` | `auto`: only if the images are missing; `yes`: search again; `no`: never |
+
+**Only the download uses Python**, because Google's Earth Engine library is written for it. R starts Python for you. Install it once
+(`docs/INSTALLATION.md`) and put your project in `local_settings.json`. If R finds the wrong Python, set
+`Sys.setenv(FIRETK_PYTHON = "C:/path/to/python.exe")`. All tables and maps below are made in R.
+
+### Select the fire
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = "..."))
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = "center", out.width = "100%")
+show <- ft_show
+```
+
+### The fire
+
+```{r fire}
+cfg_file <- file.path(root, "fires", FIRE_ID, "config.json")
+if (!file.exists(cfg_file)) {
+  txt <- function(x) if (nzchar(x)) as.character(toJSON(x, auto_unbox = TRUE)) else "None"
+  ft_run_python(sprintf("ft.new_fire(%s, %.6f, %.6f, %s, %s, %s, %s, name=%s, buffer_km=%g, sensor=%s)", txt(FIRE_ID), params$lat, params$lon,
+                        txt(params$start_date), txt(params$end_date), txt(params$start_time), txt(params$end_time),
+                        as.character(toJSON(params$name, auto_unbox = TRUE)), params$buffer_km, txt(params$sensor)), root)
+}
+cfg <- ft_steps_config(FIRE_ID, root)
+ft_summary(cfg)
+```
+
+## Find and choose the images
+
+The search lists every image from 60 days before to 60 days after the fire and measures cloud, shadow, snow and water.
+The *pre* image is the latest clear one before the fire; the *post* image is the first clear one after it.
+To choose another date, write it in `config.json` (`pre_date`, `post_date`) and knit with `download: "yes"`.
+
+VIIRS detections are in Earth Engine only from September 2023. For earlier fires, the yearly FIRMS files in `data/raw/firms/annual`
+are used if they exist, or any FIRMS CSV you put in `fires/<FIRE_ID>/hotspots/`.
+
+```{r download}
+have <- all(vapply(c("pre", "post"), function(r) { p <- ft_scene_path(cfg, r); !is.null(p) && file.exists(p) }, NA))
+if (params$download == "yes" || (params$download == "auto" && !have)) {
+  id <- as.character(toJSON(FIRE_ID, auto_unbox = TRUE))
+  ft_run_python(c("import run_fire", sprintf("cfg = ft.load_config(%s)", id), "run_fire.run_step(cfg, '00')", sprintf("cfg = ft.load_config(%s)", id),
+                  "files = sorted((ft.toolkit_root().parent / 'data/raw/firms/annual').glob('*' + cfg['start_date'][:4] + '*.csv'))",
+                  "if files: ft.import_firms_csv(cfg, files, name='firms_archive')"), root)
+  cfg <- ft_steps_config(FIRE_ID, root)
+  ft_summary(cfg)
+} else cat("The images are already here; nothing was downloaded.\n")
+```
+
+### Every image, and how clear it is
+
+`valid` is the clear share of the box (%), `fire_area_clear` the clear share near the fire, and `rank` 1 the suggestion.
+`time_uncertain` marks an image from a day of the fire when the hour of the fire is unknown.
+
+```{r inventory, fig.height=3.6}
+inv <- ft_result(cfg, "image_inventory")
+if (is.null(inv)) cat("No image table: the images of this fire were not downloaded with toolkit 2.0.\n") else show(inv[c("date", "phase", "coverage", "cloud", "cloud_shadow", "snow", "terrain_shadow", "fire_area_clear", "valid", "time_uncertain", "rank")], digits = 1)
+if (!is.null(inv)) ft_fig(cfg, "acquisition_timeline", function() {
+  par(mar = c(3, 4.2, 2, 1)); d <- as.Date(inv$date); col <- c(before = "#2a78d6", during = "#eb6834", after = "#1baf7a")
+  plot(d, inv$valid, type = "h", lwd = 7, lend = 1, col = col[inv$phase], ylim = c(0, 112), xlab = "", ylab = "clear share of the box (%)", bty = "l", las = 1)
+  rect(as.Date(cfg$start_date) - .5, 0, as.Date(cfg$end_date) + .5, 103, col = "#eda10055", border = NA)
+  for (r in FT_ROLES) if (!is.null(cfg[[paste0(r, "_date")]])) text(as.Date(cfg[[paste0(r, "_date")]]), 107, r, font = 2)
+  legend("bottomleft", c(names(col), "fire"), fill = c(col, "#eda10055"), bg = "white", cex = .8)
+}, height = 3.6)
+```
+
+## Mask cloud, shadow and water
+
+```{r pictures, fig.height=11}
+F <- ft_load_fire(cfg)
+hot <- ft_palette("Inferno")
+ft_fig(cfg, "before_after", function() {
+  par(mfrow = c(2, 2), mar = c(1, 1, 2, 1))
+  ft_panel(ft_rgb(F$pre), paste("Before", cfg$pre_date, "| true colour"), F$grid, hs = F$hs, cfg = cfg)
+  ft_panel(ft_rgb(F$post), paste("After", cfg$post_date, "| true colour"), F$grid, hs = F$hs, cfg = cfg)
+  ft_panel(ft_rgb(F$post, c("SWIR2", "NIR", "GREEN")), "After | SWIR2-NIR-green (burn = dark red)", F$grid, hs = F$hs, cfg = cfg)
+  ft_continuous(F$ch$dnbr, "dNBR (bright = likely burned)", F$grid, hot, c(0, .6))
+}, height = 11)
+```
+
+```{r during, fig.height=5.5, eval=!is.null(cfg$during_date)}
+D <- ft_read_scene(cfg, "during", masked = FALSE)
+par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))
+ft_panel(ft_rgb(D$x), paste("During", cfg$during_date, "| true colour"), F$grid, hs = F$hs, cfg = cfg)
+ft_panel(ft_rgb(D$x, c("SWIR2", "SWIR1", "NIR")), "During | SWIR sees through smoke", F$grid, hs = F$hs, cfg = cfg)
+```
+
+### Masks
+
+Masked ground is *not observed*. Three cloud methods are compared below; none of them is a truth.
+
+```{r masks, fig.height=5.5, results="asis"}
+par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))
+ft_mask_panel(F$codes[[1]], paste("Mask before", cfg$pre_date), F$grid)
+ft_mask_panel(F$codes[[2]], paste("Mask after", cfg$post_date), F$grid)
+cat(sprintf("Clear on both dates: %.1f %%\n", 100 * mean(F$clear)))
+for (n in c("cloud_mask_comparison", "terrain_correction_test")) { t <- ft_result(cfg, n); if (!is.null(t)) print(show(t, digits = 3, caption = gsub("_", " ", n))) }
+```
+
+## Add active-fire detections
+
+Each point is the centre of a 375 m (VIIRS) or 1 km (MODIS) pixel, not the edge of the burn.
+
+```{r hotspots, fig.width=7, fig.height=7, results="asis"}
+if (nrow(F$hs)) {
+  h <- F$hs[order(F$hs$acq_date, F$hs$acq_time), ]
+  when <- ft_detection_time(h$acq_date, h$acq_time)
+  q <- aggregate(list(detections = rep(1, nrow(h))), list(time = when, instrument = as.character(h$instrument)), sum)
+  names(q)[1] <- "time (Bhutan)"
+  print(show(q[order(q[[1]]), ]))
+  ft_fig(cfg, "hotspots", function() {
+    par(mar = c(1, 1, 2, 1)); e <- as.vector(ext(F$grid)); r <- res(F$grid)[1]; u <- unique(when); col <- rev(hcl.colors(max(length(u), 2), "Plasma"))
+    ft_panel(ft_rgb(F$post, c("SWIR2", "NIR", "GREEN")), "Detections by time (Bhutan)", F$grid, cfg = cfg)
+    points((h$x - e[[1]]) / r, (h$y - e[[3]]) / r, pch = 21, bg = col[match(when, u)], col = "white", cex = 1.4)
+    legend("bottomright", head(u, 12), pt.bg = col, pch = 21, bg = "white", cex = .8)
+  }, 7, 7)
+} else cat("No detections in the box. The outline will rely on the fire point alone.\n")
+ft_log(cfg, "00")
+```
+
+## Open daily images
+
+```{r links, results="asis"}
+v <- file.path(cfg$dir, "viewer_links.md")
+if (file.exists(v)) cat(grep("^# ", readLines(v, encoding = "UTF-8"), invert = TRUE, value = TRUE), sep = "\n")
+```
+
+Next: **01**, then 02 to 06, with the same `fire_id`.
+
+## Additional information
+
+**Licence:** the code and text are under the MIT licence, see `LICENSE`. The satellite images contain modified Copernicus Sentinel data.
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. How to cite: see `CITATION.cff`.
+
+### Limitations
+
+- The automatic choice looks at cloud and dates. It cannot see smoke, or snow that melted between the images. Look at the pictures.
+- Earth Engine holds VIIRS detections only from September 2023. For an earlier fire you need a file from the FIRMS archive.
+- Short fires often have no image while they burned.
+
+### References
+
+Images: [Sentinel-2](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/sentinel-2.html) and [Landsat](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/landsat.html). Detections: [MODIS and VIIRS](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/modis-viirs-firms.html). Masks: [Image quality](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/quality-masks.html). More in [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+
+**Tags:** satellite images, cloud mask, false colour, active fire

@@ -21,7 +21,7 @@ In the two examples the offset is about {{gidakom.offset:2}}. This matters littl
 
 ## Use in this library
 
-The notebooks measure and report the offset but do not subtract it unless you set `apply_dnbr_offset`. The workshop does subtract it. Neither is wrong, but areas from the two must not be mixed in one table.
+The notebooks measure and report the offset but do not subtract it unless you set `apply_dnbr_offset`. Do not mix corrected and uncorrected areas in one table.
 
 One number for the whole picture is a simplification. Grassland may change far more than forest, so the correction can be right on average and wrong for a particular slope.
 

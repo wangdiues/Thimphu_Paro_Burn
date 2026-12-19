@@ -1,0 +1,334 @@
+---
+title: "Machine learning classification"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+params:
+  fire_id: "MEWANG_2023"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+    theme: readable
+---
+
+* **Compatibility:** R 4.4. The Python version is `02_Random_Forest_Burned_Area.ipynb`.
+* **Products used:** Sentinel-2 Level-2A
+* **Guide for this notebook:** [Machine learning classification](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/notebook-02.html), with background, explanations and the same steps in QGIS
+
+## Description
+
+Let a computer learn from examples what burned land looks like, and then test it fairly.
+
+You will learn to:
+
+- choose training samples, and leave out the uncertain edge
+- explain what a Random Forest does with several bands
+- read a map of burn probability
+- tell a fair test from an unfair one
+
+The notebook contains the following steps:
+
+1. Choose training samples
+2. Calculate predictors
+3. Train the Random Forest
+4. Test the model
+5. Map the burn probability
+6. Export the results
+7. Compare models fairly
+
+## Getting started
+
+Use **Knit ▸ Knit with Parameters…** in RStudio and type the `fire_id` of a fire in `fire_toolkit/fires/`, or
+render it from the console with
+`rmarkdown::render("02_Random_Forest_Burned_Area.Rmd", params = list(fire_id = "MY_FIRE"))`.
+Install the packages once: `source("../install_R_packages.R")`.
+
+A **Random Forest** is many decision trees, each trained on a random sample of labelled pixels; the trees vote.
+Here it learns burned and unburned pixels of **this fire** from the reference outline. That is your **mapped**
+perimeter or, if there is none, the **provisional** dNBR + hotspot outline, built with the same rules as notebook
+01. It then classifies every pixel. Results go to `fires/<FIRE_ID>/outputs/R/`.
+
+### Load packages and data
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+library(ranger)
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5.6, dpi = 110, fig.align = "center", out.width = "100%")
+cfg <- ft_steps_config(FIRE_ID, root)
+# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)
+# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)
+# cfg$provisional_reference$min_dnbr <- 0.10
+out <- file.path(cfg$dir, "outputs", "R")
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+ft_summary(cfg)
+cat("predictors:", cfg$rf_features, "\n")
+```
+
+### Images, masks and outline
+
+```{r inputs}
+A <- ft_read_scene(cfg, "pre")
+B <- ft_read_scene(cfg, "post")
+grid <- B$grid; nr <- nrow(grid); nc <- ncol(grid); ha <- prod(res(grid)) / 1e4
+clear <- !A$bad & !B$bad
+hs <- ft_hotspots(cfg, grid)
+dnbr <- ft_change(cfg, A$x, B$x, clear, hs, grid)$dnbr      # same offset rule as notebook 01
+ref <- ft_reference(cfg, grid)
+REF_KIND <- if (is.null(ref)) "provisional" else "mapped"
+if (is.null(ref)) {
+  pr <- ft_provisional(cfg, dnbr, clear, hs, grid)
+  ref <- pr$mask
+  cat("No mapped perimeter: PROVISIONAL outline from dNBR + hotspots\n"); str(pr$info)
+}
+cat(sprintf("%s outline %.1f ha; clear on both dates %.1f%% of the box\n", REF_KIND, sum(ref) * ha, 100 * mean(clear)))
+```
+
+## Choose training samples
+
+**Burned** pixels are at least 2 pixels inside the outline, with dNBR ≥ 0.10. **Unburned** pixels are more than 20 pixels outside it, with
+dNBR < 0.10. The uncertain edge in between is left out. More unburned pixels are drawn because unburned land is more
+varied. The CSV keeps the digital numbers and zero-based row and column of each pixel.
+
+```{r sample, fig.width=8, fig.height=8}
+changed <- !is.na(dnbr) & dnbr >= .10
+inside <- ft_morph(ref, 2, nr, nc, grow = FALSE) & changed & clear
+outside <- !ft_morph(ref, 20, nr, nc) & !changed & clear
+set.seed(cfg$seed)
+draw <- function(zone, n, label) {
+  pool <- which(zone)
+  if (length(pool) < 10) stop("Only ", length(pool), " pixels for label ", label)
+  id <- pool[sample.int(length(pool), min(n, length(pool)))]
+  data.frame(round(B$x[id, ] * 1e4), setNames(as.data.frame(round(A$x[id, ] * 1e4)), paste0("pre_", FT_BANDS)),
+             row = (id - 1) %/% nc, col = (id - 1) %% nc, Burnt = label)
+}
+if (sum(inside) < 10) { cat("The burned area is too small to train on.\n"); knitr::knit_exit() }
+```
+
+```{r sample-draw, fig.width=8, fig.height=8}
+samples <- rbind(draw(inside, cfg$rf_n_burned, 1), draw(outside, cfg$rf_n_unburned, 0))
+write.csv(samples, file.path(out, paste0(FIRE_ID, "_training.csv")), row.names = FALSE)
+table(samples$Burnt)
+par(mar = c(1, 1, 2, 1))
+ft_panel(ft_rgb(B$x, c("SWIR2", "NIR", "GREEN"), .25), "Training pixels | SWIR2-NIR-green", grid, ref, "yellow")
+with(samples, points(col + .5, nr - row - .5, pch = 16, cex = .25, col = c("cyan", "red")[Burnt + 1]))
+legend("bottomright", c("Unburned", "Burned"), pch = 16, col = c("cyan", "red"), bg = "grey20", text.col = "white")
+```
+
+## Calculate predictors
+
+One function builds the predictors for training and for the full map, so their order and units match. `"post"`
+uses the post-fire bands and indices. `"pre_post"` also adds dNBR, dNDVI and dNDMI (set it in `config.json`).
+
+```{r features}
+features <- function(post_x, pre_x = NULL) {
+  z <- as.data.frame(post_x)[FT_BANDS]
+  nd <- function(a, b) (a - b) / (a + b + 1e-10)
+  z <- transform(z, NDVI = nd(NIR, RED), NDMI = nd(NIR, SWIR1), NBR = nd(NIR, SWIR2),
+                 MIRBI = 10 * SWIR2 - 9.8 * SWIR1 + 2, BAI = 1 / ((.1 - RED)^2 + (.06 - NIR)^2 + 1e-10))
+  if (cfg$rf_features == "pre_post") {
+    p <- as.data.frame(pre_x)[FT_BANDS]
+    z$dNBR <- nd(p$NIR, p$SWIR2) - z$NBR
+    z$dNDVI <- nd(p$NIR, p$RED) - z$NDVI
+    z$dNDMI <- nd(p$NIR, p$SWIR1) - z$NDMI
+  }
+  z
+}
+X <- features(samples[FT_BANDS] / 1e4, setNames(samples[paste0("pre_", FT_BANDS)] / 1e4, FT_BANDS))
+y <- factor(samples$Burnt, levels = 0:1)
+dim(X)
+round(aggregate(X, list(Burnt = samples$Burnt), median), 3)
+```
+
+## Train the Random Forest
+
+30% of each class is held back for testing. The other 70% is split into 5 stratified folds. Missing values are
+filled with medians of the training part only. The grid matches the Python notebook. A depth of 0 means unlimited
+in `ranger`.
+
+```{r search}
+set.seed(cfg$seed)
+test <- unlist(lapply(split(seq_along(y), y), function(i) sample(i, round(.3 * length(i)))), use.names = FALSE)
+train <- setdiff(seq_along(y), test)
+fold <- integer(length(y))
+for (ids in split(train, y[train])) fold[ids] <- sample(rep(1:5, length.out = length(ids)))
+impute <- function(x, med) { for (nm in names(x)) x[[nm]][!is.finite(x[[nm]])] <- med[[nm]]; x }
+grid_rf <- expand.grid(trees = c(50, 75, 100), depth = c(10, 20, 0), split = c(2, 5), leaf = c(1, 2, 4),
+                      rule = c("sqrt", "log2"), stringsAsFactors = FALSE)
+grid_rf$mtry <- floor(ifelse(grid_rf$rule == "sqrt", sqrt(ncol(X)), log2(ncol(X))))
+fit_rf <- function(x, target, p, importance = "none")
+  ranger(x = x, y = target, probability = TRUE, seed = cfg$seed, num.threads = 2, num.trees = p$trees,
+         max.depth = p$depth, min.node.size = p$split - 1, min.bucket = p$leaf, mtry = p$mtry,
+         importance = importance, oob.error = FALSE)
+prob <- function(model, x) predict(model, data = x, num.threads = 2)$predictions[, "1"]
+f1 <- function(actual, predicted) 2 * sum(actual & predicted) / max(1, sum(actual) + sum(predicted))
+key <- with(grid_rf, paste(trees, depth, split, leaf, mtry))
+scores <- matrix(NA_real_, nrow(grid_rf), 5)
+for (k in 1:5) {
+  tr <- train[fold[train] != k]; val <- train[fold[train] == k]
+  med <- vapply(X[tr, ], median, numeric(1), na.rm = TRUE)
+  xtr <- impute(X[tr, ], med); xval <- impute(X[val, ], med)
+  for (j in which(!duplicated(key))) {
+    scores[key == key[j], k] <- f1(y[val] == "1", prob(fit_rf(xtr, y[tr], grid_rf[j, ]), xval) > .5)
+  }
+}
+grid_rf$mean_F1 <- rowMeans(scores)
+best <- grid_rf[which.max(grid_rf$mean_F1), ]
+best
+write.csv(grid_rf, file.path(out, paste0(FIRE_ID, "_RF_grid.csv")), row.names = FALSE)
+```
+
+## Test the model
+
+These scores are **optimistic**, because training and test pixels come from the same fire and from well inside or
+outside the outline. With a provisional outline they show how well the forest reproduces dNBR.
+
+```{r metrics, fig.width=11, fig.height=4.5}
+med <- vapply(X[train, ], median, numeric(1), na.rm = TRUE)
+forest <- fit_rf(impute(X[train, ], med), y[train], best, "impurity")
+p <- prob(forest, impute(X[test, ], med))
+actual <- y[test] == "1"; predicted <- p > .5
+n1 <- sum(actual)
+auc <- (sum(rank(p)[actual]) - n1 * (n1 + 1) / 2) / (n1 * sum(!actual))
+metrics <- c(accuracy = mean(actual == predicted), ROC_AUC = auc)
+round(metrics, 4)
+labels <- c("Unburned", "Burned")
+cm <- table(Observed = factor(actual, c(FALSE, TRUE), labels), Predicted = factor(predicted, c(FALSE, TRUE), labels))
+round(data.frame(precision = diag(cm) / pmax(1, colSums(cm)), recall = diag(cm) / rowSums(cm),
+                 F1 = 2 * diag(cm) / (rowSums(cm) + colSums(cm)), support = rowSums(cm)), 4)
+imp <- sort(forest$variable.importance / sum(forest$variable.importance))
+par(mfrow = c(1, 2), mar = c(4, 6, 3, 1))
+image(1:2, 1:2, t(cm[2:1, ]), col = hcl.colors(64, "Blues", rev = TRUE), axes = FALSE, xlab = "Predicted", ylab = "",
+      main = "Test confusion matrix")
+axis(1, 1:2, labels); axis(2, 1:2, rev(labels), las = 1)
+for (i in 1:2) for (j in 1:2) text(j, 3 - i, cm[i, j], col = if (cm[i, j] > .55 * max(cm)) "white" else "black")
+barplot(imp, horiz = TRUE, las = 1, col = "#21736a", border = NA, main = "Feature importance")
+saveRDS(list(forest = forest, medians = med, columns = names(X), settings = best, fire_id = FIRE_ID,
+             rf_features = cfg$rf_features), file.path(out, paste0(FIRE_ID, "_RF_model.rds")))
+```
+
+## Map the burn probability
+
+```{r map}
+valid <- !B$bad & (if (cfg$rf_features == "pre_post") !A$bad else TRUE)
+ids <- which(valid)
+probability <- rep(NA_real_, ncell(grid))
+for (idx in split(ids, ceiling(seq_along(ids) / 100000))) {
+  block <- features(B$x[idx, , drop = FALSE], A$x[idx, , drop = FALSE])
+  probability[idx] <- prob(forest, impute(block, med))
+}
+burned <- valid & probability > .5
+fire_burned <- ft_fire_patches(cfg, burned, hs, grid, ref)
+par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))
+ft_panel(ifelse(!valid, "#a6cee3", ifelse(fire_burned, "#e8432e", ifelse(burned, "#7a3b2e", "#202020"))),
+         "Burned area (bright red = this fire)", grid, ref, "gold", hs, cfg)
+ft_continuous(probability, "Burn probability", grid, hcl.colors(256, "Inferno"), c(0, 1), ref, "gold", "#a6cee3")
+```
+
+### Agreement with the outline
+
+Only patches with at least half their area near the fire point, the hotspots or the outline count as this fire.
+
+```{r comparison}
+cmp <- ft_compare(list("RF, whole box" = burned, "RF, patches of this fire" = fire_burned), ref, valid & clear, grid)
+cat("Compared with the", toupper(REF_KIND), "outline", if (REF_KIND == "provisional") "(agreement, NOT accuracy)", "\n")
+cmp
+cat(sprintf("RF burned area of this fire: %.1f ha%s\n", sum(fire_burned) * ha,
+            if (!is.null(cfg$reported_area_ha)) sprintf("  (reported %s ha)", cfg$reported_area_ha) else ""))
+```
+
+## Export the results
+
+```{r save}
+ft_export(probability, grid, file.path(out, paste0(FIRE_ID, "_RF_probability.tif")))
+ft_export(ifelse(valid, as.integer(fire_burned), NA), grid, file.path(out, paste0(FIRE_ID, "_RF_burned.tif")), classes = TRUE)
+ft_polygons(fire_burned, grid, file.path(out, paste0(FIRE_ID, "_RF_burned_area.gpkg")),
+            list(method = paste0("Random Forest (", cfg$rf_features, "), labels from ", REF_KIND, " outline")))
+write_json(list(fire_id = FIRE_ID, reference = REF_KIND, cv_F1 = round(best$mean_F1, 4),
+                test_accuracy = round(metrics[["accuracy"]], 4), test_ROC_AUC = round(metrics[["ROC_AUC"]], 4),
+                burned_ha_fire = round(sum(fire_burned) * ha, 1), burned_ha_box = round(sum(burned) * ha, 1),
+                outline_ha = round(sum(ref) * ha, 1), reported_ha = cfg$reported_area_ha,
+                comparison = as.data.frame(cmp)),
+           file.path(out, paste0(FIRE_ID, "_02_summary.json")), auto_unbox = TRUE, pretty = TRUE)
+list.files(out)
+```
+
+## Compare models fairly
+
+Sections 1 to 7 keep the original method. Its random split puts neighbouring pixels in both training and test, so its scores are too high. Here:
+
+* whole **blocks** of ground (`ml.block_m`, 500 m) are held back for the test, and tuning uses blocks too;
+* logistic regression (`glmnet`), Random Forest (`ranger`) and XGBoost (`xgboost`) are compared; a missing package only skips its model;
+* a third of the unburned samples are dark or bare ground that *looks* burned;
+* the probability **threshold** is chosen on the training blocks (`ml.objective`: `f1`, `f2` or `precision90`);
+* predictor sets that contain dNBR are marked **circular** when the labels were made from dNBR, and never selected;
+* labels come from `reference/samples.csv` if it holds at least 30 burned and 30 unburned points (`longitude, latitude, label`).
+
+With provisional labels the scores show agreement with dNBR, **not accuracy**. R and Python use the same method but draw different random
+samples, and the sample matters: six seeds on the Mewang fire gave 149 to 179 ha in R and 153 to 181 ha in Python. Do not read more into a
+smaller difference between models.
+
+```{r v2-train, warning=FALSE}
+F <- ft_load_fire(cfg)
+TR <- ft_try(ft_train(cfg, F), "machine learning")
+if (!is.null(TR)) {
+  cat("Labels:", TR$status, "\n")
+  for (k in names(TR$notes)) cat("Skipped |", TR$notes[[k]], "\n")
+  ft_save_table(cfg, TR$table, "ml_models")
+  ft_show(TR$table[c("selected", "model", "predictors", "circular", "threshold", "cv_F1", "cv_PR_AUC", "test_precision", "test_recall", "test_F1", "test_IoU", "test_PR_AUC")], digits = 3)
+}
+```
+
+```{r v2-evaluation, fig.height=4, eval=!is.null(TR)}
+imp <- ft_save_table(cfg, ft_importance(cfg, TR), "ml_importance")
+ft_fig(cfg, "ml_evaluation", function() ft_plot_ml(TR, imp), width = 13, height = 4)
+```
+
+```{r v2-map, fig.height=5.6, eval=!is.null(TR)}
+areas <- c()
+for (f in Filter(function(z) z$set == TR$best$set, TR$fits)) {          # one map per model, all with the selected predictors
+  p <- ft_predict_map(cfg, F, f)
+  b <- ft_fire_patches(cfg, !is.na(p) & p >= f$cut, F$hs, F$grid, F$ref)
+  areas[f$name] <- round(sum(b) * F$ha, 1)
+  ft_export(ifelse(F$clear, as.integer(b), NA), F$grid, ft_out(cfg, paste0("ml_burned_", f$name, ".tif")), classes = TRUE)
+  if (f$name == TR$best$name) { best_p <- p; best_b <- b }
+}
+cat("Burned area by model (ha):\n"); print(areas)
+ft_export(best_p, F$grid, ft_out(cfg, "ml_probability.tif"))
+ft_fig(cfg, "ml_map", function() {
+  par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))
+  ft_continuous(best_p, paste("Burn probability |", FT_MODELS[[TR$best$name]]), F$grid, ft_palette("Inferno"), c(0, 1), F$ref, "cyan")
+  ft_panel(ft_rgb(F$post, c("SWIR2", "NIR", "GREEN")), sprintf("Burned area of this fire, %.1f ha", areas[[TR$best$name]]), F$grid, best_b, "yellow", F$hs)
+}, height = 5.6)
+ft_log(cfg, "02")
+```
+
+## Limits
+
+Test scores from the same fire are optimistic. To judge transfer, test on another fire with an independent
+perimeter. With a provisional outline the forest learns *dNBR's* idea of the burn, so its result is not independent
+evidence.
+
+## Additional information
+
+**Licence:** the code and text are under the MIT licence, see `LICENSE`. The satellite images contain modified Copernicus Sentinel data.
+
+**Author:** Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. How to cite: see `CITATION.cff`.
+
+### Limitations
+
+- Training and test pixels come from one fire. The scores do not tell you how the model works elsewhere.
+- This is **not** a burned-area model for Bhutan.
+- Only points checked on the ground, or in better images, would give a real test.
+
+### References
+
+Breiman, L. (2001), *Machine Learning* 45, 5–32. More in [Random Forest](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/method-random-forest.html) and [References](https://wangdiues.github.io/Thimphu_Paro_Burn/notebooks/references.html).
+
+**Tags:** machine learning, Random Forest, classification, burned area

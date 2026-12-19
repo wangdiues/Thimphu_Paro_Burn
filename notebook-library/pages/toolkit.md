@@ -45,7 +45,3 @@ The notebooks are short because the repeated work sits in shared functions: `ft.
 3. The site test compares every code block with the notebook source again.
 
 Notebooks 00 and 05 are exceptions. Their output in Python is from earlier saved runs, because the download needs an Earth Engine account. For notebooks 04 and 06 the building layer was switched off.
-
-## Workshop package
-
-The [workshop](../setup.html) has its own package for RStudio, with other scripts and exercises. The two are separate.

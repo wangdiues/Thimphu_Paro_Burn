@@ -22,6 +22,4 @@ In the original publications dNBR is multiplied by 1,000. Here all indices are o
 
 Notebook 01 calculates both and compares them with dNBR. The severity classes use dNBR only. Neither RdNBR nor RBR has limits for Bhutan.
 
-The [workshop](../setup.html) uses RBR with a background correction as its main index.
-
 **Sources.** Miller and Thode (2007); Parks, Dillon and Miller (2014), in [References](references.html).

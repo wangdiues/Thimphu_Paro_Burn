@@ -1,9 +1,10 @@
 // Checks the notebook library (notebooks/): its pages and files, every link and anchor, the code against the notebook
-// sources, the numbers, private text, and accessibility basics. The workshop pages have their own check (check-site.mjs).
+// sources, the numbers, private text, and accessibility basics. Also the addresses that forward to another page, and the notebook files to download.
 //   node tools/check-notebooks.mjs [built folder]       (default _site)
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, posix, resolve } from "node:path";
 import { pages } from "../notebook-library/nav.mjs";
+import { redirects } from "../eleventy.config.mjs";
 
 const root = resolve(process.argv[2] || "_site"), lib = resolve(import.meta.dirname, "../notebook-library");
 const fail = (m) => { throw new Error(m); };
@@ -12,11 +13,17 @@ const decode = (t) => t.replace(/<[^>]+>/g, "").replace(/&(amp|quot|lt|gt|#\d+);
 
 // 1. Pages and files
 const files = readdirSync(resolve(root, "notebooks"), { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(resolve(root, "notebooks", f)).isFile());
+// 0. Outside the library there are only forwarding pages and the theme script
+for (const r of redirects) {
+  if (!read(resolve(root, r.from)).includes(`url=${r.to}"`) || !existsSync(resolve(root, r.from.startsWith("notebooks/") ? "notebooks" : ".", r.to))) fail("Forwarding page is wrong: " + r.from);
+}
+for (const f of readdirSync(root, { recursive: true }).map((f) => f.replaceAll("\\", "/")).filter((f) => statSync(resolve(root, f)).isFile() && !f.startsWith("notebooks/")))
+  if (f !== "assets/theme.js" && !redirects.some((r) => r.from === f)) fail("Unexpected published file: " + f);
 const wanted = ["index.html", ...pages.map((p) => p.url)];
-const html = files.filter((f) => f.endsWith(".html"));
+const html = files.filter((f) => f.endsWith(".html") && !redirects.some((r) => r.from === "notebooks/" + f));
 if (new Set(wanted).size !== wanted.length || html.length !== wanted.length || !wanted.every((p) => html.includes(p))) fail("The library pages do not match notebook-library/nav.mjs");
 for (const f of files)
-  if (!html.includes(f) && !/^assets\/(notebooks\.(css|js)|search-index\.js|symbol\.svg)$/.test(f) && !/^figures\/[a-z0-9_]+\.webp$/.test(f)) fail("Unexpected file in notebooks/: " + f);
+  if (!html.includes(f) && !redirects.some((r) => r.from === "notebooks/" + f) && !/^assets\/(notebooks\.(css|js)|search-index\.js|symbol\.svg)$/.test(f) && !/^figures\/[a-z0-9_]+\.webp$/.test(f) && !/^files\/0[0-6]_[A-Za-z_]+\.(ipynb|Rmd)$/.test(f)) fail("Unexpected file in notebooks/: " + f);
 
 // 2. Links, anchors, images, accessibility, private text
 const EXTERNAL = [/^https:\/\/code\.earthengine\.google\.com\/(register)?$/, /^https:\/\/firms\.modaps\.eosdis\.nasa\.gov\//, /^https:\/\/knowledge\.dea\.ga\.gov\.au\//, /^https:\/\/un-spider\.org\//, /^https:\/\/(qgis\.org\/download|earthexplorer\.usgs\.gov|www\.geoboundaries\.org)\/$/, /^https:\/\/opensciencedata\.esa\.int\//, /^https:\/\/code\.usgs\.gov\/western-geographic-science-center-public\//,
@@ -53,7 +60,7 @@ for (const p of html) {
   for (const [re, what] of PRIVATE) { const m = c.match(re); if (m) fail(`Private text (${what}) in ${p}: ${m[0]}`); }
 }
 for (const [re, what] of PRIVATE) for (const f of readdirSync(lib, { recursive: true }).map((f) => resolve(lib, f)).filter((f) => /\.(json|ipynb|Rmd|md|py|R|mjs|js)$/.test(f)))
-  if (re.test(read(f))) fail(`Private text (${what}) in ${f}`);
+  if (re.test(read(f).replace(/"image\/(?:png|jpeg)": "[A-Za-z0-9+\/=\\n]+"/g, ""))) fail(`Private text (${what}) in ${f}`);   // not the picture data, which is random letters
 
 // 3. The code on the pages is the code in the notebooks
 const norm = (s) => s.replace(/^\n+|\s+$/g, "");
@@ -65,6 +72,12 @@ for (const f of readdirSync(resolve(lib, "source"))) {
     if (cells.some((c) => c.outputs?.length)) fail("Outputs left in source " + f);
     (source[nb] ??= {}).py = cells.filter((c) => c.cell_type === "code" && c.source.join("").trim()).map((c) => norm(c.source.join("")));
   } else (source[nb] ??= {}).r = [...t.matchAll(/^```\{r[^\n]*\n([\s\S]*?)^```$/gm)].map((m) => norm(m[1]));
+}
+// The files to download hold the same code as the sources
+for (const f of readdirSync(resolve(lib, "source")).filter((f) => /^0/.test(f))) {
+  const a = read(resolve(lib, "source", f)), b = read(resolve(root, "notebooks/files", f));
+  const code = (t) => f.endsWith(".Rmd") ? t : JSON.stringify(JSON.parse(t).cells.filter((c) => c.cell_type === "code").map((c) => c.source.join("")));
+  if (code(a) !== code(b)) fail("The download differs from the source: " + f);
 }
 const boxes = (c) => [...c.matchAll(/<div class="code"(?: id="((py|r)-[^"]+)")?><div class="code-h"><span>(Python|R)<\/span>[\s\S]*?<code>([\s\S]*?)<\/code>/g)].map((m) => ({ id: m[1], lang: m[3] === "R" ? "r" : "py", code: norm(decode(m[4])) }));
 let blocks = 0;

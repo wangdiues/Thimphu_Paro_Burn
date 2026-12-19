@@ -276,11 +276,11 @@
   "alt": "A report page with an executive summary, a yellow note that the map is not validated, a table of key figures and a table describing the fire."
  },
  "concept_intensity": {
-  "caption": "Intensity describes the flames. Severity describes what they leave behind. Drawing made for the workshop.",
+  "caption": "Intensity describes the flames. Severity describes what they leave behind. Drawing made for an earlier workshop.",
   "alt": "A drawing with two halves: flames and heat labelled fire intensity, and changed plants and soil labelled fire severity."
  },
  "concept_reflectance": {
-  "caption": "How green plants, scorched plants, soil, ash, char and water reflect light. The curves show the pattern and are not measurements. Drawing made for the workshop.",
+  "caption": "How green plants, scorched plants, soil, ash, char and water reflect light. The curves show the pattern and are not measurements. Drawing made for an earlier workshop.",
   "alt": "A chart of reflectance against wavelength. Green vegetation is high in near-infrared; char is low and flat; scorched vegetation and soil are higher in shortwave infrared."
  },
  "qgis_window": {

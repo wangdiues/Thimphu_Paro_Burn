@@ -160,6 +160,6 @@ Use the file that begins with `2024-08-15` and compare the burn with the ring in
 
 ### References
 
-The archived workshop follows many fires with Landsat on its page [Recovery](../recovery.html). Its method and numbers are different. More in [References](references.html).
+More in [References](references.html).
 
 **Next.** [Notebook 06](notebook-06.html) brings all results together in a map and a report.
