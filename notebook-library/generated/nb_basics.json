@@ -1,0 +1,321 @@
+{
+ "id": "basics",
+ "file": "notebook_basics",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# Notebook basics: a first burn severity map\n\nThis exercise maps the burn severity of one real fire, step by step: the Mewang fire in Thimphu, 12 February 2023.\nIt uses two Sentinel-2 images that come with the toolkit, so no account and no internet connection are needed.\n\nThe Python notebook (`notebook_basics.ipynb`) and the R Markdown notebook (`notebook_basics.Rmd`) read the same images and do the same\ncalculations. Run the steps in order, from top to bottom.\n\n**How to run:** click a cell and press **Shift + Enter**, or choose *Run All*. Python packages: `numpy`, `matplotlib`, `rasterio`, `geopandas`."
+  },
+  {
+   "type": "text",
+   "md": "## Loading and displaying satellite imagery\n\n**Objective.** Open two satellite images, read the value of one pixel, and draw natural-colour and false-colour pictures.\n\n**Inputs.** Two GeoTIFF files in `fires/MEWANG_2023/raw/`:\n\n| File | What it is |\n|---|---|\n| `MEWANG_2023_pre_20230203_masked.tif` | before the fire, 3 February 2023 |\n| `MEWANG_2023_post_20230213_masked.tif` | after the fire, 13 February 2023 |\n\nCloud, shadow and water are already removed from these files. Each file holds six bands: blue, green, red, near-infrared (NIR) and two\nshortwave-infrared bands (SWIR1 and SWIR2).\n\n### Step 1: find the files\n\nThe first cell loads the packages and finds the toolkit folder."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "from pathlib import Path\nimport numpy as np\nimport matplotlib.pyplot as plt\nimport rasterio\n\n# Find the fire_toolkit folder: this one, or a folder above it\nroot = Path.cwd()\nwhile not (root / \"fires\" / \"MEWANG_2023\").exists():\n    if root == root.parent:\n        raise FileNotFoundError(\"Open this notebook from fire_toolkit/notebooks\")\n    root = root.parent\n\nraw = root / \"fires\" / \"MEWANG_2023\" / \"raw\"\npre_file = raw / \"MEWANG_2023_pre_20230203_masked.tif\"\npost_file = raw / \"MEWANG_2023_post_20230213_masked.tif\"\nprint(pre_file.name, \"found:\", pre_file.exists())\nprint(post_file.name, \"found:\", post_file.exists())",
+   "out": [
+    {
+     "type": "console",
+     "text": "MEWANG_2023_pre_20230203_masked.tif found: True\nMEWANG_2023_post_20230213_masked.tif found: True\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Both files are reported as found. If one is not, open the notebook from the `notebooks` folder of the toolkit.\n\n### Step 2: open the images\n\nThe files store reflectance multiplied by 10,000, because whole numbers take less space. Dividing by 10,000 gives reflectance: the share of\nsunlight the ground sent back, from 0 to 1. A stored value of 0 means *no data*, so it becomes a missing value."
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "def read_image(path):\n    with rasterio.open(path) as src:\n        image = src.read().astype(\"float32\")\n        info = src.meta\n    image[:, (image == 0).all(axis=0)] = np.nan     # no data\n    return image / 10000, info\n\npre, info = read_image(pre_file)\npost, _ = read_image(post_file)\nBLUE, GREEN, RED, NIR, SWIR1, SWIR2 = range(6)       # the order of the bands\n\npixel_size = info[\"transform\"].a\nprint(\"bands, rows, columns:\", pre.shape)\nprint(\"pixel size:\", pixel_size, \"m\")\nprint(\"map projection:\", info[\"crs\"])",
+   "out": [
+    {
+     "type": "console",
+     "text": "bands, rows, columns: (6, 800, 800)\npixel size: 10.0 m\nmap projection: EPSG:32645\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Six bands of 800 rows and 800 columns. Each pixel is 10 m wide, so the picture covers about 8 km by 8 km.\n\n### Step 3: look at one pixel\n\nAn image is a table of numbers. Here are the six numbers of one pixel inside the burn, before and after the fire.\nPython counts rows and columns from 0 and R counts from 1, so the same pixel has different numbers in the two languages."
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "row, col = 471, 335                                  # a pixel inside the burn\nprint(\"band    before  after\")\nfor i, name in enumerate([\"BLUE\", \"GREEN\", \"RED\", \"NIR\", \"SWIR1\", \"SWIR2\"]):\n    print(f\"{name:6s} {pre[i, row, col]:7.3f} {post[i, row, col]:6.3f}\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "band    before  after\nBLUE     0.031  0.059\nGREEN    0.046  0.071\nRED      0.050  0.079\nNIR      0.187  0.110\nSWIR1    0.171  0.168\nSWIR2    0.103  0.176\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Interpretation.** Near-infrared fell from 0.187 to 0.110 and SWIR2 rose from 0.103 to 0.176. Blue, green and red changed far less.\nHealthy leaves reflect near-infrared strongly, and the moisture in them absorbs shortwave infrared. After a fire both effects disappear.\n\n### Step 4: draw the pictures\n\nA screen shows red, green and blue. Giving it the red, green and blue bands makes a **natural-colour** picture.\nGiving it SWIR2, NIR and green makes a **false-colour** picture in which the burn stands out."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "def picture(image, bands):\n    rgb = np.dstack([image[b] for b in bands])\n    low, high = np.nanpercentile(rgb, (2, 98), axis=(0, 1))     # brighten: 2-98 % of the values\n    rgb = np.clip((rgb - low) / (high - low), 0, 1)\n    rgb[~np.isfinite(rgb)] = 1                                  # missing pixels are white\n    return rgb\n\nfig, axes = plt.subplots(2, 2, figsize=(11, 11))\naxes[0, 0].imshow(picture(pre, (RED, GREEN, BLUE)));   axes[0, 0].set_title(\"Before: natural colour\")\naxes[0, 1].imshow(picture(post, (RED, GREEN, BLUE)));  axes[0, 1].set_title(\"After: natural colour\")\naxes[1, 0].imshow(picture(pre, (SWIR2, NIR, GREEN)));  axes[1, 0].set_title(\"Before: SWIR2, NIR, green\")\naxes[1, 1].imshow(picture(post, (SWIR2, NIR, GREEN))); axes[1, 1].set_title(\"After: SWIR2, NIR, green\")\nfor ax in axes.flat:\n    ax.axis(\"off\")\nplt.tight_layout()\nplt.show()",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_basics_py_01",
+     "w": 1067,
+     "h": 1090
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Four pictures of the same valley.\n\n**Interpretation.** In natural colour the burn is a dull brown patch that is easy to miss. In false colour healthy forest is green and the burn\nis dark red to magenta. White areas have no data, because cloud or cloud shadow was removed there.\n\n**Try it.** Replace `SWIR2` by `SWIR1` in the last two pictures. Is the burn easier or harder to see?"
+  },
+  {
+   "type": "text",
+   "md": "## Calculating NBR\n\n**Objective.** Turn two bands into one number that is high for healthy vegetation and low for burned ground.\n\n**Inputs.** The NIR and SWIR2 bands of both images, from the previous lesson.\n\nThe **Normalised Burn Ratio** compares the two bands that fire changes most:\n\n`NBR = (NIR - SWIR2) / (NIR + SWIR2)`\n\nDividing by the sum keeps the result between -1 and 1 and removes part of the difference between sunny and shaded slopes.\n\n### Step 5: calculate NBR before and after"
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "def nbr(image):\n    return (image[NIR] - image[SWIR2]) / (image[NIR] + image[SWIR2])\n\nnbr_pre = nbr(pre)\nnbr_post = nbr(post)\nprint(f\"burned pixel: NBR before {nbr_pre[row, col]:.2f}, after {nbr_post[row, col]:.2f}\")\n\nfig, axes = plt.subplots(1, 2, figsize=(11, 5))\nfor ax, layer, title in [(axes[0], nbr_pre, \"NBR before the fire\"), (axes[1], nbr_post, \"NBR after the fire\")]:\n    drawn = ax.imshow(layer, cmap=\"RdYlGn\", vmin=-0.5, vmax=0.8)\n    ax.set_title(title)\n    ax.axis(\"off\")\nfig.colorbar(drawn, ax=axes, shrink=0.8, label=\"NBR\")\nplt.show()",
+   "out": [
+    {
+     "type": "console",
+     "text": "burned pixel: NBR before 0.29, after -0.23\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_basics_py_02",
+     "w": 823,
+     "h": 351
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** For the burned pixel, NBR falls from 0.29 to -0.23. On the maps, green is high NBR and red is low NBR.\n\n**Interpretation.** The burn turns red in the second map. Other places are red in *both* maps: bare fields, rock and roads. They have\nlow NBR without having burned, so one image after the fire is not enough. The next lesson compares the two dates."
+  },
+  {
+   "type": "text",
+   "md": "## Calculating dNBR\n\n**Objective.** Measure how much NBR fell between the two dates.\n\n**Inputs.** `nbr_pre` and `nbr_post` from the previous lesson.\n\nThe **differenced Normalised Burn Ratio** is the value before minus the value after:\n\n`dNBR = NBR before - NBR after`\n\nA fall in NBR gives a *positive* dNBR. Ground that did not change is close to 0.\n\n### Step 6: calculate and draw dNBR"
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "dnbr = nbr_pre - nbr_post\nprint(f\"burned pixel: dNBR {dnbr[row, col]:.2f}\")\nprint(f\"middle (median) dNBR of the whole picture: {np.nanmedian(dnbr):.2f}\")\n\nplt.figure(figsize=(8, 7))\nplt.imshow(dnbr, cmap=\"inferno\", vmin=0, vmax=0.8)\nplt.colorbar(shrink=0.8, label=\"dNBR\")\nplt.title(\"dNBR: bright means a larger change\")\nplt.axis(\"off\")\nplt.show()",
+   "out": [
+    {
+     "type": "console",
+     "text": "burned pixel: dNBR 0.52\nmiddle (median) dNBR of the whole picture: 0.03\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_basics_py_03",
+     "w": 620,
+     "h": 537
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** The burned pixel has a dNBR of 0.52. The middle value of the whole picture is close to 0, because most of the land did not burn.\n\n**Interpretation.** The burn is the large bright patch. Smaller bright spots elsewhere are also change, but not necessarily fire: harvested\nfields, drying grass and new shadow all lower NBR. A map of change is not yet a map of fire.\n\n**Try it by hand.** A forest pixel has NIR 0.30 and SWIR2 0.08 before a fire, and NIR 0.12 and SWIR2 0.17 after it. What is its dNBR?\n*Answer: NBR falls from 0.58 to -0.17, so dNBR is 0.75.*"
+  },
+  {
+   "type": "text",
+   "md": "## Creating and interpreting a burn severity map\n\n**Objective.** Group dNBR into severity classes, draw the map, and measure the area of each class.\n\n**Inputs.** `dnbr` from the previous lesson, and the outline of the fire in `fires/MEWANG_2023/outputs/gis/`.\n\n| dNBR | Class |\n|---|---|\n| below 0.10 | Unburned |\n| 0.10 to below 0.27 | Low |\n| 0.27 to below 0.44 | Moderate-low |\n| 0.44 to below 0.66 | Moderate-high |\n| 0.66 and above | High |\n\nThese limits are **provisional**. They come from North American forests and have not been calibrated in Bhutan.\n\n### Step 7: classify and map"
+  },
+  {
+   "type": "code",
+   "id": "c07",
+   "code": "from matplotlib.colors import ListedColormap\nfrom matplotlib.patches import Patch\n\nlimits = [0.10, 0.27, 0.44, 0.66]\nnames = [\"Unburned\", \"Low\", \"Moderate-low\", \"Moderate-high\", \"High\"]\ncolours = [\"#e8ece6\", \"#f6d86b\", \"#f2a03d\", \"#d9552b\", \"#7a1a1a\"]\n\nseverity = np.where(np.isfinite(dnbr), np.digitize(dnbr, limits), np.nan)      # 0 to 4; missing stays missing\n\nax = plt.figure(figsize=(8, 7)).gca()\nax.set_facecolor(\"#9db7c9\")                                                    # missing pixels: blue-grey\nax.imshow(severity, cmap=ListedColormap(colours), vmin=-0.5, vmax=4.5, interpolation=\"nearest\")\nax.set_title(\"Provisional burn severity, Mewang 2023\")\nax.set_xticks([]); ax.set_yticks([])\nkeys = [Patch(facecolor=c, edgecolor=\"grey\", label=n) for c, n in zip(colours + [\"#9db7c9\"], names + [\"No data\"])]\nax.legend(handles=keys, loc=\"lower left\", framealpha=1)\nplt.show()",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_basics_py_04",
+     "w": 559,
+     "h": 580
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Step 8: measure the area\n\nOne pixel is 10 m by 10 m, which is 100 m² or 0.01 hectare. Count the pixels of a class, multiply by 0.01, and you have its area.\n\nChange outside the fire must not be counted. The second column therefore counts only the pixels inside the fire outline."
+  },
+  {
+   "type": "code",
+   "id": "c08",
+   "code": "import geopandas as gpd\nfrom rasterio.features import rasterize\n\noutline = gpd.read_file(root / \"fires/MEWANG_2023/outputs/gis/MEWANG_2023_burned_perimeter.gpkg\").to_crs(info[\"crs\"])\ninside = rasterize(outline.geometry, out_shape=dnbr.shape, transform=info[\"transform\"]) == 1\nhectares = pixel_size ** 2 / 10000                  # area of one pixel\n\nprint(f\"{'class':15s}{'whole picture':>15s}{'inside outline':>16s}\")\nfor k, name in enumerate(names):\n    print(f\"{name:15s}{(severity == k).sum() * hectares:12.1f} ha{((severity == k) & inside).sum() * hectares:13.1f} ha\")\nprint(f\"{'No data':15s}{np.isnan(severity).sum() * hectares:12.1f} ha{(np.isnan(severity) & inside).sum() * hectares:13.1f} ha\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "class            whole picture  inside outline\nUnburned             4952.2 ha          0.0 ha\nLow                  1164.2 ha        119.1 ha\nModerate-low           28.7 ha         27.7 ha\nModerate-high           5.8 ha          5.8 ha\nHigh                    0.4 ha          0.4 ha\nNo data               248.8 ha          0.0 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Inside the outline: 119.1 ha low, 27.7 ha moderate-low, 5.8 ha moderate-high and 0.4 ha high.\nNotebook 01 of the toolkit and QGIS give the same areas for this fire.\n\n**Interpretation.**\n\n* Low is the largest class, with nearly four fifths of the outline. A surface fire often looks weak from above, because pine crowns stay green.\n* No pixel inside the outline is unburned. The outline was drawn around pixels with dNBR of 0.10 or more, so this proves nothing.\n* The whole picture holds far more \"low\" pixels than the outline. Most of them are ordinary change outside the fire, so never report the area of\n  the whole picture as burned area.\n* *No data* is not *unburned*. Those pixels were hidden and nothing is known about them.\n* The outline was itself drawn from satellite images, and nobody has checked these classes on the ground. The map is a **provisional** estimate.\n\n**Next.** The complete notebooks add image search, automatic outlines, other indices, machine learning and uncertainty."
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "This exercise maps the burn severity of one real fire, step by step: the Mewang fire in Thimphu, 12 February 2023.\nIt uses two Sentinel-2 images that come with the toolkit, so no account and no internet connection are needed.\n\nThe Python notebook (`notebook_basics.ipynb`) and the R Markdown notebook (`notebook_basics.Rmd`) read the same images and do the same\ncalculations. Run the steps in order, from top to bottom.\n\n**How to run:** in RStudio click the green arrow of a chunk, or **Knit** for the whole page. R package: `terra`.\n\n## Loading and displaying satellite imagery\n\n**Objective.** Open two satellite images, read the value of one pixel, and draw natural-colour and false-colour pictures.\n\n**Inputs.** Two GeoTIFF files in `fires/MEWANG_2023/raw/`:\n\n| File | What it is |\n|---|---|\n| `MEWANG_2023_pre_20230203_masked.tif` | before the fire, 3 February 2023 |\n| `MEWANG_2023_post_20230213_masked.tif` | after the fire, 13 February 2023 |\n\nCloud, shadow and water are already removed from these files. Each file holds six bands: blue, green, red, near-infrared (NIR) and two\nshortwave-infrared bands (SWIR1 and SWIR2).\n\n### Step 1: find the files\n\nThe first cell loads the packages and finds the toolkit folder."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "library(terra)\n\n# Find the fire_toolkit folder: this one, or a folder above it\nroot <- normalizePath(getwd(), winslash = \"/\")\nwhile (!dir.exists(file.path(root, \"fires\", \"MEWANG_2023\"))) {\n  if (dirname(root) == root) stop(\"Open this notebook from fire_toolkit/notebooks\")\n  root <- dirname(root)\n}\n\nraw <- file.path(root, \"fires\", \"MEWANG_2023\", \"raw\")\npre_file <- file.path(raw, \"MEWANG_2023_pre_20230203_masked.tif\")\npost_file <- file.path(raw, \"MEWANG_2023_post_20230213_masked.tif\")\ncat(basename(pre_file), \"found:\", file.exists(pre_file), \"\\n\")\ncat(basename(post_file), \"found:\", file.exists(post_file), \"\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "MEWANG_2023_pre_20230203_masked.tif found: TRUE \nMEWANG_2023_post_20230213_masked.tif found: TRUE "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Both files are reported as found. If one is not, open the notebook from the `notebooks` folder of the toolkit.\n\n### Step 2: open the images\n\nThe files store reflectance multiplied by 10,000, because whole numbers take less space. Dividing by 10,000 gives reflectance: the share of\nsunlight the ground sent back, from 0 to 1. A stored value of 0 means *no data*, so it becomes a missing value."
+  },
+  {
+   "type": "code",
+   "id": "load",
+   "code": "read_image <- function(path) {\n  image <- rast(path)\n  names(image) <- c(\"BLUE\", \"GREEN\", \"RED\", \"NIR\", \"SWIR1\", \"SWIR2\")   # the order of the bands\n  image / 10000                                     # no data (0) is read as NA\n}\n\npre <- read_image(pre_file)\npost <- read_image(post_file)\n\npixel_size <- res(pre)[1]\ncat(\"bands, rows, columns:\", nlyr(pre), nrow(pre), ncol(pre), \"\\n\")\ncat(\"pixel size:\", pixel_size, \"m\\n\")\ncat(\"map projection: EPSG:\", crs(pre, describe = TRUE)$code, \"\\n\", sep = \"\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "bands, rows, columns: 6 800 800 \npixel size: 10 m\nmap projection: EPSG:32645"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Six bands of 800 rows and 800 columns. Each pixel is 10 m wide, so the picture covers about 8 km by 8 km.\n\n### Step 3: look at one pixel\n\nAn image is a table of numbers. Here are the six numbers of one pixel inside the burn, before and after the fire.\nPython counts rows and columns from 0 and R counts from 1, so the same pixel has different numbers in the two languages."
+  },
+  {
+   "type": "code",
+   "id": "pixel",
+   "code": "row <- 472; col <- 336                               # a pixel inside the burn\nbefore <- unlist(pre[row, col]); after <- unlist(post[row, col])\ncat(\"band    before  after\\n\")\nfor (name in names(pre))\n  cat(sprintf(\"%-6s %7.3f %6.3f\\n\", name, before[name], after[name]))",
+   "out": [
+    {
+     "type": "console",
+     "text": "band    before  after\nBLUE     0.031  0.059\nGREEN    0.046  0.071\nRED      0.050  0.078\nNIR      0.187  0.110\nSWIR1    0.171  0.168\nSWIR2    0.103  0.176"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Interpretation.** Near-infrared fell from 0.187 to 0.110 and SWIR2 rose from 0.103 to 0.176. Blue, green and red changed far less.\nHealthy leaves reflect near-infrared strongly, and the moisture in them absorbs shortwave infrared. After a fire both effects disappear.\n\n### Step 4: draw the pictures\n\nA screen shows red, green and blue. Giving it the red, green and blue bands makes a **natural-colour** picture.\nGiving it SWIR2, NIR and green makes a **false-colour** picture in which the burn stands out."
+  },
+  {
+   "type": "code",
+   "id": "display",
+   "code": "picture <- function(image, bands, title) {\n  rgb <- image[[bands]]\n  for (b in bands) {                                            # brighten: 2-98 % of the values\n    limits <- quantile(values(rgb[[b]], mat = FALSE), c(.02, .98), na.rm = TRUE)\n    rgb[[b]] <- clamp((rgb[[b]] - limits[1]) / diff(limits), 0, 1)\n  }\n  plotRGB(rgb * 255, mar = c(1, 1, 2, 1), main = title)         # missing pixels are white\n}\n\npar(mfrow = c(2, 2))\npicture(pre, c(\"RED\", \"GREEN\", \"BLUE\"), \"Before: natural colour\")\npicture(post, c(\"RED\", \"GREEN\", \"BLUE\"), \"After: natural colour\")\npicture(pre, c(\"SWIR2\", \"NIR\", \"GREEN\"), \"Before: SWIR2, NIR, green\")\npicture(post, c(\"SWIR2\", \"NIR\", \"GREEN\"), \"After: SWIR2, NIR, green\")",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_basics_r_01",
+     "w": 792,
+     "h": 792
+    },
+    {
+     "type": "text",
+     "md": "<!-- -->"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Four pictures of the same valley.\n\n**Interpretation.** In natural colour the burn is a dull brown patch that is easy to miss. In false colour healthy forest is green and the burn\nis dark red to magenta. White areas have no data, because cloud or cloud shadow was removed there.\n\n**Try it.** Replace `SWIR2` by `SWIR1` in the last two pictures. Is the burn easier or harder to see?\n\n## Calculating NBR\n\n**Objective.** Turn two bands into one number that is high for healthy vegetation and low for burned ground.\n\n**Inputs.** The NIR and SWIR2 bands of both images, from the previous lesson.\n\nThe **Normalised Burn Ratio** compares the two bands that fire changes most:\n\n`NBR = (NIR - SWIR2) / (NIR + SWIR2)`\n\nDividing by the sum keeps the result between -1 and 1 and removes part of the difference between sunny and shaded slopes.\n\n### Step 5: calculate NBR before and after"
+  },
+  {
+   "type": "code",
+   "id": "nbr",
+   "code": "nbr <- function(image) (image$NIR - image$SWIR2) / (image$NIR + image$SWIR2)\n\nnbr_pre <- nbr(pre)\nnbr_post <- nbr(post)\ncat(sprintf(\"burned pixel: NBR before %.2f, after %.2f\\n\", nbr_pre[row, col][[1]], nbr_post[row, col][[1]]))\n\npar(mfrow = c(1, 2))\ncolours <- hcl.colors(100, \"RdYlGn\")\nplot(nbr_pre, col = colours, range = c(-.5, .8), fill_range = TRUE, axes = FALSE, main = \"NBR before the fire\")\nplot(nbr_post, col = colours, range = c(-.5, .8), fill_range = TRUE, axes = FALSE, main = \"NBR after the fire\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "burned pixel: NBR before 0.29, after -0.23"
+    },
+    {
+     "type": "figure",
+     "name": "nb_basics_r_02",
+     "w": 792,
+     "h": 360
+    },
+    {
+     "type": "text",
+     "md": "<!-- -->"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** For the burned pixel, NBR falls from 0.29 to -0.23. On the maps, green is high NBR and red is low NBR.\n\n**Interpretation.** The burn turns red in the second map. Other places are red in *both* maps: bare fields, rock and roads. They have\nlow NBR without having burned, so one image after the fire is not enough. The next lesson compares the two dates.\n\n## Calculating dNBR\n\n**Objective.** Measure how much NBR fell between the two dates.\n\n**Inputs.** `nbr_pre` and `nbr_post` from the previous lesson.\n\nThe **differenced Normalised Burn Ratio** is the value before minus the value after:\n\n`dNBR = NBR before - NBR after`\n\nA fall in NBR gives a *positive* dNBR. Ground that did not change is close to 0.\n\n### Step 6: calculate and draw dNBR"
+  },
+  {
+   "type": "code",
+   "id": "dnbr",
+   "code": "dnbr <- nbr_pre - nbr_post\ncat(sprintf(\"burned pixel: dNBR %.2f\\n\", dnbr[row, col][[1]]))\ncat(sprintf(\"middle (median) dNBR of the whole picture: %.2f\\n\", median(values(dnbr), na.rm = TRUE)))\n\nplot(dnbr, col = hcl.colors(100, \"Inferno\"), range = c(0, .8), fill_range = TRUE, axes = FALSE,\n     main = \"dNBR: bright means a larger change\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "burned pixel: dNBR 0.52\nmiddle (median) dNBR of the whole picture: 0.03"
+    },
+    {
+     "type": "figure",
+     "name": "nb_basics_r_03",
+     "w": 576,
+     "h": 504
+    },
+    {
+     "type": "text",
+     "md": "<!-- -->"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** The burned pixel has a dNBR of 0.52. The middle value of the whole picture is close to 0, because most of the land did not burn.\n\n**Interpretation.** The burn is the large bright patch. Smaller bright spots elsewhere are also change, but not necessarily fire: harvested\nfields, drying grass and new shadow all lower NBR. A map of change is not yet a map of fire.\n\n**Try it by hand.** A forest pixel has NIR 0.30 and SWIR2 0.08 before a fire, and NIR 0.12 and SWIR2 0.17 after it. What is its dNBR?\n*Answer: NBR falls from 0.58 to -0.17, so dNBR is 0.75.*\n\n## Creating and interpreting a burn severity map\n\n**Objective.** Group dNBR into severity classes, draw the map, and measure the area of each class.\n\n**Inputs.** `dnbr` from the previous lesson, and the outline of the fire in `fires/MEWANG_2023/outputs/gis/`.\n\n| dNBR | Class |\n|---|---|\n| below 0.10 | Unburned |\n| 0.10 to below 0.27 | Low |\n| 0.27 to below 0.44 | Moderate-low |\n| 0.44 to below 0.66 | Moderate-high |\n| 0.66 and above | High |\n\nThese limits are **provisional**. They come from North American forests and have not been calibrated in Bhutan.\n\n### Step 7: classify and map"
+  },
+  {
+   "type": "code",
+   "id": "classes",
+   "code": "limits <- c(0.10, 0.27, 0.44, 0.66)\nnames5 <- c(\"Unburned\", \"Low\", \"Moderate-low\", \"Moderate-high\", \"High\")\ncolours <- c(\"#e8ece6\", \"#f6d86b\", \"#f2a03d\", \"#d9552b\", \"#7a1a1a\")\n\nseverity <- classify(dnbr, cbind(c(-Inf, limits), c(limits, Inf), 0:4), right = FALSE)   # 0 to 4; missing stays missing\n\nplot(severity, type = \"classes\", levels = names5, col = colours, colNA = \"#9db7c9\", axes = FALSE,\n     mar = c(1, 1, 3, 9), main = \"Provisional burn severity, Mewang 2023 (blue-grey = no data)\")",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_basics_r_04",
+     "w": 576,
+     "h": 504
+    },
+    {
+     "type": "text",
+     "md": "<!-- -->"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Step 8: measure the area\n\nOne pixel is 10 m by 10 m, which is 100 m² or 0.01 hectare. Count the pixels of a class, multiply by 0.01, and you have its area.\n\nChange outside the fire must not be counted. The second column therefore counts only the pixels inside the fire outline."
+  },
+  {
+   "type": "code",
+   "id": "area",
+   "code": "outline <- project(vect(file.path(root, \"fires/MEWANG_2023/outputs/gis/MEWANG_2023_burned_perimeter.gpkg\")), crs(dnbr))\ninside <- values(rasterize(outline, dnbr, background = 0), mat = FALSE) == 1\nclass_of <- values(severity, mat = FALSE)\nhectares <- pixel_size^2 / 10000                    # area of one pixel\n\ncat(sprintf(\"%-15s%15s%16s\\n\", \"class\", \"whole picture\", \"inside outline\"))\nfor (k in 0:4)\n  cat(sprintf(\"%-15s%12.1f ha%13.1f ha\\n\", names5[k + 1], sum(class_of == k, na.rm = TRUE) * hectares,\n              sum(class_of == k & inside, na.rm = TRUE) * hectares))\ncat(sprintf(\"%-15s%12.1f ha%13.1f ha\\n\", \"No data\", sum(is.na(class_of)) * hectares, sum(is.na(class_of) & inside) * hectares))",
+   "out": [
+    {
+     "type": "console",
+     "text": "class            whole picture  inside outline\nUnburned             4952.2 ha          0.0 ha\nLow                  1164.3 ha        119.1 ha\nModerate-low           28.7 ha         27.7 ha\nModerate-high           5.8 ha          5.8 ha\nHigh                    0.4 ha          0.4 ha\nNo data               248.8 ha          0.0 ha"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "**Expected output.** Inside the outline: 119.1 ha low, 27.7 ha moderate-low, 5.8 ha moderate-high and 0.4 ha high.\nNotebook 01 of the toolkit and QGIS give the same areas for this fire.\n\n**Interpretation.**\n\n* Low is the largest class, with nearly four fifths of the outline. A surface fire often looks weak from above, because pine crowns stay green.\n* No pixel inside the outline is unburned. The outline was drawn around pixels with dNBR of 0.10 or more, so this proves nothing.\n* The whole picture holds far more \"low\" pixels than the outline. Most of them are ordinary change outside the fire, so never report the area of\n  the whole picture as burned area.\n* *No data* is not *unburned*. Those pixels were hidden and nothing is known about them.\n* The outline was itself drawn from satellite images, and nobody has checked these classes on the ground. The map is a **provisional** estimate.\n\n**Next.** The complete notebooks add image search, automatic outlines, other indices, machine learning and uncertainty."
+  }
+ ]
+}

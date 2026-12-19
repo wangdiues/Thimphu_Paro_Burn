@@ -1,0 +1,105 @@
+---
+title: "Vegetation recovery after the fire"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+params:
+  fire_id: "MEWANG_2023"
+  download: "auto"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+    theme: readable
+---
+
+## How to use this notebook
+
+Cloud-masked median images every two months, from a year before the fire to today. Each severity class is compared with **unburned control
+land** and with the **same season before the fire**, so monsoon and dry years cancel out.
+
+**Spectral recovery is not forest recovery.** Grass and shrubs raise NDVI and NBR long before trees return.
+
+In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
+`rmarkdown::render("05_Vegetation_Recovery.Rmd", params = list(fire_id = "MY_FIRE"))`.
+Results go to `fires/<FIRE_ID>/outputs/R/`. 
+
+`download`: `auto` fetches images only if there are none, `yes` adds new months (finished windows are kept), `no` never downloads. The download
+uses Python for Earth Engine; everything else is R.
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = "..."))
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = "center", out.width = "100%")
+show <- ft_show
+cfg <- ft_steps_config(FIRE_ID, root)
+# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)
+# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)
+# cfg$provisional_reference$min_dnbr <- 0.10
+ft_summary(cfg)
+```
+
+```{r images}
+have <- file.exists(file.path(cfg$dir, "processed", "recovery", "windows.csv"))
+if (params$download == "yes" || (params$download == "auto" && !have)) ft_try(
+  ft_run_python(c("import ftk_recovery", "ft.connect_ee()", sprintf("ftk_recovery.acquire(ft.load_config(%s))", as.character(toJSON(FIRE_ID, auto_unbox = TRUE)))), root), "download")
+t <- ft_try(ft_recovery_windows(cfg), "recovery")
+if (is.null(t)) knitr::knit_exit()
+```
+
+```{r groups}
+F <- ft_load_fire(cfg)
+k <- max(1, round(cfg$recovery$res_m / res(F$grid)[1]))
+G <- ft_recovery_groups(cfg, F, k)
+if (!any(FT_GROUPS %in% names(G))) { cat("No severity class is large enough to follow through time.\n"); knitr::knit_exit() }
+```
+
+```{r windows}
+cat(nrow(t), "time windows, the last one ends", tail(t$to, 1), "\n")
+show(data.frame(group = names(G), pixels = vapply(G, sum, 0)))
+```
+
+## 1 · Through time
+
+Top: the median of each class. Bottom: after removing season and year with unburned land. The orange line is the fire.
+
+```{r series, fig.height=6.5}
+s <- ft_recovery_series(t, G)
+rel <- ft_recovery_relative(s, cfg$end_date)
+ft_save_table(cfg, s, "recovery_series"); ft_save_table(cfg, rel, "recovery_departure")
+ft_fig(cfg, "recovery_series", function() ft_plot_recovery(cfg, s, rel), height = 6.5)
+```
+
+## 2 · How much has come back?
+
+`recovered_1yr_pct` is the share of the first drop regained one year after the fire; over 100 means greener than before. `years_to_target`
+uses the mean of the following 12 months, so one green monsoon does not count.
+
+```{r summary}
+cat("Target:", 100 * cfg$recovery$target, "% of the drop\n")
+show(ft_save_table(cfg, ft_recovery_table(rel, cfg$recovery$target), "recovery_summary"))
+```
+
+## 3 · Maps per year
+
+```{r maps, fig.height=4.4}
+M <- ft_try(ft_recovery_maps(cfg, t, G, F, k), "recovery maps")
+if (!is.null(M)) {
+  ft_fig(cfg, "recovery_maps", function() ft_plot_recovery_maps(M), height = 4.4)
+  show(ft_save_table(cfg, data.frame(year = names(M$median), median_regained_pct = M$median, mapped_ha = M$mapped_ha), "recovery_maps_summary"))
+}
+```
+
+## 4 · By forest type, slope and aspect
+
+Descriptive only: forest type, slope and severity go together, so this does not show a cause.
+
+```{r site}
+if (!is.null(M)) show(ft_save_table(cfg, ft_recovery_by_site(cfg, M, F), "recovery_by_site"))
+ft_log(cfg, "05")
+```

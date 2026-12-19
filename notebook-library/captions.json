@@ -1,0 +1,470 @@
+{
+ "nb_00_py_01": {
+  "caption": "Share of the box that is masked on each date. Blue is before the fire and green is after it. The dashed line is the 10 % limit.",
+  "alt": "Bar chart of 24 image dates. Most January bars are near zero; late March bars are near 100 percent."
+ },
+ "nb_00_py_02": {
+  "caption": "Quick look at the Mewang fire: before, after, false colour after the fire, and dNBR.",
+  "alt": "Four maps of the Mewang valley. The burn is dark red in false colour and bright in dNBR, at the centre of the picture."
+ },
+ "nb_00_r_02": {
+  "caption": "Quick look at the Mewang fire: before, after, false colour after the fire, and dNBR.",
+  "alt": "Four maps of the Mewang valley. The burn is dark red in false colour and bright in dNBR, at the centre of the picture."
+ },
+ "nb_00_py_03": {
+  "caption": "What the masks remove on each date. For these two images it is mostly terrain shadow.",
+  "alt": "Two mask maps, almost entirely clear, with small purple areas of terrain shadow on steep slopes."
+ },
+ "nb_00_r_03": {
+  "caption": "What the masks remove on each date. For these two images it is mostly terrain shadow.",
+  "alt": "Two mask maps, almost entirely clear, with small purple areas of terrain shadow on steep slopes."
+ },
+ "nb_01_py_01": {
+  "caption": "What the masks remove on each date. For these two images it is mostly terrain shadow.",
+  "alt": "Two mask maps, almost entirely clear, with small purple areas of terrain shadow on steep slopes."
+ },
+ "nb_01_r_01": {
+  "caption": "What the masks remove on each date. For these two images it is mostly terrain shadow.",
+  "alt": "Two mask maps, almost entirely clear, with small purple areas of terrain shadow on steep slopes."
+ },
+ "nb_00_py_04": {
+  "caption": "Clear share of the box on every image date. The chosen dates are marked pre and post.",
+  "alt": "Bar chart of the clear share per image date, with the fire between the pre and post images."
+ },
+ "nb_00_r_01": {
+  "caption": "Clear share of the box on every image date. The chosen dates are marked pre and post.",
+  "alt": "Bar chart of the clear share per image date, with the fire between the pre and post images."
+ },
+ "nb_00_py_05": {
+  "caption": "Active-fire detections over the post-fire image. Each point is the centre of a 375 m pixel, not the edge of the burn.",
+  "alt": "Eighteen detection points scattered over the dark red burn at Mewang, all from one satellite pass on 12 February 2023."
+ },
+ "nb_00_r_04": {
+  "caption": "Active-fire detections over the post-fire image. Each point is the centre of a 375 m pixel, not the edge of the burn.",
+  "alt": "Eighteen detection points scattered over the dark red burn at Mewang, all from one satellite pass on 12 February 2023."
+ },
+ "nb_01_py_02": {
+  "caption": "Mewang before and after the fire in natural colour. White areas are masked.",
+  "alt": "Two natural-colour images ten days apart. A dark patch appears near the centre of the second one."
+ },
+ "nb_01_r_02": {
+  "caption": "Mewang before and after the fire in natural colour. White areas are masked.",
+  "alt": "Two natural-colour images ten days apart. A dark patch appears near the centre of the second one."
+ },
+ "nb_01_py_03": {
+  "caption": "Six spectral indices after the fire. Several of them also react to fields and dry slopes.",
+  "alt": "Six index maps of the same area: NDVI, NBR, NBR2, NDMI, BAI and MIRBI."
+ },
+ "nb_01_r_03": {
+  "caption": "Six spectral indices after the fire. Several of them also react to fields and dry slopes.",
+  "alt": "Six index maps of the same area: NDVI, NBR, NBR2, NDMI, BAI and MIRBI."
+ },
+ "nb_01_py_04": {
+  "caption": "Single-date thresholds. Orange is flagged, charcoal is not. Most of them flag far more than the fire.",
+  "alt": "Five maps with large orange areas well beyond the burn, and one false-colour image for comparison."
+ },
+ "nb_01_r_04": {
+  "caption": "Single-date thresholds. Orange is flagged, charcoal is not. Most of them flag far more than the fire.",
+  "alt": "Five maps with large orange areas well beyond the burn, and one false-colour image for comparison."
+ },
+ "nb_01_py_05": {
+  "caption": "NBR before, NBR after, and their difference.",
+  "alt": "Three maps. The burn is hard to see in either NBR map and clear in the dNBR map."
+ },
+ "nb_01_r_05": {
+  "caption": "NBR before, NBR after, and their difference.",
+  "alt": "Three maps. The burn is hard to see in either NBR map and clear in the dNBR map."
+ },
+ "nb_01_py_06": {
+  "caption": "The provisional outline, drawn from dNBR and the fire detections, on false colour and on dNBR.",
+  "alt": "Two maps with an outline around the burn and several smaller patches nearby."
+ },
+ "nb_01_r_06": {
+  "caption": "The provisional outline, drawn from dNBR and the fire detections, on false colour and on dNBR.",
+  "alt": "Two maps with an outline around the burn and several smaller patches nearby."
+ },
+ "nb_01_py_07": {
+  "caption": "Provisional burn severity classes beside the false-colour image.",
+  "alt": "Severity map where most of the Mewang burn is low or moderate-low, next to the post-fire false-colour image."
+ },
+ "nb_01_r_07": {
+  "caption": "Provisional burn severity classes beside the false-colour image.",
+  "alt": "Severity map where most of the Mewang burn is low or moderate-low, next to the post-fire false-colour image."
+ },
+ "nb_01_r_10": {
+  "caption": "Provisional burn severity classes beside the false-colour image.",
+  "alt": "Severity map where most of the Mewang burn is low or moderate-low, next to the post-fire false-colour image."
+ },
+ "nb_01_py_08": {
+  "caption": "dNBR, RdNBR and RBR. RdNBR has gaps where the NBR before the fire was close to zero.",
+  "alt": "Three index maps with the outline. The RdNBR map has many white gaps on fields and dry slopes."
+ },
+ "nb_01_r_08": {
+  "caption": "dNBR, RdNBR and RBR. RdNBR has gaps where the NBR before the fire was close to zero.",
+  "alt": "Three index maps with the outline. The RdNBR map has many white gaps on fields and dry slopes."
+ },
+ "nb_01_py_09": {
+  "caption": "Burned area when one setting changes and the others stay the same. Blue is raw dNBR and orange is corrected dNBR.",
+  "alt": "Four line charts. Area falls as the dNBR threshold rises, and raw dNBR area grows quickly with the search radius."
+ },
+ "nb_01_r_09": {
+  "caption": "Burned area when one setting changes and the others stay the same. Blue is raw dNBR and orange is corrected dNBR.",
+  "alt": "Four line charts. Area falls as the dNBR threshold rises, and raw dNBR area grows quickly with the search radius."
+ },
+ "nb_02_py_01": {
+  "caption": "The training pixels: red is burned, cyan is unburned.",
+  "alt": "Map with red points inside the burn and cyan points over the rest of the picture."
+ },
+ "nb_02_r_01": {
+  "caption": "The training pixels: red is burned, cyan is unburned.",
+  "alt": "Map with red points inside the burn and cyan points over the rest of the picture."
+ },
+ "nb_02_py_02": {
+  "caption": "Test results on held-back pixels, and the share each predictor adds. These scores are optimistic.",
+  "alt": "A two-by-two confusion matrix with few errors, and a bar chart in which MIRBI is the most important predictor."
+ },
+ "nb_02_r_02": {
+  "caption": "Test results on held-back pixels, and the share each predictor adds. These scores are optimistic.",
+  "alt": "A two-by-two confusion matrix with few errors, and a bar chart in which MIRBI is the most important predictor."
+ },
+ "nb_02_py_03": {
+  "caption": "Random Forest result: the classified map and the burn probability.",
+  "alt": "Two maps. The burn is classified as one large patch, with scattered pixels elsewhere."
+ },
+ "nb_02_r_03": {
+  "caption": "Random Forest result: the classified map and the burn probability.",
+  "alt": "Two maps. The burn is classified as one large patch, with scattered pixels elsewhere."
+ },
+ "nb_02_py_04": {
+  "caption": "Scores on test blocks that were kept apart from training, for three models.",
+  "alt": "ROC curve, precision-recall curve, threshold curve and confusion matrix for the selected model."
+ },
+ "nb_02_py_05": {
+  "caption": "How much each predictor matters to the selected model, and how the prediction responds to the three strongest ones.",
+  "alt": "Bar chart led by MIRBI, and three partial-dependence curves."
+ },
+ "nb_02_py_06": {
+  "caption": "Burn probability and burned area from the selected model.",
+  "alt": "Two maps of the Mewang burn from the selected machine-learning model, with the outline."
+ },
+ "nb_02_r_05": {
+  "caption": "Burn probability and burned area from the selected model.",
+  "alt": "Two maps of the Mewang burn from the selected machine-learning model, with the outline."
+ },
+ "nb_02_r_04": {
+  "caption": "Test scores, probability threshold and predictor importance for the models in R.",
+  "alt": "Precision-recall curve, threshold curve, importance bars led by MIRBI, and one partial-dependence curve."
+ },
+ "nb_03_py_02": {
+  "caption": "Where the maps agree and disagree. The outer edge and the small patches are the least certain, and dark areas in the last map were not observed.",
+  "alt": "Maps of the share of methods that call a pixel burned, the number of dNBR thresholds passed, and the ground that was not observed."
+ },
+ "nb_03_r_01": {
+  "caption": "Where the maps agree and disagree. The outer edge and the small patches are the least certain, and dark areas in the last map were not observed.",
+  "alt": "Maps of the share of methods that call a pixel burned, the number of dNBR thresholds passed, and the ground that was not observed."
+ },
+ "nb_basics_py_01": {
+  "caption": "Mewang before and after the fire, in natural colour and in false colour.",
+  "alt": "Four images of the same valley. After the fire a dark patch appears in the middle; it is dark red in false colour."
+ },
+ "nb_basics_r_01": {
+  "caption": "Mewang before and after the fire, in natural colour and in false colour.",
+  "alt": "Four images of the same valley. After the fire a dark patch appears in the middle; it is dark red in false colour."
+ },
+ "nb_basics_py_02": {
+  "caption": "NBR before and after the fire. Green is high and red is low.",
+  "alt": "Two NBR maps. A red patch appears after the fire, while fields and rock are orange in both."
+ },
+ "nb_basics_r_02": {
+  "caption": "NBR before and after the fire. Green is high and red is low.",
+  "alt": "Two NBR maps. A red patch appears after the fire, while fields and rock are orange in both."
+ },
+ "nb_basics_py_03": {
+  "caption": "dNBR of the Mewang fire. Bright means a larger change.",
+  "alt": "dNBR map with one large bright patch on a dark background. White areas have no data."
+ },
+ "nb_basics_r_03": {
+  "caption": "dNBR of the Mewang fire. Bright means a larger change.",
+  "alt": "dNBR map with one large bright patch on a dark background. White areas have no data."
+ },
+ "nb_basics_py_04": {
+  "caption": "The finished map: five provisional severity classes, with missing pixels in blue-grey.",
+  "alt": "Severity map with the burn in yellow and orange in the middle. Other yellow areas outside the fire are ordinary change."
+ },
+ "nb_basics_r_04": {
+  "caption": "The finished map: five provisional severity classes, with missing pixels in blue-grey.",
+  "alt": "Severity map with the burn in yellow and orange in the middle. Other yellow areas outside the fire are ordinary change."
+ },
+ "case_gidakom_images": {
+  "caption": "The Gidakom fire before and after, in natural colour and in false colour. The yellow line is the satellite-derived outline.",
+  "alt": "Four satellite images. After the fire the burn is dark red in false colour, inside a yellow outline."
+ },
+ "case_gidakom_during": {
+  "caption": "The fire while it burned, 24 February 2019. Shortwave infrared sees through the smoke and shows the active front in orange.",
+  "alt": "Two images on the same day: white smoke in natural colour, and bright orange flames with a dark burn in shortwave infrared."
+ },
+ "case_gidakom_severity": {
+  "caption": "Provisional burn severity of the Gidakom fire. Blue-grey ground was masked and is not unburned.",
+  "alt": "Severity map. High and moderate-high classes fill the northern and eastern parts of the outline; low classes lie along the edges."
+ },
+ "case_mewang_images": {
+  "caption": "The Mewang fire before and after, in natural colour and in false colour. The yellow line is the provisional outline.",
+  "alt": "Four satellite images of a dry valley. The burn is a dark red strip running down the slope, with an outline around it and some separate patches."
+ },
+ "case_mewang_severity": {
+  "caption": "Provisional burn severity of the Mewang fire, inside an outline that was itself drawn from dNBR.",
+  "alt": "Severity map. Most of the outline is in the low class, with a narrow moderate strip in the centre and separate patches to the sides."
+ },
+ "lesson_pixels": {
+  "caption": "Zooming in on one image until the pixels can be counted. The numbers on the right are near-infrared reflectance in percent.",
+  "alt": "Three views of the same place, from 4.6 kilometres across down to 100 metres, where ten by ten square pixels are visible, each with a number."
+ },
+ "lesson_spectra": {
+  "caption": "Reflectance of two real pixels before and after the Mewang fire. In the burned pixel near-infrared falls and SWIR2 rises. The forest pixel hardly changes.",
+  "alt": "Two line charts across six bands. The burned pixel's before and after lines cross between near-infrared and SWIR2; the forest pixel's lines overlap."
+ },
+ "data_terrain": {
+  "caption": "The terrain file of Mewang: elevation, slope and aspect.",
+  "alt": "Three maps of a steep valley between about 2,200 and 3,900 metres."
+ },
+ "data_masks": {
+  "caption": "From image to masked image: clouds and their shadows are found, widened by three pixels, and removed.",
+  "alt": "Three maps: an image with clouds, the coloured mask codes, and the same image with white gaps."
+ },
+ "composites_gidakom": {
+  "caption": "Four composites of the Gidakom fire, before and after, with the band numbers used for red, green and blue. Drawn in Python with the bands and the 2 to 98 % stretch described below; QGIS may look slightly different.",
+  "alt": "Eight satellite pictures in two rows. After the fire the burn is dull brown in natural colour, dark blue-green in colour infrared, dark red in the burned-area composite and orange-brown in the active-fire composite."
+ },
+ "qgis_practice_images": {
+  "caption": "The Gidakom fire in Landsat 8 images, with a polygon around the burn. Forest is green and burned ground is dark red. These pictures also use band 3 (green), which the practice does not need.",
+  "alt": "Two Landsat pictures of the Gidakom valley. The slope inside the yellow polygon is green before the fire and dark red after it."
+ },
+ "qgis_practice_nbr": {
+  "caption": "NBR before, NBR after and dNBR around the burn.",
+  "alt": "Three maps. Inside the polygon NBR falls from green and yellow to dark red; dNBR is bright on the burn and dark everywhere else."
+ },
+ "qgis_practice_severity": {
+  "caption": "The finished map for the whole gewog and around the burn. Blue-grey areas were snow, cloud, shadow or water. The class limits are provisional.",
+  "alt": "Severity map of Mewang gewog with one small burn near the middle, and an enlarged map of the burn with high severity in the north and east."
+ },
+ "nb_04_py_01": {
+  "caption": "Forest type inside the outline, the burn on the image after the fire, and places to visit first. The middle map has no buildings, because that layer was switched off for this page. The score is a screening aid and has not been tested.",
+  "alt": "Three maps of the Mewang burn: mostly non forest with blue pine at the edges; the outline on the satellite image; and a visit order with the highest third at the edges and in the separate patches."
+ },
+ "nb_04_r_01": {
+  "caption": "Forest type inside the outline, the burn on the image after the fire, and places to visit first. The middle map has no buildings, because that layer was switched off for this page. The score is a screening aid and has not been tested.",
+  "alt": "Three maps of the Mewang burn: mostly non forest with blue pine at the edges; the outline on the satellite image; and a visit order with the highest third at the edges and in the separate patches."
+ },
+ "nb_05_py_03": {
+  "caption": "NDVI and NBR of each severity class from 2022 to 2026. The orange line is the fire. The lower charts show the difference from unburned land and from before the fire.",
+  "alt": "Four line charts. All classes fall sharply at the fire in February 2023, then rise and fall with the seasons and come closer to the unburned land each year."
+ },
+ "nb_05_r_01": {
+  "caption": "NDVI and NBR of each severity class from 2022 to 2026. The orange line is the fire. The lower charts show the difference from unburned land and from before the fire.",
+  "alt": "Four line charts. All classes fall sharply at the fire in February 2023, then rise and fall with the seasons and come closer to the unburned land each year."
+ },
+ "nb_05_py_04": {
+  "caption": "Share of the first drop in NBR that had returned after one, two and three years.",
+  "alt": "Three maps of the Mewang burn that become darker green each year; the north of the main burn and the small separate patches stay pale."
+ },
+ "nb_05_r_02": {
+  "caption": "Share of the first drop in NBR that had returned after one, two and three years.",
+  "alt": "Three maps of the Mewang burn that become darker green each year; the north of the main burn and the small separate patches stay pale."
+ },
+ "report_first_page": {
+  "caption": "The first page of the report for the Mewang fire.",
+  "alt": "A report page with an executive summary, a yellow note that the map is not validated, a table of key figures and a table describing the fire."
+ },
+ "concept_intensity": {
+  "caption": "Intensity describes the flames. Severity describes what they leave behind. Drawing made for the workshop.",
+  "alt": "A drawing with two halves: flames and heat labelled fire intensity, and changed plants and soil labelled fire severity."
+ },
+ "concept_reflectance": {
+  "caption": "How green plants, scorched plants, soil, ash, char and water reflect light. The curves show the pattern and are not measurements. Drawing made for the workshop.",
+  "alt": "A chart of reflectance against wavelength. Green vegetation is high in near-infrared; char is low and flat; scorched vegetation and soil are higher in shortwave infrared."
+ },
+ "qgis_window": {
+  "caption": "The QGIS window with the Mewang image after the fire.",
+  "alt": "The QGIS main window: a layers panel on the left marked 1, the satellite image in the middle marked 2, the Processing Toolbox on the right marked 3."
+ },
+ "qgis_symbology": {
+  "caption": "The bands of a natural-colour picture: 3, 2 and 1.",
+  "alt": "The Symbology page of a layer. The render type Multiband color is marked 1 and the red band is marked 2."
+ },
+ "qgis_calculator": {
+  "caption": "The Raster Calculator with the NBR formula.",
+  "alt": "The Raster Calculator window: the list of bands is marked 1, the formula field 2 and the name of the output file 3. Below the formula it says Expression valid."
+ },
+ "qgis_nbr": {
+  "caption": "NBR before and after the fire in QGIS. Green is high and orange is low. After the fire the burn turns orange-red.",
+  "alt": "Two QGIS maps side by side. In the second one a tall patch in the centre is redder than in the first."
+ },
+ "qgis_dnbr": {
+  "caption": "dNBR and the severity classes of the next sections. The burn is bright, and scattered low values lie outside it.",
+  "alt": "Two QGIS maps. Left: dNBR with a bright yellow and orange strip on black. Right: classes, mostly green for unburned with a yellow and orange burn in the centre."
+ },
+ "qgis_neighbors": {
+  "caption": "The GRASS tool r.neighbors, set to shrink the burn by one pixel.",
+  "alt": "The window of the tool r.neighbors: input burned_0, operation minimum, size 3, and Use circular neighborhood ticked."
+ },
+ "qgis_reclassify": {
+  "caption": "Reclassify by table, with five rows in the table.",
+  "alt": "The window of the tool Reclassify by table: raster layer dnbr, band 1 and a fixed table of five rows and three columns."
+ },
+ "qgis_report": {
+  "caption": "The report tool, set to count the area of each class.",
+  "alt": "The window of the tool Raster layer unique values report with the layer severity_outline."
+ },
+ "qgis_relative": {
+  "caption": "RdNBR and RBR in QGIS. White in the left map marks unstable pixels.",
+  "alt": "Two QGIS maps. RdNBR on the left has many white gaps outside the burn; RBR on the right has few gaps and shows the burn clearly."
+ },
+ "qgis_layout": {
+  "caption": "The print layout from the toolkit, open in QGIS.",
+  "alt": "The QGIS layout window with a finished map page, a list of items and the item settings."
+ },
+ "qgis_map": {
+  "caption": "The exported map. It was made entirely in QGIS.",
+  "alt": "A map of the Mewang burn with yellow to dark red severity classes over a satellite image, with a title, the word provisional, a legend, a scale bar, a north arrow and the sources."
+ },
+ "g_interface": {
+  "caption": "Figure 1. The QGIS window. Red boxes: the Browser panel, the Layers panel and the map.",
+  "alt": "The empty QGIS window with three red boxes: the Browser panel at the top left, the Layers panel below it and the large map area on the right."
+ },
+ "g_browser": {
+  "caption": "Figure 2. Opening images with the Browser panel.",
+  "alt": "The Browser panel with the folder raw open. Two file names that end in masked are marked with red boxes."
+ },
+ "g_menu_raster": {
+  "caption": "Figure 3. Opening images with the menu.",
+  "alt": "The menu Layer is open, then Add Layer, then Add Raster Layer. The three entries are marked in red."
+ },
+ "g_layers": {
+  "caption": "Figure 4. The Layers panel after both images are loaded and renamed.",
+  "alt": "The Layers panel, marked in red, shows the layers pre and post with three bands each. The satellite image of Mewang fills the map."
+ },
+ "g_symbology": {
+  "caption": "Figure 5. The Symbology page of the layer, with band 6 as red, band 4 as green and band 2 as blue.",
+  "alt": "The layer window, page Symbology: render type Multiband color, red band SWIR2, green band NIR, blue band GREEN."
+ },
+ "g_burnview": {
+  "caption": "Figure 6. The image after the fire with the new bands.",
+  "alt": "The QGIS map in strong colours: green forest, pink valleys and a dark red burn in the middle."
+ },
+ "g_menu_calc": {
+  "caption": "Figure 7. Where to find the Raster Calculator.",
+  "alt": "The menu Raster is open and the entry Raster Calculator is marked in red."
+ },
+ "g_calc_pre": {
+  "caption": "Figure 8. The formula for NBR before the fire.",
+  "alt": "The Raster Calculator. Red boxes mark the output file nbr_pre.tif, the formula with pre, and the OK button."
+ },
+ "g_nbr_pre": {
+  "caption": "Figure 9. NBR before the fire.",
+  "alt": "A grey image in QGIS. Forests are bright, and river beds and bare slopes are dark."
+ },
+ "g_calc_post": {
+  "caption": "Figure 10. The formula for NBR after the fire.",
+  "alt": "The Raster Calculator. Red boxes mark the output file nbr_post.tif, the formula with post, and the OK button."
+ },
+ "g_nbr_post": {
+  "caption": "Figure 11. NBR after the fire. Compare the middle with the image before the fire.",
+  "alt": "The same grey image after the fire, with a new dark patch in the middle."
+ },
+ "g_calc_dnbr": {
+  "caption": "Figure 12. The formula for dNBR.",
+  "alt": "The Raster Calculator. Red boxes mark the output file dnbr.tif, the formula nbr_pre minus nbr_post, and the OK button."
+ },
+ "g_dnbr": {
+  "caption": "Figure 13. dNBR. The burn is bright.",
+  "alt": "A dark grey image with one bright patch in the middle of the map."
+ },
+ "g_outline": {
+  "caption": "Figure 14. The outline over dNBR.",
+  "alt": "The bright burn from close up, with a yellow line around it and around a few small patches."
+ },
+ "g_menu_clip": {
+  "caption": "Figure 15. Where to find the clip tool.",
+  "alt": "The menu Raster is open, then Extraction, then Clip Raster by Mask Layer. The three entries are marked in red."
+ },
+ "g_clip": {
+  "caption": "Figure 16. The settings of the clip tool.",
+  "alt": "The clip window with input dnbr, mask outline, NoData value -9999 and two ticked boxes. The Run button is marked in red."
+ },
+ "g_clipped": {
+  "caption": "Figure 17. dNBR inside the outline.",
+  "alt": "Only the burn remains on a white background: a tall patch and a few small ones."
+ },
+ "g_toolbox": {
+  "caption": "Figure 18. Finding the tool in the Processing Toolbox.",
+  "alt": "The Processing Toolbox on the right. The search box with the words reclassify by table is marked in red."
+ },
+ "g_table": {
+  "caption": "Figure 19. The five rows of the table.",
+  "alt": "A table with the columns Minimum, Maximum and Value and five rows from -10 to 10, marked in red."
+ },
+ "g_reclassify": {
+  "caption": "Figure 20. The advanced settings of the tool.",
+  "alt": "The tool window with Advanced Parameters open: NoData 255, boundaries min <= value < max, a ticked box and the type Byte. The Run button is marked in red."
+ },
+ "g_palette": {
+  "caption": "Figure 21. The colours of the four classes inside the burn.",
+  "alt": "The Symbology page with Paletted/Unique values: 1 Low is yellow, 2 Moderate-low is orange, 3 Moderate-high is dark orange and 4 High is dark red."
+ },
+ "g_severity": {
+  "caption": "Figure 22. The severity classes over the image after the fire.",
+  "alt": "The map with the burn in yellow, orange and red over the satellite image. The strongest classes form a strip along the middle."
+ },
+ "g_report": {
+  "caption": "Figure 23. The report tool.",
+  "alt": "The window of Raster layer unique values report with the input severity_burn. The Run button is marked in red."
+ },
+ "g_areas": {
+  "caption": "Figure 24. The area of each class in square metres.",
+  "alt": "A table with four rows: value 1 has 1190600 square metres, value 2 has 276800, value 3 has 57700 and value 4 has 3600."
+ },
+ "g_menu_layout": {
+  "caption": "Figure 25. Starting a new map page.",
+  "alt": "The menu Project is open and the entry New Print Layout is marked in red."
+ },
+ "qgis_map_guide": {
+  "caption": "Figure 26. The finished map, exported from QGIS.",
+  "alt": "A map page with the burn in yellow to dark red over a satellite image, the title, the word provisional, a legend, a scale bar, a north arrow and the sources."
+ },
+ "q00_hotspots": {
+  "caption": "VIIRS detections (triangles), their pixels of 375 m (squares) and the provisional outline (yellow). Made in QGIS.",
+  "alt": "Satellite image of the burn with red triangles, orange squares around them and a yellow outline. Some squares lie outside the outline."
+ },
+ "q00_mask": {
+  "caption": "The image before the fire. Pink pixels lie in terrain shadow and are left out. Made in QGIS.",
+  "alt": "Satellite image of the valley with small pink areas on steep slopes, mostly near the edges of the picture."
+ },
+ "q02_samples": {
+  "caption": "Training and test samples: red is burned, white is unburned, and yellow is the outline. Made in QGIS.",
+  "alt": "Satellite image with dense red points inside the yellow outline and white points spread over the rest of the picture."
+ },
+ "q02_probability": {
+  "caption": "Burn probability from the Random Forest of the Python notebook: white is 0, dark red is 1. Made in QGIS.",
+  "alt": "Probability map. The main burn is dark red. Pale orange areas and a thin red line along the river lie outside the outline."
+ },
+ "q03_compare": {
+  "caption": "Dark red: burned in both maps. Orange: only in the outline. Blue: only in the Random Forest map. Made in QGIS.",
+  "alt": "Map of the main burn in dark red with blue edges. Two of the separate patches are mostly orange."
+ },
+ "q04_elevation": {
+  "caption": "Elevation in steps of 200 m, from blue (low) to dark red (high), with the outline in black. White land is higher than the last class. Made in QGIS.",
+  "alt": "Elevation map of the valley. The burn lies on a slope between the blue valley floor and the orange and red ridge."
+ },
+ "q05_recovery": {
+  "caption": "Share of the NBR drop regained after three years. Brown: below 50 %. Sand: 50 to 80 %. Light green: 80 to 100 %. Dark green: over 100 %. Made in QGIS.",
+  "alt": "Map of the burn. The upper and middle parts are brown and sand-coloured, and the lower part and the edges are green."
+ },
+ "l_points": {
+  "caption": "The tool *Create points layer from table*.",
+  "alt": "Tool window with the input detections, X field longitude, Y field latitude and target system EPSG:4326. The Run button is marked in red."
+ },
+ "l_zonal": {
+  "caption": "The tool *Zonal statistics*. Choose `burn` as the input layer.",
+  "alt": "Tool window with an outline layer, the raster terrain, band 1 elevation and the statistics mean, minimum and maximum. The Run button is marked in red."
+ }
+}

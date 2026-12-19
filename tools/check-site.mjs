@@ -1,4 +1,4 @@
-// Checks the built five-page site: 1 Setup, 2 Severity, 3 Recovery, 4 CBI, 5 Active fire (+ the old address as a
+// Checks the five workshop pages (the notebook library in notebooks/ has its own check, check-notebooks.mjs): 1 Setup, 2 Severity, 3 Recovery, 4 CBI, 5 Active fire (+ the old address as a
 // redirect). Fails on anything outside the burn-mapping workshop, on any link that is not allowed, on scripts that differ
 // from the ZIP, and on missing accessibility basics.
 //   node tools/check-site.mjs [built folder]       (default _site)
@@ -10,18 +10,21 @@ const root = resolve(process.argv[2] || "_site");
 const offline = process.argv.includes("--offline");
 const scriptsDir = resolve(import.meta.dirname, "../src/code/participant/r_studio_run");
 const files = readdirSync(root, { recursive: true }).filter((f) => statSync(resolve(root, f)).isFile()).map((f) => f.replaceAll("\\", "/"));
-const PAGES = ["index.html", "severity.html", "recovery.html", "cbi.html", "active-fire.html"];
-const html = files.filter((f) => f.endsWith(".html"));
-const expected = offline ? PAGES : [...PAGES, "participant-guide.html"];
+const SETUP = offline ? "index.html" : "setup.html";                  // page 1; in the offline copy it is the start page
+const PAGES = [SETUP, "severity.html", "recovery.html", "cbi.html", "active-fire.html"];
+const inLibrary = (f) => !offline && f.startsWith("notebooks/");
+const html = files.filter((f) => f.endsWith(".html") && !inLibrary(f));
+const expected = offline ? PAGES : [...PAGES, "participant-guide.html", "index.html"];
 if (html.length !== expected.length || !expected.every((p) => html.includes(p)))
   throw new Error(`Expected exactly ${expected.join(", ")}. Found: ${html.join(", ")}`);
 const text = (name) => readFileSync(resolve(root, name), "utf8");
-if (!offline && !/url=index\.html/.test(text("participant-guide.html"))) throw new Error("participant-guide.html must redirect to index.html");
+if (!offline && !/url=setup\.html/.test(text("participant-guide.html"))) throw new Error("participant-guide.html must redirect to setup.html");
+if (!offline && !/url=notebooks\/index\.html/.test(text("index.html"))) throw new Error("index.html must open the main site");
 
 // Only workshop files are published.
 const DOWNLOAD = /^assets\/participant\/downloads\/p0[1-4]\/[A-Za-z0-9_.-]+\.(xlsx|pdf|gpkg|json|md|csv|gpx|kml)$/;
 for (const f of files) {
-  if (PAGES.includes(f) || f === "participant-guide.html") continue;
+  if (PAGES.includes(f) || f === "participant-guide.html" || f === "index.html" || inLibrary(f)) continue;
   if (/^assets\/(tokens|participant)\.css$/.test(f) || /^assets\/(theme|participant|stars|abbr)\.js$/.test(f)) continue;
   if (/^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(f)) continue;
   if (DOWNLOAD.test(f) && statSync(resolve(root, f)).size < 100 * 1024 * 1024) continue;   // teaching-card downloads (GitHub limit 100 MB)
@@ -41,8 +44,9 @@ for (const page of PAGES) {
   const ids = new Set([...content.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
   for (const [, link] of content.matchAll(/\bhref="([^"]+)"/g)) {
     if (link.startsWith("#")) { if (link.length > 1 && !ids.has(link.slice(1))) throw new Error(`Broken in-page link in ${page}: ${link}`); continue; }
-    if (link.startsWith("https://")) { if (!ALLOWED_EXTERNAL.some((re) => re.test(link)) && !(page === "index.html" && dataSourceLinks.includes(link))) throw new Error(`Link not allowed in ${page}: ${link}`); continue; }
+    if (link.startsWith("https://")) { if (!ALLOWED_EXTERNAL.some((re) => re.test(link)) && !(page === SETUP && dataSourceLinks.includes(link))) throw new Error(`Link not allowed in ${page}: ${link}`); continue; }
     if (link.startsWith("assets/")) { if (!(/^assets\/(tokens|participant)\.css\?v=[\d.]+$|^assets\/participant\/[a-z0-9_]+\.(png|jpg)$/.test(link) || DOWNLOAD.test(link)) || !existsSync(resolve(root, link.split("?")[0]))) throw new Error(`Bad asset link in ${page}: ${link}`); continue; }
+    if (/^notebooks\/[a-z0-9-]+\.html$/.test(link) && !offline && existsSync(resolve(root, link))) continue;   // links to the notebook library
     if (!PAGES.includes(link)) throw new Error(`Link not allowed in ${page}: ${link}`);
   }
   for (const [, src] of content.matchAll(/\bsrc="([^"]+)"/g))
@@ -57,7 +61,7 @@ for (const page of PAGES) {
 }
 
 // Page 1: getting started.
-const setup = text("index.html");
+const setup = text(SETUP);
 for (const id of ["get", "sources"])
   if (!setup.includes(`id="${id}"`)) throw new Error("Missing section on page 1: " + id);
 

@@ -1159,3 +1159,6 @@ a.xsite { text-decoration: none; display: inline-block; }
 .xsite-card small { display: block; color: var(--dim); font-size: .82rem; line-height: 1.4; }
 @media (max-width: 40rem) { a.xsite { display: none; } }
 @media print { a.xsite, .xsite-card { display: none; } }
+.archive-note { display: block; padding: .55rem 1.2rem; background: #fff4d6; color: #3b2c00; border-bottom: 1px solid #d9b95b; text-align: center; text-decoration: none; }
+.archive-note:hover { text-decoration: underline; }
+@media print { .archive-note { display: none; } }

@@ -1,0 +1,244 @@
+{
+ "id": "03",
+ "file": "03_Validation_and_Uncertainty",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 03 · Validation and uncertainty\n\n**Accuracy** needs reference data that were not used to make the map. Without them this notebook reports **agreement**\nbetween methods, and says so. It also draws the sample for a field or image check.\n\nOutputs: `outputs/tables`, `outputs/maps`, `outputs/gis` in the fire folder."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Open this notebook from fire_toolkit/notebooks/. The fire must have been prepared with notebook 00.\nimport os, sys\nfrom pathlib import Path\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nos.environ['FIRETK_ROOT'] = str(ROOT)\nsys.path.insert(0, str(ROOT / 'python'))\nimport pandas as pd\nfrom IPython.display import Image, display\nimport firetk as ft, ftk_common as fc\n\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')     # <- the only line to edit\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\ndef T(n):                                                   # a saved table, or a note if it was not made\n    f = fc.path(cfg, 'tables', n + '.csv')\n    return pd.read_csv(f) if f.exists() else pd.DataFrame({'not available': [n]})\ndef fig(n):\n    f = fc.path(cfg, 'figures', n + '.png')\n    display(Image(f)) if f.exists() else print('not available |', n)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "import ftk_validate as va\nF = fc.load_fire(cfg)\ns, maps = va.run(cfg, F)\nprint('STATUS:', s['status'])",
+   "out": [
+    {
+     "type": "console",
+     "text": "STATUS: NOT VALIDATED: agreement between methods only\n"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Area by method\n\nAll maps use the same clear pixels. The last column adds every unseen hectare near the fire: that is the effect of masking,\nnot of mapping error."
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "display(T('area_comparison'))",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">method</th>\n<th scope=\"col\">area_ha</th>\n<th scope=\"col\">reported_ha</th>\n<th scope=\"col\">difference_ha</th>\n<th scope=\"col\">difference_pct</th>\n<th scope=\"col\">upper_if_all_unseen_near_fire_burned_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>dNBR &gt;= 0.10 (fixed)</td>\n<td>152.9</td>\n<td>234.72</td>\n<td>-81.8</td>\n<td>-34.9</td>\n<td>171.9</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>dNBR Otsu, whole box</td>\n<td>222.7</td>\n<td>234.72</td>\n<td>-12.0</td>\n<td>-5.1</td>\n<td>241.7</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>dNBR Otsu, fire zone</td>\n<td>177.5</td>\n<td>234.72</td>\n<td>-57.2</td>\n<td>-24.4</td>\n<td>196.6</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>dNBR adaptive (95% of unburned controls)</td>\n<td>97.2</td>\n<td>234.72</td>\n<td>-137.5</td>\n<td>-58.6</td>\n<td>116.3</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>RBR &gt;= 0.10 (fixed)</td>\n<td>117.1</td>\n<td>234.72</td>\n<td>-117.6</td>\n<td>-50.1</td>\n<td>136.2</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>RdNBR Otsu, fire zone</td>\n<td>75.2</td>\n<td>234.72</td>\n<td>-159.5</td>\n<td>-67.9</td>\n<td>94.3</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>provisional outline</td>\n<td>152.9</td>\n<td>234.72</td>\n<td>-81.8</td>\n<td>-34.9</td>\n<td>171.9</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>ML logistic</td>\n<td>161.6</td>\n<td>234.72</td>\n<td>-73.1</td>\n<td>-31.1</td>\n<td>180.7</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>ML rf</td>\n<td>175.5</td>\n<td>234.72</td>\n<td>-59.2</td>\n<td>-25.2</td>\n<td>194.6</td>\n</tr>\n<tr>\n<th scope=\"row\">9</th>\n<td>ML xgb</td>\n<td>183.6</td>\n<td>234.72</td>\n<td>-51.1</td>\n<td>-21.8</td>\n<td>202.6</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Agreement between maps (intersection over union)\n\nMost maps use the same two images, so they can agree and all be wrong."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "display(T('map_agreement_iou'))",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">Unnamed: 0</th>\n<th scope=\"col\">dNBR &gt;= 0.10 (fixed)</th>\n<th scope=\"col\">dNBR Otsu, whole box</th>\n<th scope=\"col\">dNBR Otsu, fire zone</th>\n<th scope=\"col\">dNBR adaptive (95% of unburned controls)</th>\n<th scope=\"col\">RBR &gt;= 0.10 (fixed)</th>\n<th scope=\"col\">RdNBR Otsu, fire zone</th>\n<th scope=\"col\">provisional outline</th>\n<th scope=\"col\">ML logistic</th>\n<th scope=\"col\">ML rf</th>\n<th scope=\"col\">ML xgb</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>dNBR &gt;= 0.10 (fixed)</td>\n<td>1.00</td>\n<td>0.61</td>\n<td>0.81</td>\n<td>0.64</td>\n<td>0.74</td>\n<td>0.49</td>\n<td>1.00</td>\n<td>0.65</td>\n<td>0.65</td>\n<td>0.66</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>dNBR Otsu, whole box</td>\n<td>0.61</td>\n<td>1.00</td>\n<td>0.66</td>\n<td>0.44</td>\n<td>0.53</td>\n<td>0.34</td>\n<td>0.61</td>\n<td>0.58</td>\n<td>0.59</td>\n<td>0.59</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>dNBR Otsu, fire zone</td>\n<td>0.81</td>\n<td>0.66</td>\n<td>1.00</td>\n<td>0.55</td>\n<td>0.66</td>\n<td>0.42</td>\n<td>0.81</td>\n<td>0.63</td>\n<td>0.65</td>\n<td>0.67</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>dNBR adaptive (95% of unburned controls)</td>\n<td>0.64</td>\n<td>0.44</td>\n<td>0.55</td>\n<td>1.00</td>\n<td>0.82</td>\n<td>0.64</td>\n<td>0.64</td>\n<td>0.59</td>\n<td>0.54</td>\n<td>0.52</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>RBR &gt;= 0.10 (fixed)</td>\n<td>0.74</td>\n<td>0.53</td>\n<td>0.66</td>\n<td>0.82</td>\n<td>1.00</td>\n<td>0.64</td>\n<td>0.74</td>\n<td>0.69</td>\n<td>0.65</td>\n<td>0.62</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>RdNBR Otsu, fire zone</td>\n<td>0.49</td>\n<td>0.34</td>\n<td>0.42</td>\n<td>0.64</td>\n<td>0.64</td>\n<td>1.00</td>\n<td>0.49</td>\n<td>0.45</td>\n<td>0.42</td>\n<td>0.40</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>provisional outline</td>\n<td>1.00</td>\n<td>0.61</td>\n<td>0.81</td>\n<td>0.64</td>\n<td>0.74</td>\n<td>0.49</td>\n<td>1.00</td>\n<td>0.65</td>\n<td>0.65</td>\n<td>0.66</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>ML logistic</td>\n<td>0.65</td>\n<td>0.58</td>\n<td>0.63</td>\n<td>0.59</td>\n<td>0.69</td>\n<td>0.45</td>\n<td>0.65</td>\n<td>1.00</td>\n<td>0.79</td>\n<td>0.76</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>ML rf</td>\n<td>0.65</td>\n<td>0.59</td>\n<td>0.65</td>\n<td>0.54</td>\n<td>0.65</td>\n<td>0.42</td>\n<td>0.65</td>\n<td>0.79</td>\n<td>1.00</td>\n<td>0.88</td>\n</tr>\n<tr>\n<th scope=\"row\">9</th>\n<td>ML xgb</td>\n<td>0.66</td>\n<td>0.59</td>\n<td>0.67</td>\n<td>0.52</td>\n<td>0.62</td>\n<td>0.40</td>\n<td>0.66</td>\n<td>0.76</td>\n<td>0.88</td>\n<td>1.00</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Other perimeters\n\nListed in `config.json → comparison_perimeters`. Only a perimeter with `\"independent\": true` measures accuracy."
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "p = fc.path(cfg, 'tables', 'perimeter_comparison.csv')\ndisplay(pd.read_csv(p)) if p.exists() else print('No comparison perimeter in config.json.')",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">perimeter</th>\n<th scope=\"col\">perimeter_ha</th>\n<th scope=\"col\">measures</th>\n<th scope=\"col\">map</th>\n<th scope=\"col\">map_ha</th>\n<th scope=\"col\">overall</th>\n<th scope=\"col\">balanced</th>\n<th scope=\"col\">precision_users</th>\n<th scope=\"col\">recall_producers</th>\n<th scope=\"col\">F1</th>\n<th scope=\"col\">IoU</th>\n<th scope=\"col\">omission</th>\n<th scope=\"col\">commission</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>dNBR &gt;= 0.10 (fixed)</td>\n<td>152.9</td>\n<td>0.906</td>\n<td>0.805</td>\n<td>0.548</td>\n<td>0.677</td>\n<td>0.605</td>\n<td>0.434</td>\n<td>0.323</td>\n<td>0.452</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>dNBR Otsu, whole box</td>\n<td>222.7</td>\n<td>0.862</td>\n<td>0.808</td>\n<td>0.416</td>\n<td>0.739</td>\n<td>0.533</td>\n<td>0.363</td>\n<td>0.261</td>\n<td>0.584</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>dNBR Otsu, fire zone</td>\n<td>177.5</td>\n<td>0.894</td>\n<td>0.809</td>\n<td>0.501</td>\n<td>0.702</td>\n<td>0.585</td>\n<td>0.413</td>\n<td>0.298</td>\n<td>0.499</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>dNBR adaptive (95% of unburned controls)</td>\n<td>97.2</td>\n<td>0.934</td>\n<td>0.783</td>\n<td>0.734</td>\n<td>0.591</td>\n<td>0.655</td>\n<td>0.487</td>\n<td>0.409</td>\n<td>0.266</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>RBR &gt;= 0.10 (fixed)</td>\n<td>117.1</td>\n<td>0.928</td>\n<td>0.805</td>\n<td>0.668</td>\n<td>0.648</td>\n<td>0.658</td>\n<td>0.491</td>\n<td>0.352</td>\n<td>0.332</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>RdNBR Otsu, fire zone</td>\n<td>75.2</td>\n<td>0.925</td>\n<td>0.721</td>\n<td>0.741</td>\n<td>0.462</td>\n<td>0.569</td>\n<td>0.397</td>\n<td>0.538</td>\n<td>0.259</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>provisional outline</td>\n<td>152.9</td>\n<td>0.906</td>\n<td>0.805</td>\n<td>0.548</td>\n<td>0.677</td>\n<td>0.605</td>\n<td>0.434</td>\n<td>0.323</td>\n<td>0.452</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>ML logistic</td>\n<td>161.6</td>\n<td>0.907</td>\n<td>0.831</td>\n<td>0.549</td>\n<td>0.734</td>\n<td>0.628</td>\n<td>0.458</td>\n<td>0.266</td>\n<td>0.451</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>ML rf</td>\n<td>175.5</td>\n<td>0.896</td>\n<td>0.826</td>\n<td>0.507</td>\n<td>0.737</td>\n<td>0.601</td>\n<td>0.430</td>\n<td>0.263</td>\n<td>0.493</td>\n</tr>\n<tr>\n<th scope=\"row\">9</th>\n<td>Project patch DOFPS_2023_ID87</td>\n<td>121.9</td>\n<td>agreement only (not independent)</td>\n<td>ML xgb</td>\n<td>183.6</td>\n<td>0.892</td>\n<td>0.828</td>\n<td>0.496</td>\n<td>0.747</td>\n<td>0.596</td>\n<td>0.425</td>\n<td>0.253</td>\n<td>0.504</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Where is the map uncertain?"
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "fig('uncertainty')",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_03_py_02",
+     "w": 1500,
+     "h": 368
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Check the map with reference points\n\n1. Take `gis/…_validation_points_CREW.gpkg` to the field, or interpret high-resolution images. It does not show the map class,\n   so the observer is not influenced. Keep `…_OFFICE_ONLY.gpkg` in the office.\n2. Fill `label` with `burned`, `unburned` or `uncertain` in `tables/…_validation_form_CREW.csv`.\n3. Save it as `reference/validation_points.csv` and run this notebook again. Accuracy and burned area then get 95 % intervals.\n\nThe full protocol is in `docs/FIELD_VALIDATION_PROTOCOL.md`."
+  },
+  {
+   "type": "code",
+   "id": "c07",
+   "code": "if s['accuracy']:\n    display(T('accuracy'))\nelse:\n    print('Accuracy is unknown:', s['limitations'][0])\nprint(s['design_points'], 'points drawn')",
+   "out": [
+    {
+     "type": "console",
+     "text": "Accuracy is unknown: No completed reference points (reference/validation_points.csv). Accuracy is unknown.\n200 points drawn\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Limits"
+  },
+  {
+   "type": "code",
+   "id": "c08",
+   "code": "for x in s['limitations']: print('-', x)",
+   "out": [
+    {
+     "type": "console",
+     "text": "- No completed reference points (reference/validation_points.csv). Accuracy is unknown.\n- Severity classes are not calibrated for Bhutan.\n- Agreement between maps is not proof that they are right: most use the same two images.\n"
+    }
+   ]
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\n**Accuracy** needs reference points that were not used to make the map. Without them this notebook reports **agreement** between\nmethods, and says so. It also draws the sample for a field check.\nIn RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:\n`rmarkdown::render(\"03_Validation_and_Uncertainty.Rmd\", params = list(fire_id = \"MY_FIRE\"))`.\nResults go to `fires/<FIRE_ID>/outputs/R/`. The R machine-learning maps of notebook 02 are used if they exist, otherwise the Python ones."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = \"center\", out.width = \"100%\")\nshow <- ft_show\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nft_summary(cfg)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "maps",
+   "code": "F <- ft_load_fire(cfg)\nmaps <- ft_burned_maps(cfg, F)\ndesign <- ft_design(cfg, maps, F)\nacc <- ft_try(ft_design_accuracy(cfg, maps, F, design))\nSTATUS <- if (is.null(acc)) \"NOT VALIDATED: agreement between methods only\" else \"validated against a probability sample of reference points\"\ncat(\"STATUS:\", STATUS, \"\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "Not available: No completed reference points (reference/validation_points.csv). Accuracy is unknown.\nSTATUS: NOT VALIDATED: agreement between methods only "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Area by method\n\nAll maps use the same clear pixels. The last column adds every unseen hectare near the fire: the effect of masking, not of mapping error."
+  },
+  {
+   "type": "code",
+   "id": "areas",
+   "code": "areas <- ft_save_table(cfg, ft_area_table(cfg, maps, F), \"area_comparison\")\nshow(areas)",
+   "out": [
+    {
+     "type": "text",
+     "md": "|method                                   | area ha| reported ha| difference ha| difference pct| upper if all unseen near fire burned ha|\n|:----------------------------------------|-------:|-----------:|-------------:|--------------:|---------------------------------------:|\n|dNBR >= 0.10 (fixed)                     |   152.9|       234.7|         -81.8|          -34.9|                                   171.9|\n|dNBR Otsu, whole box                     |   222.7|       234.7|         -12.0|           -5.1|                                   241.7|\n|dNBR Otsu, fire zone                     |   177.5|       234.7|         -57.2|          -24.4|                                   196.6|\n|dNBR adaptive (95% of unburned controls) |    97.2|       234.7|        -137.5|          -58.6|                                   116.3|\n|RBR >= 0.10 (fixed)                      |   117.1|       234.7|        -117.6|          -50.1|                                   136.2|\n|RdNBR Otsu, fire zone                    |    75.2|       234.7|        -159.5|          -67.9|                                    94.3|\n|provisional outline                      |   152.9|       234.7|         -81.8|          -34.9|                                   171.9|\n|ML (R) logistic                          |   146.7|       234.7|         -88.1|          -37.5|                                   165.7|\n|ML (R) rf                                |   143.9|       234.7|         -90.8|          -38.7|                                   163.0|\n|ML (R) xgb                               |   161.7|       234.7|         -73.0|          -31.1|                                   180.8|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Agreement between maps (intersection over union)\n\nMost maps use the same two images, so they can agree and all be wrong. Column numbers follow the row order."
+  },
+  {
+   "type": "code",
+   "id": "agreement",
+   "code": "iou <- ft_agreement(maps, F$clear)\nknitr::kable(iou)\nft_save_table(cfg, data.frame(map = rownames(iou), iou, check.names = FALSE), \"map_agreement_iou\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|                                         |    1|    2|    3|    4|    5|    6|    7|    8|    9|   10|\n|:----------------------------------------|----:|----:|----:|----:|----:|----:|----:|----:|----:|----:|\n|dNBR >= 0.10 (fixed)                     | 1.00| 0.61| 0.81| 0.64| 0.74| 0.49| 1.00| 0.65| 0.70| 0.71|\n|dNBR Otsu, whole box                     | 0.61| 1.00| 0.66| 0.44| 0.53| 0.34| 0.61| 0.55| 0.58| 0.60|\n|dNBR Otsu, fire zone                     | 0.81| 0.66| 1.00| 0.55| 0.66| 0.42| 0.81| 0.63| 0.67| 0.70|\n|dNBR adaptive (95% of unburned controls) | 0.64| 0.44| 0.55| 1.00| 0.82| 0.64| 0.64| 0.63| 0.64| 0.59|\n|RBR >= 0.10 (fixed)                      | 0.74| 0.53| 0.66| 0.82| 1.00| 0.64| 0.74| 0.71| 0.76| 0.70|\n|RdNBR Otsu, fire zone                    | 0.49| 0.34| 0.42| 0.64| 0.64| 1.00| 0.49| 0.47| 0.51| 0.46|\n|provisional outline                      | 1.00| 0.61| 0.81| 0.64| 0.74| 0.49| 1.00| 0.65| 0.70| 0.71|\n|ML (R) logistic                          | 0.65| 0.55| 0.63| 0.63| 0.71| 0.47| 0.65| 1.00| 0.77| 0.77|\n|ML (R) rf                                | 0.70| 0.58| 0.67| 0.64| 0.76| 0.51| 0.70| 0.77| 1.00| 0.84|\n|ML (R) xgb                               | 0.71| 0.60| 0.70| 0.59| 0.70| 0.46| 0.71| 0.77| 0.84| 1.00|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Other perimeters\n\nListed in `config.json → comparison_perimeters`. Only a perimeter with `\"independent\": true` measures accuracy."
+  },
+  {
+   "type": "code",
+   "id": "perimeters",
+   "code": "cmp <- ft_compare_perimeters(cfg, maps, F)\nif (is.null(cmp)) cat(\"No comparison perimeter in config.json.\\n\") else { ft_save_table(cfg, cmp, \"perimeter_comparison\"); show(cmp[c(\"perimeter\", \"measures\", \"map\", \"map_ha\", \"precision_users\", \"recall_producers\", \"F1\", \"IoU\")]) }",
+   "out": [
+    {
+     "type": "text",
+     "md": "|perimeter                     |measures                         |map                                      | map ha| precision users| recall producers|    F1|   IoU|\n|:-----------------------------|:--------------------------------|:----------------------------------------|------:|---------------:|----------------:|-----:|-----:|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR >= 0.10 (fixed)                     |  152.9|           0.548|            0.677| 0.605| 0.434|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR Otsu, whole box                     |  222.7|           0.416|            0.739| 0.533| 0.363|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR Otsu, fire zone                     |  177.5|           0.501|            0.702| 0.585| 0.413|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR adaptive (95% of unburned controls) |   97.2|           0.734|            0.591| 0.655| 0.487|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |RBR >= 0.10 (fixed)                      |  117.1|           0.668|            0.648| 0.658| 0.491|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |RdNBR Otsu, fire zone                    |   75.2|           0.741|            0.462| 0.569| 0.397|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |provisional outline                      |  152.9|           0.548|            0.677| 0.605| 0.434|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) logistic                          |  146.7|           0.594|            0.720| 0.651| 0.482|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) rf                                |  143.9|           0.604|            0.717| 0.656| 0.488|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) xgb                               |  161.7|           0.558|            0.734| 0.634| 0.464|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Where is the map uncertain?"
+  },
+  {
+   "type": "code",
+   "id": "uncertainty",
+   "code": "share <- ifelse(F$clear, Reduce(`+`, maps) / length(maps), NA)\npassed <- ifelse(F$clear, rowSums(outer(ifelse(is.na(F$ch$dnbr), -9, F$ch$dnbr), c(.05, .10, .15, .20, .27), `>=`)), NA)\nft_export(share, F$grid, ft_out(cfg, \"uncertainty_share_of_maps_burned.tif\"))\nft_export(passed, F$grid, ft_out(cfg, \"uncertainty_thresholds_passed.tif\"), classes = TRUE)\nft_fig(cfg, \"uncertainty\", function() {\n  par(mfrow = c(1, 3), mar = c(1, 1, 2, 1)); pal <- ft_palette(\"Viridis\")\n  ft_continuous(share, \"Share of maps that call it burned\", F$grid, pal, c(0, 1), F$ref, \"red\")\n  ft_continuous(passed, \"dNBR thresholds passed (of 5)\", F$grid, pal, c(0, 5), F$ref, \"red\")\n  ft_panel(ifelse(F$clear, \"white\", \"grey20\"), \"Not observed (dark)\", F$grid, F$ref, \"red\")\n}, height = 4.6)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_03_r_01",
+     "w": 1210,
+     "h": 505
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Check the map with reference points\n\n1. Give `outputs/gis/…_validation_points_CREW.gpkg` to the observers. It does not show the map class. Keep `…_OFFICE_ONLY.gpkg`.\n2. They fill `label` with `burned`, `unburned` or `uncertain` in `outputs/tables/…_validation_form_CREW.csv`.\n3. Save it as `reference/validation_points.csv` and knit again.\n\nR and Python share **one** sample per fire, and it is never drawn again. Protocol: `docs/FIELD_VALIDATION_PROTOCOL.md`."
+  },
+  {
+   "type": "code",
+   "id": "accuracy",
+   "code": "cat(nrow(design), \"points in the sample\\n\")\nif (is.null(acc)) cat(\"Accuracy is unknown.\\n\") else show(ft_save_table(cfg, acc, \"accuracy\"))",
+   "out": [
+    {
+     "type": "console",
+     "text": "200 points in the sample\nAccuracy is unknown."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Limits\n\n* Severity classes are not calibrated for Bhutan.\n* Agreement between maps is not proof that they are right.\n* One fire says nothing about accuracy elsewhere in Bhutan."
+  },
+  {
+   "type": "code",
+   "id": "save",
+   "code": "write_json(list(status = STATUS, maps_compared = length(maps), area_range_ha = range(areas$area_ha), reported_ha = cfg$reported_area_ha,\n                design_points = nrow(design)), ft_out(cfg, \"03_summary.json\"), auto_unbox = TRUE, pretty = TRUE)\nft_log(cfg, \"03\")",
+   "out": []
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "images": {
+  "all": 24,
+  "before": 8,
+  "after": 4
+ },
+ "mask_ha": {
+  "pre": {
+   "0": 6181.89,
+   "4": 218.1,
+   "255": 0.01
+  },
+  "post": {
+   "0": 6264.36,
+   "4": 135.64
+  }
+ },
+ "mask_check_pixels_different": 0,
+ "detections": 18,
+ "pixels_ha": 221.8,
+ "outline_ha": 152.87,
+ "rf": {
+  "30": {
+   "box": 411.52,
+   "outline": 129.64
+  },
+  "50": {
+   "box": 232.79,
+   "outline": 120.37
+  },
+  "70": {
+   "box": 165.84,
+   "outline": 112.66
+  }
+ },
+ "samples": {
+  "0": 3000,
+  "1": 1000
+ },
+ "compare": {
+  "both": 129.61,
+  "outline_only": 23.26,
+  "rf_only": 45.92,
+  "neither": 5952.42,
+  "iou": 0.652,
+  "f1": 0.789,
+  "precision": 0.738,
+  "recall": 0.848
+ },
+ "votes_box": {
+  "0": 4921.07,
+  "1": 953.94,
+  "2": 149.42,
+  "3": 126.78
+ },
+ "votes_zone": {
+  "0": 885.08,
+  "1": 84.98,
+  "2": 34.45,
+  "3": 126.77
+ },
+ "elevation": {
+  "20": 0.03,
+  "22": 22.39,
+  "24": 80.78,
+  "26": 37.08,
+  "28": 12.59
+ },
+ "slope": {
+  "1": 0.17,
+  "2": 6.82,
+  "3": 96.17,
+  "4": 49.26,
+  "5": 0.45
+ },
+ "terrain": {
+  "elevation": {
+   "z_mean": 2545.912974687183,
+   "z_min": 2195.7041015625,
+   "z_max": 2885.39599609375
+  },
+  "slope": {
+   "z_mean": 26.2005625695035
+  }
+ },
+ "roads_km": 0.48,
+ "forest": {
+  "Non Forest": 109.17,
+  "Evergreen Oak Forest": 0.0,
+  "Cool Broadleaved Forest": 0.02,
+  "Blue Pine Forest": 43.68
+ },
+ "recovery": [
+  {
+   "year": "2022",
+   "burn": 0.102,
+   "ring": 0.033,
+   "gap": 0.068,
+   "regained_pct": 100.0
+  },
+  {
+   "year": "2023",
+   "burn": -0.185,
+   "ring": 0.052,
+   "gap": -0.237,
+   "regained_pct": 0.0
+  },
+  {
+   "year": "2024",
+   "burn": -0.084,
+   "ring": 0.023,
+   "gap": -0.106,
+   "regained_pct": 43.0
+  },
+  {
+   "year": "2025",
+   "burn": -0.006,
+   "ring": 0.04,
+   "gap": -0.046,
+   "regained_pct": 62.0
+  },
+  {
+   "year": "2026",
+   "burn": 0.012,
+   "ring": 0.088,
+   "gap": -0.077,
+   "regained_pct": 53.0
+  }
+ ],
+ "recovery_map_ha": {
+  "1": 27.76,
+  "2": 36.28,
+  "3": 19.92,
+  "4": 46.76
+ },
+ "expressions": {
+  "nir_clear": "\"pre_raw@4\" / (\"pre_mask@1\" = 0)",
+  "rf_30": "\"probability@1\" > 0.3",
+  "rf_50": "\"probability@1\" > 0.5",
+  "rf_70": "\"probability@1\" > 0.7",
+  "dnbr_map": "\"dnbr@1\" >= 0.1",
+  "rbr_map": "\"rbr@1\" >= 0.1",
+  "compare": "\"outline_map@1\" * 10 + \"rf_map@1\"",
+  "votes": "\"dnbr_map@1\" + \"rbr_map@1\" + \"rf_map@1\""
+ },
+ "filters": {
+  "before": "\"phase\" = 'before' AND \"valid\" >= 90",
+  "after": "\"phase\" = 'after' AND \"valid\" >= 90"
+ }
+}

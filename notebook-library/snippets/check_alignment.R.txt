@@ -1,0 +1,2 @@
+best match: move the second image +0.0 pixels down and -0.0 pixels right
+correlation there: 0.96

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-lang="py">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="{{ doc.description | escape }}">
+<meta name="color-scheme" content="light dark">
+<title>{% if doc.slug == "index" %}Forest Fire Burn Severity{% else %}{{ doc.title | escape }} · Forest Fire Burn Severity{% endif %}</title>
+<script>try{var d=document.documentElement;d.classList.add("js");var t=localStorage.getItem("fire-theme"),l=localStorage.getItem("fire-code-language");if(t==="light"||t==="dark")d.dataset.theme=t;if(l==="r"{% if doc.qgis %}||l==="qgis"{% endif %})d.dataset.lang=l}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="assets/symbol.svg">
+<link rel="stylesheet" href="assets/notebooks.css?v=1.0">
+<script defer src="../assets/theme.js?v=1.0"></script>
+<script defer src="assets/notebooks.js?v=1.0"></script>
+</head>
+<body>
+{%- macro tree(items, here, trail) -%}
+{%- for p in items %}
+<li>{% if p.children or p.links %}{% set open = (p.slug == here) or (p.slug in trail) -%}
+<div class="row"><a href="{{ p.slug }}.html"{% if p.slug == here %} aria-current="page"{% endif %}>{{ p.title }}</a><button type="button" class="fold" data-fold aria-expanded="{{ 'true' if open else 'false' }}" aria-controls="sub-{{ p.slug }}" aria-label="Pages in {{ p.title }}"></button></div>
+<ul id="sub-{{ p.slug }}"{% if not open %} class="shut"{% endif %}>{% if p.links %}{% for w in p.links %}<li><a href="{{ w.href }}">{{ w.title }}</a></li>{% endfor %}{% else %}{{ tree(p.children, here, trail) }}{% endif %}</ul>
+{%- else %}<a href="{{ p.slug }}.html"{% if p.slug == here %} aria-current="page"{% endif %}>{{ p.title }}</a>{% endif %}</li>
+{%- endfor %}
+{%- endmacro -%}
+{%- set top = doc.slug if not doc.trail.length else doc.trail[0].slug %}
+{%- set links = [["index", "Notebooks"], ["data-products", "Data products"], ["qgis-guides", "QGIS guides"], ["scientific-methods", "Methods"], ["workshop-and-notebooks", "Archive"]] %}
+{%- set at = top if top in ["data-products", "qgis-guides", "scientific-methods", "workshop-and-notebooks"] else "index" %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<button type="button" class="menu" data-menu aria-expanded="false" aria-controls="side" aria-label="Menu"><span aria-hidden="true"></span><b>Menu</b></button>
+<a class="brand" href="index.html"><img src="assets/symbol.svg" alt="" width="34" height="34"><span>Forest Fire Burn Severity</span></a>
+<nav class="main-nav" aria-label="Main">{% for l in links %}<a href="{{ l[0] }}.html"{% if at == l[0] %} class="on"{% endif %}>{{ l[1] }}</a>{% endfor %}</nav>
+<button type="button" class="find" data-search aria-keyshortcuts="Control+K" aria-label="Search the notebooks"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Search …</span></button>
+<button type="button" class="theme" data-theme-toggle>Theme: auto</button>
+</header>
+<div class="frame">
+<nav class="side" id="side" aria-label="Notebook library">
+<div class="side-main">{% for l in links %}<a href="{{ l[0] }}.html">{{ l[1] }}</a>{% endfor %}</div>{%- for g in lib.nav %}
+<p class="side-h" id="g{{ loop.index }}">{{ g.group }}</p>
+<ul aria-labelledby="g{{ loop.index }}">{% if loop.first %}<li><a href="index.html"{% if doc.slug == "index" %} aria-current="page"{% endif %}>Readme</a></li>{% endif %}{{ tree(g.items, doc.slug, doc.parents) }}</ul>
+{%- endfor %}
+</nav>
+<main id="main" tabindex="-1">
+<nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="index.html" aria-label="Home"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M10 2 1 10h2.6v7.5h4.6V13h3.6v4.5h4.6V10H19z"/></svg></a></li>{% for t in doc.trail %}<li><a href="{{ t.slug }}.html">{{ t.title }}</a></li>{% endfor %}<li aria-current="page">{{ doc.navTitle or "Forest Fire Burn Severity" }}</li></ol></nav>
+<article>
+{% if doc.slug == "index" %}<img class="banner" src="figures/banner.webp" width="1856" height="248" alt="The Mewang burn in natural colour, in shortwave infrared and as a burn severity map">
+{% endif %}<h1>{{ doc.title }}</h1>
+{{ doc.html | safe }}
+</article>
+{% if doc.slug != "index" %}<nav class="pager" aria-label="Previous and next page">{% if doc.prev %}<a class="prev" rel="prev" href="{{ doc.prev.slug }}.html"><small>Previous</small>{{ doc.prev.title }}</a>{% else %}<a class="prev" rel="prev" href="index.html"><small>Previous</small>Readme</a>{% endif %}{% if doc.next %}<a class="next" rel="next" href="{{ doc.next.slug }}.html"><small>Next</small>{{ doc.next.title }}</a>{% endif %}</nav>{% endif %}
+<footer>Maps and severity classes in this library are provisional. They have not been checked on the ground.</footer>
+</main>
+</div>
+<dialog class="search" aria-label="Search the notebook library"><form method="dialog"><label for="q">Search the notebook library</label><button type="submit">Close</button></form><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="dNBR, cloud mask, hectares"><p class="hits" role="status"></p><ul class="results"></ul></dialog>
+<dialog class="lightbox" aria-label="Enlarged figure"><form method="dialog"><button type="submit">Close</button></form><img alt=""><p></p></dialog>
+</body>
+</html>

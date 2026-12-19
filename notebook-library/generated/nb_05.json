@@ -1,0 +1,225 @@
+{
+ "id": "05",
+ "file": "05_Vegetation_Recovery",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 05 · Vegetation recovery after the fire\n\nCloud-masked median images every two months, from a year before the fire to today (at most `recovery.years_after`). Each severity\nclass is compared with **unburned control land** and with the **same season before the fire**, so monsoon and dry years cancel out.\n\n**Spectral recovery is not forest recovery.** Grass and shrubs raise NDVI and NBR long before trees return."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Open this notebook from fire_toolkit/notebooks/. The fire must have been prepared with notebook 00.\nimport os, sys\nfrom pathlib import Path\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nos.environ['FIRETK_ROOT'] = str(ROOT)\nsys.path.insert(0, str(ROOT / 'python'))\nimport pandas as pd\nfrom IPython.display import Image, display\nimport firetk as ft, ftk_common as fc\n\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')     # <- the only line to edit\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\ndef T(n):                                                   # a saved table, or a note if it was not made\n    f = fc.path(cfg, 'tables', n + '.csv')\n    return pd.read_csv(f) if f.exists() else pd.DataFrame({'not available': [n]})\ndef fig(n):\n    f = fc.path(cfg, 'figures', n + '.png')\n    display(Image(f)) if f.exists() else print('not available |', n)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "import ftk_recovery as rc\nft.connect_ee()\ns, tab = rc.run(cfg)          # finished time windows are kept, so a broken download continues\nprint(s['windows'], 'time windows; last one ends', s['last_window'])",
+   "out": [
+    {
+     "type": "console",
+     "text": "Connected to Earth Engine\n  29 of 29 time windows have images\n29 time windows; last one ends 2026-12-17\n"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Through time"
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "fig('recovery_series')",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_05_py_03",
+     "w": 1500,
+     "h": 745
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## How much has come back?\n\n`recovered_1yr_pct`: share of the first drop regained one year after the fire. Over 100 means greener than before.\n`years_to_80pct` uses the mean of the following 12 months, so one green monsoon does not count."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "display(T('recovery_summary').round(2))",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">index</th>\n<th scope=\"col\">group</th>\n<th scope=\"col\">initial_drop</th>\n<th scope=\"col\">recovered_1yr_pct</th>\n<th scope=\"col\">recovered_2yr_pct</th>\n<th scope=\"col\">recovered_3yr_pct</th>\n<th scope=\"col\">years_to_80pct</th>\n<th scope=\"col\">last_window</th>\n<th scope=\"col\">last_12_months_recovered_pct</th>\n<th scope=\"col\">note</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>EVI</td>\n<td>Low</td>\n<td>-0.09</td>\n<td>55.98</td>\n<td>80.47</td>\n<td>72.69</td>\n<td>0.92</td>\n<td>2026-11-16</td>\n<td>99.69</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>NBR</td>\n<td>Moderate-high</td>\n<td>-0.63</td>\n<td>27.28</td>\n<td>59.02</td>\n<td>54.52</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>66.83</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>NDVI</td>\n<td>Low</td>\n<td>-0.17</td>\n<td>54.80</td>\n<td>66.90</td>\n<td>64.44</td>\n<td>1.42</td>\n<td>2026-11-16</td>\n<td>79.90</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>NBR</td>\n<td>Low</td>\n<td>-0.20</td>\n<td>39.02</td>\n<td>73.52</td>\n<td>68.36</td>\n<td>1.25</td>\n<td>2026-11-16</td>\n<td>89.94</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>EVI</td>\n<td>Moderate-high</td>\n<td>-0.23</td>\n<td>31.72</td>\n<td>57.32</td>\n<td>47.03</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>66.94</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>NDVI</td>\n<td>Moderate-low</td>\n<td>-0.29</td>\n<td>39.00</td>\n<td>51.73</td>\n<td>46.88</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>58.86</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>NDMI</td>\n<td>Moderate-high</td>\n<td>-0.39</td>\n<td>22.47</td>\n<td>52.01</td>\n<td>41.80</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>57.59</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>EVI</td>\n<td>Moderate-low</td>\n<td>-0.17</td>\n<td>39.71</td>\n<td>59.03</td>\n<td>51.00</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>67.05</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>NBR</td>\n<td>Moderate-low</td>\n<td>-0.40</td>\n<td>26.57</td>\n<td>57.25</td>\n<td>52.56</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>63.78</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">9</th>\n<td>NDVI</td>\n<td>Moderate-high</td>\n<td>-0.38</td>\n<td>24.22</td>\n<td>39.58</td>\n<td>34.48</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>52.27</td>\n<td>target not reached in the record</td>\n</tr>\n<tr>\n<th scope=\"row\">10</th>\n<td>NDMI</td>\n<td>Low</td>\n<td>-0.11</td>\n<td>22.74</td>\n<td>58.44</td>\n<td>42.76</td>\n<td>1.42</td>\n<td>2026-11-16</td>\n<td>73.88</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">11</th>\n<td>NDMI</td>\n<td>Moderate-low</td>\n<td>-0.22</td>\n<td>14.60</td>\n<td>44.28</td>\n<td>29.99</td>\n<td>NaN</td>\n<td>2026-11-16</td>\n<td>44.82</td>\n<td>target not reached in the record</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Maps per year, and places that stay behind"
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "print(s['maps'] or s['not_available'])\nif s['maps']: fig('recovery_maps')",
+   "out": [
+    {
+     "type": "console",
+     "text": "{'years_mapped': [1, 2, 3], 'mapped_ha': 130.7, 'less_than_half_regained_ha': 27.8, 'median_regained_pct': {1: 56, 2: 83, 3: 81}}\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_05_py_04",
+     "w": 1500,
+     "h": 398
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## By forest type, slope and aspect\n\nDescriptive only: forest type, slope and severity go together, so this does not show a cause."
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "p = fc.path(cfg, 'tables', 'recovery_by_site.csv')\ndisplay(pd.read_csv(p)) if p.exists() else print('not available')",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">factor</th>\n<th scope=\"col\">class</th>\n<th scope=\"col\">area_ha</th>\n<th scope=\"col\">median_regained_pct</th>\n<th scope=\"col\">year</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>forest type</td>\n<td>Blue Pine Forest</td>\n<td>21.4</td>\n<td>68</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>forest type</td>\n<td>Non Forest</td>\n<td>109.3</td>\n<td>85</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>slope</td>\n<td>5-15°</td>\n<td>5.7</td>\n<td>67</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>slope</td>\n<td>15-30°</td>\n<td>78.4</td>\n<td>75</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>slope</td>\n<td>30-45°</td>\n<td>46.1</td>\n<td>100</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>aspect</td>\n<td>north</td>\n<td>4.8</td>\n<td>99</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>aspect</td>\n<td>south</td>\n<td>33.7</td>\n<td>141</td>\n<td>3yr</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>aspect</td>\n<td>west</td>\n<td>91.1</td>\n<td>72</td>\n<td>3yr</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\nCloud-masked median images every two months, from a year before the fire to today. Each severity class is compared with **unburned control\nland** and with the **same season before the fire**, so monsoon and dry years cancel out.\n\n**Spectral recovery is not forest recovery.** Grass and shrubs raise NDVI and NBR long before trees return.\n\nIn RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:\n`rmarkdown::render(\"05_Vegetation_Recovery.Rmd\", params = list(fire_id = \"MY_FIRE\"))`.\nResults go to `fires/<FIRE_ID>/outputs/R/`. \n\n`download`: `auto` fetches images only if there are none, `yes` adds new months (finished windows are kept), `no` never downloads. The download\nuses Python for Earth Engine; everything else is R."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = \"center\", out.width = \"100%\")\nshow <- ft_show\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nft_summary(cfg)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "images",
+   "code": "have <- file.exists(file.path(cfg$dir, \"processed\", \"recovery\", \"windows.csv\"))\nif (params$download == \"yes\" || (params$download == \"auto\" && !have)) ft_try(\n  ft_run_python(c(\"import ftk_recovery\", \"ft.connect_ee()\", sprintf(\"ftk_recovery.acquire(ft.load_config(%s))\", as.character(toJSON(FIRE_ID, auto_unbox = TRUE)))), root), \"download\")\nt <- ft_try(ft_recovery_windows(cfg), \"recovery\")\nif (is.null(t)) knitr::knit_exit()",
+   "out": []
+  },
+  {
+   "type": "code",
+   "id": "groups",
+   "code": "F <- ft_load_fire(cfg)\nk <- max(1, round(cfg$recovery$res_m / res(F$grid)[1]))\nG <- ft_recovery_groups(cfg, F, k)\nif (!any(FT_GROUPS %in% names(G))) { cat(\"No severity class is large enough to follow through time.\\n\"); knitr::knit_exit() }",
+   "out": []
+  },
+  {
+   "type": "code",
+   "id": "windows",
+   "code": "cat(nrow(t), \"time windows, the last one ends\", tail(t$to, 1), \"\\n\")\nshow(data.frame(group = names(G), pixels = vapply(G, sum, 0)))",
+   "out": [
+    {
+     "type": "console",
+     "text": "29 time windows, the last one ends 2026-12-17 "
+    },
+    {
+     "type": "text",
+     "md": "|group            | pixels|\n|:----------------|------:|\n|Low              |   2769|\n|Moderate-low     |    518|\n|Moderate-high    |     95|\n|Unburned control |  36799|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Through time\n\nTop: the median of each class. Bottom: after removing season and year with unburned land. The orange line is the fire."
+  },
+  {
+   "type": "code",
+   "id": "series",
+   "code": "s <- ft_recovery_series(t, G)\nrel <- ft_recovery_relative(s, cfg$end_date)\nft_save_table(cfg, s, \"recovery_series\"); ft_save_table(cfg, rel, \"recovery_departure\")\nft_fig(cfg, \"recovery_series\", function() ft_plot_recovery(cfg, s, rel), height = 6.5)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_05_r_01",
+     "w": 1210,
+     "h": 715
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · How much has come back?\n\n`recovered_1yr_pct` is the share of the first drop regained one year after the fire; over 100 means greener than before. `years_to_target`\nuses the mean of the following 12 months, so one green monsoon does not count."
+  },
+  {
+   "type": "code",
+   "id": "summary",
+   "code": "cat(\"Target:\", 100 * cfg$recovery$target, \"% of the drop\\n\")\nshow(ft_save_table(cfg, ft_recovery_table(rel, cfg$recovery$target), \"recovery_summary\"))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Target: 80 % of the drop"
+    },
+    {
+     "type": "text",
+     "md": "|index |group         | initial drop| recovered 1yr pct| recovered 2yr pct| recovered 3yr pct| years to target|last window | last 12 months recovered pct|note                             |\n|:-----|:-------------|------------:|-----------------:|-----------------:|-----------------:|---------------:|:-----------|----------------------------:|:--------------------------------|\n|NDVI  |Low           |       -0.168|              54.8|              66.9|              64.4|            1.42|2026-11-16  |                         79.9|                                 |\n|NDVI  |Moderate-low  |       -0.287|              39.0|              51.7|              46.9|                |2026-11-16  |                         58.9|target not reached in the record |\n|NDVI  |Moderate-high |       -0.383|              24.2|              39.6|              34.5|                |2026-11-16  |                         52.3|target not reached in the record |\n|EVI   |Low           |       -0.091|              56.0|              80.5|              72.7|            0.92|2026-11-16  |                         99.7|                                 |\n|EVI   |Moderate-low  |       -0.171|              39.7|              59.0|              51.0|                |2026-11-16  |                         67.1|target not reached in the record |\n|EVI   |Moderate-high |       -0.228|              31.7|              57.3|              47.0|                |2026-11-16  |                         66.9|target not reached in the record |\n|NBR   |Low           |       -0.199|              39.0|              73.5|              68.4|            1.25|2026-11-16  |                         89.9|                                 |\n|NBR   |Moderate-low  |       -0.404|              26.6|              57.2|              52.6|                |2026-11-16  |                         63.8|target not reached in the record |\n|NBR   |Moderate-high |       -0.629|              27.3|              59.0|              54.5|                |2026-11-16  |                         66.8|target not reached in the record |\n|NDMI  |Low           |       -0.109|              22.7|              58.4|              42.8|            1.42|2026-11-16  |                         73.9|                                 |\n|NDMI  |Moderate-low  |       -0.216|              14.6|              44.3|              30.0|                |2026-11-16  |                         44.8|target not reached in the record |\n|NDMI  |Moderate-high |       -0.388|              22.5|              52.0|              41.8|                |2026-11-16  |                         57.6|target not reached in the record |"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Maps per year"
+  },
+  {
+   "type": "code",
+   "id": "maps",
+   "code": "M <- ft_try(ft_recovery_maps(cfg, t, G, F, k), \"recovery maps\")\nif (!is.null(M)) {\n  ft_fig(cfg, \"recovery_maps\", function() ft_plot_recovery_maps(M), height = 4.4)\n  show(ft_save_table(cfg, data.frame(year = names(M$median), median_regained_pct = M$median, mapped_ha = M$mapped_ha), \"recovery_maps_summary\"))\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "|year | median regained pct| mapped ha|\n|:----|-------------------:|---------:|\n|1    |                  56|     130.7|\n|2    |                  83|     130.7|\n|3    |                  81|     130.7|"
+    },
+    {
+     "type": "figure",
+     "name": "nb_05_r_02",
+     "w": 1210,
+     "h": 484
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · By forest type, slope and aspect\n\nDescriptive only: forest type, slope and severity go together, so this does not show a cause."
+  },
+  {
+   "type": "code",
+   "id": "site",
+   "code": "if (!is.null(M)) show(ft_save_table(cfg, ft_recovery_by_site(cfg, M, F), \"recovery_by_site\"))\nft_log(cfg, \"05\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|factor      |class            | area ha| median regained pct|year |\n|:-----------|:----------------|-------:|-------------------:|:----|\n|forest type |Blue Pine Forest |    21.4|                  68|3yr  |\n|forest type |Non Forest       |   109.3|                  85|3yr  |\n|slope       |5-15°            |     5.7|                  67|3yr  |\n|slope       |15-30°           |    78.4|                  75|3yr  |\n|slope       |30-45°           |    46.1|                 100|3yr  |\n|aspect      |north            |     4.8|                  99|3yr  |\n|aspect      |south            |    33.7|                 141|3yr  |\n|aspect      |west             |    91.1|                  72|3yr  |"
+    }
+   ]
+  }
+ ]
+}

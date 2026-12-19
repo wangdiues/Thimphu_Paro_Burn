@@ -1,0 +1,331 @@
+{
+ "id": "06",
+ "file": "06_Fire_Assessment_Report",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 06 · Automatic fire assessment report\n\nBuilds one report from the saved results of notebooks 00 to 05, as HTML, PDF and Excel. A section without results states the\nreason. Results made with older settings are flagged at the top. GeoTIFF and GeoPackage files are in `outputs/maps` and `outputs/gis`."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Open this notebook from fire_toolkit/notebooks/. The fire must have been prepared with notebook 00.\nimport os, sys\nfrom pathlib import Path\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nos.environ['FIRETK_ROOT'] = str(ROOT)\nsys.path.insert(0, str(ROOT / 'python'))\nimport pandas as pd\nfrom IPython.display import Image, display\nimport firetk as ft, ftk_common as fc\n\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')     # <- the only line to edit\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\ndef T(n):                                                   # a saved table, or a note if it was not made\n    f = fc.path(cfg, 'tables', n + '.csv')\n    return pd.read_csv(f) if f.exists() else pd.DataFrame({'not available': [n]})\ndef fig(n):\n    f = fc.path(cfg, 'figures', n + '.png')\n    display(Image(f)) if f.exists() else print('not available |', n)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "import ftk_report as rp\nr = rp.run(cfg)\nfor k, v in r.items(): print(k, '|', Path(v).name if isinstance(v, (str, Path)) else v)",
+   "out": [
+    {
+     "type": "console",
+     "text": "html | MEWANG_2023_report.html\npdf | MEWANG_2023_report.pdf\nexcel_sheets | 32\nmissing | [('Before, during and after', 'no clear image was taken while the fire burned.'), ('Validation', 'No completed reference points (reference/validation_points.csv). Accuracy is unknown.')]\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "from IPython.display import IFrame, FileLink\ndisplay(FileLink(os.path.relpath(r['html'])))\nprint('GIS files:')\nfor k in ('maps', 'gis'):\n    for f in sorted(fc.out_dir(cfg, k).glob('*')): print(' ', k, f.name)",
+   "out": [
+    {
+     "type": "console",
+     "text": "MEWANG_2023_report.html\nGIS files:\n  maps MEWANG_2023_agb_exposed.tif\n  maps MEWANG_2023_dnbr.tif\n  maps MEWANG_2023_dnbr2.tif\n  maps MEWANG_2023_dndmi.tif\n  maps MEWANG_2023_dndre.tif\n  maps MEWANG_2023_dndvi.tif\n  maps MEWANG_2023_dsavi.tif\n  maps MEWANG_2023_illumination_post.tif\n  maps MEWANG_2023_illumination_pre.tif\n  maps MEWANG_2023_method_votes.tif\n  maps MEWANG_2023_ml_burned.tif\n  maps MEWANG_2023_ml_burned_logistic.tif\n  maps MEWANG_2023_ml_burned_rf.tif\n  maps MEWANG_2023_ml_burned_xgb.tif\n  maps MEWANG_2023_ml_probability.tif\n  maps MEWANG_2023_rbr.tif\n  maps MEWANG_2023_rdnbr.tif\n  maps MEWANG_2023_recovery_1yr_pct.tif\n  maps MEWANG_2023_recovery_2yr_pct.tif\n  maps MEWANG_2023_recovery_3yr_pct.tif\n  maps MEWANG_2023_recovery_limited.tif\n  maps MEWANG_2023_recovery_rate_pct_per_year.tif\n  maps MEWANG_2023_restoration_priority.tif\n  maps MEWANG_2023_restoration_score.tif\n  maps MEWANG_2023_severity.tif\n  maps MEWANG_2023_uncertainty_disagreement.tif\n  maps MEWANG_2023_uncertainty_ml_confidence.tif\n  maps MEWANG_2023_uncertainty_share_of_maps_burned.tif\n  maps MEWANG_2023_uncertainty_thresholds_passed.tif\n  maps MEWANG_2023_unobserved.tif\n  gis MEWANG_2023_burned_perimeter.gpkg\n  gis MEWANG_2023_hotspots.gpkg\n  gis MEWANG_2023_ml_burned_area.gpkg\n  gis MEWANG_2023_ml_samples.gpkg\n  gis MEWANG_2023_roads_inside.gpkg\n  gis MEWANG_2023_severity_polygons.gpkg\n  gis MEWANG_2023_validation_points_CREW.gpkg\n"
+    }
+   ]
+  }
+ ],
+ "r": [
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = \"center\", out.width = \"100%\")\nshow <- ft_show\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nmissing <- list(); used <- character(0); section <- \"\"\nstart <- function(s) section <<- s\npara <- function(x, cls = \"\") cat(sprintf('\\n\\n<p class=\"%s\">%s</p>\\n\\n', cls, x))\nnone <- function(why) { missing[[section]] <<- why; para(paste(\"Not available:\", why), \"no\") }\nput <- function(name, cols = NULL, why = NULL, rows = 30) {      # one saved table, or the reason it is missing\n  t <- ft_result(cfg, name)\n  if (is.null(t)) { if (!is.null(why)) none(why); return(invisible(FALSE)) }\n  used[name] <<- attr(t, \"made_with\")\n  if (!is.null(cols)) t <- t[intersect(cols, names(t))]\n  names(t) <- gsub(\"_\", \" \", names(t))\n  print(knitr::kable(head(t, rows), row.names = FALSE, digits = 3)); cat(\"\\n\\n\")\n  if (nrow(t) > rows) para(sprintf(\"First %d of %d rows; the rest is in the Excel file.\", rows, nrow(t)), \"cap\")\n  invisible(TRUE)\n}\nrun <- function(n) paste(\"notebook\", n, \"has not been run for this fire.\")\nknitr::opts_chunk$set(results = \"asis\", echo = FALSE)\noptions(knitr.kable.NA = \"\")",
+   "out": []
+  },
+  {
+   "type": "code",
+   "id": "stale",
+   "code": "old <- ft_stale(cfg)\nif (length(old)) para(paste0(\"The settings changed after these steps were run in R: \", paste(old, collapse = \", \"), \". Run them again before using this report.\"), \"warn\")",
+   "out": []
+  },
+  {
+   "type": "text",
+   "md": "## Executive summary"
+  },
+  {
+   "type": "code",
+   "id": "summary",
+   "code": "start(\"Executive summary\")\nsev <- ft_result(cfg, \"severity_areas\"); ar <- ft_result(cfg, \"area_comparison\"); acc <- ft_result(cfg, \"accuracy\")\nif (is.null(sev)) none(run(\"01\")) else {\n  para(sprintf(\"The burned-area outline covers %.1f ha%s.%s\", sum(sev$inside_outline_ha), if (!is.null(cfg$reported_area_ha)) sprintf(\"; %s ha were reported officially\", cfg$reported_area_ha) else \"\",\n               if (!is.null(ar)) sprintf(\" The %d mapping methods compared give %.0f to %.0f ha.\", nrow(ar), min(ar$area_ha), max(ar$area_ha)) else \"\"))\n  para(paste(\"Validation status:\", if (is.null(acc)) \"NOT VALIDATED. The figures show agreement between methods, not accuracy.\" else \"checked with a probability sample of reference points.\"), \"warn\")\n  k <- list(); e <- ft_result(cfg, \"exposure\"); b <- ft_result(cfg, \"biomass_by_severity\"); m <- ft_result(cfg, \"recovery_maps_summary\")\n  inside <- function(i) e$value[e$item == i & e$zone == \"inside the outline\"]\n  if (!is.null(e)) { k[[\"Buildings inside the outline (exposure, not damage)\"]] <- inside(\"buildings (number)\"); k[[\"Roads inside the outline (km)\"]] <- inside(\"roads (km)\") }\n  if (!is.null(b)) k[[\"Above-ground biomass standing inside before the fire (Mg)\"]] <- format(round(sum(b$agb_exposed_Mg)), big.mark = \",\")\n  if (!is.null(m)) for (i in seq_len(nrow(m))) k[[sprintf(\"NBR drop regained after %s year(s), median (%%)\", m$year[i])]] <- m$median_regained_pct[i]\n  k <- k[lengths(k) > 0]\n  if (length(k)) print(knitr::kable(data.frame(\"Key figure\" = names(k), Value = vapply(k, as.character, \"\"), check.names = FALSE), row.names = FALSE))\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "The burned-area outline covers 153.0 ha; 234.72 ha were reported officially. The 10 mapping methods compared give 75 to 223 ha.\n\n\n\n> Validation status: NOT VALIDATED. The figures show agreement between methods, not accuracy.\n\n\n\n|Key figure                                                |Value |\n|:---------------------------------------------------------|:-----|\n|Roads inside the outline (km)                             |0.48  |\n|Above-ground biomass standing inside before the fire (Mg) |7,412 |\n|NBR drop regained after 1 year(s), median (%)             |56    |\n|NBR drop regained after 2 year(s), median (%)             |83    |\n|NBR drop regained after 3 year(s), median (%)             |81    |"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Fire incident"
+  },
+  {
+   "type": "code",
+   "id": "incident",
+   "code": "v <- function(x, d = \"not recorded\") if (is.null(x) || !nzchar(x)) d else as.character(x)\nprint(knitr::kable(data.frame(Item = c(\"Fire\", \"Place\", \"Coordinates\", \"Start (Bhutan time)\", \"End (Bhutan time)\", \"Reported area (ha)\", \"Source\"),\n  Value = c(paste(FIRE_ID, v(cfg$name, \"\")), paste(v(cfg$gewog, \"\"), v(cfg$dzongkhag, \"\")), sprintf(\"%.5f N, %.5f E\", cfg$lat, cfg$lon), paste(cfg$start_date, v(cfg$start_time, \"(time unknown)\")),\n            paste(cfg$end_date, v(cfg$end_time, \"(time unknown)\")), v(cfg$reported_area_ha), v(cfg$source)))))",
+   "out": [
+    {
+     "type": "text",
+     "md": "|Item                |Value                                                               |\n|:-------------------|:-------------------------------------------------------------------|\n|Fire                |MEWANG_2023 Mewang fire, Thimphu (demonstration, no perimeter used) |\n|Place               |Mewang Thimphu                                                      |\n|Coordinates         |27.40341 N, 89.58737 E                                              |\n|Start (Bhutan time) |2023-02-12 (time unknown)                                           |\n|End (Bhutan time)   |2023-02-12 (time unknown)                                           |\n|Reported area (ha)  |234.72                                                              |\n|Source              |fire_events.csv: AF2023_07 / DOFPS_2023_ID87                        |"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Images and image quality"
+  },
+  {
+   "type": "code",
+   "id": "images",
+   "code": "start(\"Images and image quality\")\npara(sprintf(\"Sensor %s, %g m pixels. Before: %s. After: %s.\", cfg$sensor, cfg$grid$res, v(cfg$pre_date), v(cfg$post_date)))\nx <- ft_figure(cfg, \"acquisition_timeline\", \"Clear share of each image and the dates used.\")\nput(\"image_inventory\", c(\"date\", \"phase\", \"cloud\", \"cloud_shadow\", \"terrain_shadow\", \"fire_area_clear\", \"valid\", \"time_uncertain\", \"rank\"), run(\"00\"))\nput(\"cloud_mask_comparison\"); put(\"terrain_correction_test\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "Sensor S2, 10 m pixels. Before: 2023-02-03. After: 2023-02-13."
+    },
+    {
+     "type": "text",
+     "md": "*Figure in the report: Clear share of each image and the dates used.*"
+    },
+    {
+     "type": "text",
+     "md": "|date       |phase  | cloud| cloud shadow| terrain shadow| fire area clear| valid|time uncertain | rank|\n|:----------|:------|-----:|------------:|--------------:|---------------:|-----:|:--------------|----:|\n|2022-12-15 |before |   4.6|          5.2|            1.5|            92.8|  88.7|False          |   10|\n|2022-12-20 |before | 100.0|          0.0|            0.0|             0.0|   0.0|False          |   12|\n|2022-12-25 |before |   0.0|          0.0|            2.4|            99.8|  97.3|False          |    9|\n|2022-12-30 |before | 100.0|          0.0|            0.0|             0.0|   0.0|False          |   11|\n|2023-01-04 |before |   0.3|          0.4|            2.2|            99.8|  97.1|False          |    8|\n|2023-01-09 |before |   0.0|          0.0|            2.2|            99.8|  97.8|False          |    7|\n|2023-01-14 |before |   0.0|          0.1|            2.1|            99.8|  97.8|False          |    6|\n|2023-01-19 |before |   0.0|          0.0|            1.7|            99.9|  98.3|False          |    5|\n|2023-01-24 |before |   0.0|          0.0|            1.4|            99.9|  98.6|False          |    4|\n|2023-01-29 |before |   0.0|          0.0|            1.0|           100.0|  99.0|False          |    2|\n|2023-02-03 |before |   0.0|          0.0|            0.8|           100.0|  99.2|False          |    1|\n|2023-02-08 |before |  13.4|          5.3|            0.3|           100.0|  80.8|False          |    3|\n|2023-02-13 |after  |   0.0|          0.0|            0.3|           100.0|  99.7|False          |    1|\n|2023-02-18 |after  |   0.0|          0.0|            0.2|           100.0|  99.8|False          |    2|\n|2023-02-23 |after  |  31.2|          2.2|            0.0|            96.1|  66.6|False          |    6|\n|2023-02-28 |after  |   9.7|          7.0|            0.0|            99.5|  83.3|False          |    4|\n|2023-03-05 |after  |  14.2|          8.0|            0.0|           100.0|  77.8|False          |    5|\n|2023-03-10 |after  |   0.3|          0.0|            0.0|           100.0|  99.7|False          |    3|\n|2023-03-15 |after  |  50.7|          4.2|            0.0|            49.4|  45.1|False          |   10|\n|2023-03-20 |after  | 100.0|          0.0|            0.0|             0.0|   0.0|False          |   11|\n|2023-03-25 |after  |  99.1|          0.3|            0.0|             0.0|   0.6|False          |   12|\n|2023-03-30 |after  |  64.5|          1.2|            0.0|            75.4|  34.3|False          |    9|\n|2023-04-04 |after  |  53.7|          1.0|            0.0|            95.9|  45.3|False          |    8|\n|2023-04-09 |after  |   0.4|          0.4|            0.0|           100.0|  99.2|False          |    7|"
+    },
+    {
+     "type": "text",
+     "md": "|date       | scl pct| prob pct| csplus pct| scl csplus overlap|\n|:----------|-------:|--------:|----------:|------------------:|\n|2023-02-03 |     0.0|      0.0|        0.0|                   |\n|2023-02-13 |     0.0|      0.0|        0.0|                   |\n|2023-02-23 |    33.4|     31.0|       42.2|               0.71|\n|2023-02-28 |    16.7|     14.0|       14.3|               0.59|\n|2023-03-05 |    22.2|     20.2|       19.3|               0.74|\n|2023-03-15 |    55.0|     50.9|       55.7|               0.90|\n|2023-03-30 |    65.7|     54.9|       77.6|               0.82|\n|2023-04-04 |    54.7|     50.2|       61.9|               0.85|\n\n\n\n\n|correction | dnbr spread| r dnbr light change| r nir light post| r nbr light post| n control|note                                                                                                                                                      |better |\n|:----------|-----------:|-------------------:|----------------:|----------------:|---------:|:---------------------------------------------------------------------------------------------------------------------------------------------------------|:------|\n|none       |       0.066|              -0.484|           -0.392|            -0.42|    344173|                                                                                                                                                          |False  |\n|C          |            |                    |                 |                 |          |NIR does not rise with sunlight in the pre-fire image: sunny and shaded slopes carry different vegetation, so a terrain correction cannot be fitted here. |False  |\n|SCS+C      |            |                    |                 |                 |          |NIR does not rise with sunlight in the pre-fire image: sunny and shaded slopes carry different vegetation, so a terrain correction cannot be fitted here. |False  |"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Before, during and after"
+  },
+  {
+   "type": "code",
+   "id": "before",
+   "code": "start(\"Before, during and after\")\nif (!ft_figure(cfg, \"before_after\", \"Before and after. Cross: fire point. Triangles: active-fire detections.\")) none(run(\"00 (R version)\"))\nif (is.null(cfg$during_date)) para(\"No clear image was taken while the fire burned.\", \"no\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "*Figure in the report: Before and after. Cross: fire point. Triangles: active-fire detections.*"
+    },
+    {
+     "type": "text",
+     "md": "No clear image was taken while the fire burned."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Active-fire detections"
+  },
+  {
+   "type": "code",
+   "id": "hotspots",
+   "code": "start(\"Active-fire detections\")\nif (!ft_figure(cfg, \"hotspots\", \"Each point is the centre of a 375 m (VIIRS) or 1 km (MODIS) pixel, not the edge of the burn.\")) none(\"no detections in the box, or no FIRMS file.\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "*Figure in the report: Each point is the centre of a 375 m (VIIRS) or 1 km (MODIS) pixel, not the edge of the burn.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Burned area"
+  },
+  {
+   "type": "code",
+   "id": "area",
+   "code": "start(\"Burned area\")\nif (put(\"burned_area_methods\", why = run(\"01\"))) {\n  para(\"Change on unburned land (offset), which is reported and subtracted only on request:\"); put(\"offset_comparison\")\n  x <- ft_figure(cfg, \"sensitivity\", \"How the burned area depends on each setting. This is sensitivity to choices, not a confidence interval.\")\n  put(\"perimeter_checks\")\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "|method                                   | threshold|basis                   | area ha| patches| F1 agreement with outline|\n|:----------------------------------------|---------:|:-----------------------|-------:|-------:|-------------------------:|\n|dNBR >= 0.10 (fixed)                     |     0.100|conventional            |   152.9|       7|                     1.000|\n|dNBR >= 0.27 (fixed)                     |     0.270|conventional            |    23.0|       2|                     0.261|\n|dNBR Otsu, whole box                     |     0.045|histogram of the box    |   222.7|      12|                     0.755|\n|dNBR Otsu, fire zone                     |     0.083|histogram near the fire |   177.5|       7|                     0.898|\n|dNBR adaptive (95% of unburned controls) |     0.140|control pixels          |    97.2|       1|                     0.778|\n|RBR >= 0.10 (fixed)                      |     0.100|conventional            |   117.1|       2|                     0.853|\n|RdNBR Otsu, fire zone                    |     0.288|histogram near the fire |    75.2|       3|                     0.656|\n|composite dNBR >= 0.10                   |     0.100|median of several dates |   191.0|       4|                     0.716|\n\n\n\n\nChange on unburned land (offset), which is reported and subtracted only on request:\n\n\n\n|method                                            | offset| n control| strata| share of fire matched| outline ha|\n|:-------------------------------------------------|------:|---------:|------:|---------------------:|----------:|\n|raw (no correction)                               |  0.000|         0|       |                      |     152.87|\n|median of all far pixels                          |  0.040|    350207|       |                      |      98.01|\n|matched controls (elevation, aspect, slope, NDVI) |  0.034|    214769|     59|                 0.985|     103.99|\n\n\n\n\n*Figure in the report: How the burned area depends on each setting. This is sensitivity to choices, not a confidence interval.*\n\n\n\n|check                           |result |\n|:-------------------------------|:------|\n|outline ha                      |152.9  |\n|touches box edge                |FALSE  |\n|unburned islands                |219    |\n|unburned islands ha             |5.4    |\n|unobserved inside ha            |1.2    |\n|unobserved in fire zone ha      |19     |\n|boundary next to unobserved pct |6.3    |\n|hotspots in box                 |18     |\n|hotspots over 375m from outline |3      |"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Burn severity"
+  },
+  {
+   "type": "code",
+   "id": "severity",
+   "code": "start(\"Burn severity\")\nif (put(\"severity_areas\", c(\"class\", \"dnbr_from\", \"dnbr_to\", \"inside_outline_ha\", \"status\"), run(\"01\"))) {\n  x <- ft_figure(cfg, \"severity\", \"Provisional severity classes (dNBR).\")\n  para(\"The class limits come from North American forests (Key & Benson 2006). No field plots have been used to calibrate them in Bhutan.\", \"warn\")\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "|class                                    | dnbr from| dnbr to| inside outline ha|status                                 |\n|:----------------------------------------|---------:|-------:|-----------------:|:--------------------------------------|\n|Negative dNBR (greening or other change) |      -Inf|   -0.10|               0.0|provisional, not calibrated for Bhutan |\n|Unburned or low spectral change          |     -0.10|    0.10|               0.0|provisional, not calibrated for Bhutan |\n|Low                                      |      0.10|    0.27|             119.1|provisional, not calibrated for Bhutan |\n|Moderate-low                             |      0.27|    0.44|              27.7|provisional, not calibrated for Bhutan |\n|Moderate-high                            |      0.44|    0.66|               5.8|provisional, not calibrated for Bhutan |\n|High                                     |      0.66|     Inf|               0.4|provisional, not calibrated for Bhutan |\n\n\n\n\n*Figure in the report: Provisional severity classes (dNBR).*\n\n\n\n> The class limits come from North American forests (Key & Benson 2006). No field plots have been used to calibrate them in Bhutan."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Machine learning"
+  },
+  {
+   "type": "code",
+   "id": "ml",
+   "code": "start(\"Machine learning\")\nif (put(\"ml_models\", c(\"selected\", \"model\", \"predictors\", \"circular\", \"threshold\", \"cv_PR_AUC\", \"cv_F1\", \"test_precision\", \"test_recall\", \"test_F1\", \"test_PR_AUC\"), run(\"02\"))) {\n  if (is.null(cfg$reference$file)) para(\"The labels were made from dNBR and hotspots. These scores show agreement with that outline, not accuracy.\", \"warn\")\n  x <- ft_figure(cfg, \"ml_evaluation\", \"Evaluation on blocks of ground not used in training.\"); x <- ft_figure(cfg, \"ml_map\", \"Burn probability and burned area.\")\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "|selected |model    |predictors   |circular | threshold| cv PR AUC| cv F1| test precision| test recall| test F1| test PR AUC|\n|:--------|:--------|:------------|:--------|---------:|---------:|-----:|--------------:|-----------:|-------:|-----------:|\n|FALSE    |logistic |post         |FALSE    |      0.53|     0.959| 0.931|          0.967|       0.979|   0.973|       0.996|\n|FALSE    |rf       |post         |FALSE    |      0.53|     0.963| 0.922|          0.988|       0.979|   0.983|       0.998|\n|FALSE    |xgb      |post         |FALSE    |      0.40|     0.967| 0.924|          0.959|       0.985|   0.972|       0.998|\n|FALSE    |logistic |post_terrain |FALSE    |      0.68|     0.966| 0.930|          0.978|       0.928|   0.952|       0.995|\n|FALSE    |rf       |post_terrain |FALSE    |      0.60|     0.964| 0.927|          0.997|       0.967|   0.982|       0.998|\n|TRUE     |xgb      |post_terrain |FALSE    |      0.65|     0.974| 0.925|          0.988|       0.979|   0.983|       0.999|\n|FALSE    |logistic |pre_post     |TRUE     |      0.24|     0.995| 0.972|          0.997|       1.000|   0.999|       1.000|\n|FALSE    |rf       |pre_post     |TRUE     |      0.29|     1.000| 0.998|          1.000|       1.000|   1.000|       1.000|\n|FALSE    |xgb      |pre_post     |TRUE     |      0.27|     1.000| 0.998|          1.000|       1.000|   1.000|       1.000|\n\n\n\n\n> The labels were made from dNBR and hotspots. These scores show agreement with that outline, not accuracy.\n\n\n\n*Figure in the report: Evaluation on blocks of ground not used in training.*\n\n\n\n*Figure in the report: Burn probability and burned area.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Validation and uncertainty"
+  },
+  {
+   "type": "code",
+   "id": "validation",
+   "code": "start(\"Validation\")\nif (!put(\"accuracy\")) none(\"no completed reference points (reference/validation_points.csv). Accuracy is unknown.\")\nif (put(\"perimeter_comparison\", c(\"perimeter\", \"measures\", \"map\", \"map_ha\", \"precision_users\", \"recall_producers\", \"F1\", \"IoU\"))) para(\"Rows marked 'agreement only' compare with a perimeter that was itself made from satellite change.\", \"cap\")\nstart(\"Uncertainty\")\nput(\"area_comparison\", why = run(\"03\"))\nx <- ft_figure(cfg, \"uncertainty\", \"Where the maps agree, how firm the change is, and what was not observed.\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "Not available: no completed reference points (reference/validation_points.csv). Accuracy is unknown."
+    },
+    {
+     "type": "text",
+     "md": "|perimeter                     |measures                         |map                                      | map ha| precision users| recall producers|    F1|   IoU|\n|:-----------------------------|:--------------------------------|:----------------------------------------|------:|---------------:|----------------:|-----:|-----:|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR >= 0.10 (fixed)                     |  152.9|           0.548|            0.677| 0.605| 0.434|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR Otsu, whole box                     |  222.7|           0.416|            0.739| 0.533| 0.363|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR Otsu, fire zone                     |  177.5|           0.501|            0.702| 0.585| 0.413|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |dNBR adaptive (95% of unburned controls) |   97.2|           0.734|            0.591| 0.655| 0.487|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |RBR >= 0.10 (fixed)                      |  117.1|           0.668|            0.648| 0.658| 0.491|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |RdNBR Otsu, fire zone                    |   75.2|           0.741|            0.462| 0.569| 0.397|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |provisional outline                      |  152.9|           0.548|            0.677| 0.605| 0.434|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) logistic                          |  146.7|           0.594|            0.720| 0.651| 0.482|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) rf                                |  143.9|           0.604|            0.717| 0.656| 0.488|\n|Project patch DOFPS_2023_ID87 |agreement only (not independent) |ML (R) xgb                               |  161.7|           0.558|            0.734| 0.634| 0.464|\n\n\n\n\nRows marked 'agreement only' compare with a perimeter that was itself made from satellite change."
+    },
+    {
+     "type": "text",
+     "md": "|method                                   | area ha| reported ha| difference ha| difference pct| upper if all unseen near fire burned ha|\n|:----------------------------------------|-------:|-----------:|-------------:|--------------:|---------------------------------------:|\n|dNBR >= 0.10 (fixed)                     |   152.9|       234.7|         -81.8|          -34.9|                                   171.9|\n|dNBR Otsu, whole box                     |   222.7|       234.7|         -12.0|           -5.1|                                   241.7|\n|dNBR Otsu, fire zone                     |   177.5|       234.7|         -57.2|          -24.4|                                   196.6|\n|dNBR adaptive (95% of unburned controls) |    97.2|       234.7|        -137.5|          -58.6|                                   116.3|\n|RBR >= 0.10 (fixed)                      |   117.1|       234.7|        -117.6|          -50.1|                                   136.2|\n|RdNBR Otsu, fire zone                    |    75.2|       234.7|        -159.5|          -67.9|                                    94.3|\n|provisional outline                      |   152.9|       234.7|         -81.8|          -34.9|                                   171.9|\n|ML (R) logistic                          |   146.7|       234.7|         -88.1|          -37.5|                                   165.7|\n|ML (R) rf                                |   143.9|       234.7|         -90.8|          -38.7|                                   163.0|\n|ML (R) xgb                               |   161.7|       234.7|         -73.0|          -31.1|                                   180.8|"
+    },
+    {
+     "type": "text",
+     "md": "*Figure in the report: Where the maps agree, how firm the change is, and what was not observed.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Forest, land cover and terrain"
+  },
+  {
+   "type": "code",
+   "id": "forest",
+   "code": "start(\"Forest, land cover and terrain\")\nany <- FALSE\nfor (n in c(\"forest_type\", \"land_cover\", \"gewog\", \"elevation_band\", \"slope_class\", \"aspect_class\", \"protected_area\", \"biological_corridor\")) any <- put(paste0(\"impact_\", n)) || any\nif (any) x <- ft_figure(cfg, \"impact\", \"Forest types, buildings near the burn, and the screening order for field visits.\") else none(run(\"04\"))",
+   "out": [
+    {
+     "type": "text",
+     "md": "|forest type             | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Non Forest              |     108.8|      71.2|           0|   81.3|            24.3|              3.2|     0.1|          3199.9|\n|Blue Pine Forest        |      44.0|      28.8|           0|   37.8|             3.4|              2.6|     0.3|          2015.4|\n|Cool Broadleaved Forest |       0.0|       0.0|           0|    0.0|             0.0|              0.0|     0.0|           179.5|\n\n\n\n\n|land cover       | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:----------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Shrubs           |      79.1|      51.7|           0|   56.6|            19.5|              2.9|     0.1|          1908.9|\n|Forests          |      59.0|      38.6|           0|   48.6|             7.3|              2.8|     0.3|          2816.6|\n|Meadows          |      14.5|       9.5|           0|   13.6|             0.9|              0.0|     0.0|           920.9|\n|Agriculture Land |       0.3|       0.2|           0|    0.3|             0.0|              0.0|     0.0|           580.8|\n\n\n\n\n|gewog  | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Mewang |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            5854|\n\n\n\n\n|elevation band | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:--------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|2400-2600 m    |      80.8|      52.8|           0|   63.0|            12.9|              4.5|     0.4|            1627|\n|2600-2800 m    |      37.1|      24.3|           0|   26.6|             9.6|              0.8|     0.0|            1436|\n|2200-2400 m    |      22.4|      14.6|           0|   18.1|             4.0|              0.3|     0.0|            1248|\n|2800-3000 m    |      12.6|       8.2|           0|   11.3|             1.2|              0.1|     0.0|            1034|\n|2000-2200 m    |       0.0|       0.0|           0|    0.0|             0.0|              0.0|     0.0|              79|\n\n\n\n\n|slope class | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|15-30°      |      96.2|      62.9|           0|   74.4|            17.9|              3.6|     0.2|          3079.0|\n|30-45°      |      49.3|      32.2|           0|   40.1|             8.1|              1.1|     0.0|          2324.9|\n|5-15°       |       6.8|       4.5|           0|    4.0|             1.7|              1.0|     0.1|           718.9|\n|over 45°    |       0.4|       0.3|           0|    0.4|             0.0|              0.0|     0.0|           184.1|\n|0-5°        |       0.2|       0.1|           0|    0.1|             0.0|              0.0|     0.0|            93.1|\n\n\n\n\n|aspect class    | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:---------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|west            |      98.5|      64.4|           0|   71.3|            21.7|              5.2|     0.3|          1603.1|\n|south           |      33.8|      22.1|           0|   27.4|             5.8|              0.6|     0.0|          1665.3|\n|north           |      17.6|      11.5|           0|   17.5|             0.1|              0.0|     0.0|          1557.9|\n|east            |       2.8|       1.8|           0|    2.8|             0.0|              0.0|     0.0|          1480.6|\n|flat (under 5°) |       0.2|       0.1|           0|    0.1|             0.0|              0.0|     0.0|            93.1|\n\n\n\n\n|protected area    | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|outside the layer |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|\n\n\n\n\n|biological corridor | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-------------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|outside the layer   |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|"
+    },
+    {
+     "type": "text",
+     "md": "*Figure in the report: Forest types, buildings near the burn, and the screening order for field visits.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Biomass and carbon"
+  },
+  {
+   "type": "code",
+   "id": "biomass",
+   "code": "start(\"Biomass and carbon\")\nput(\"biomass_summary\")\nif (put(\"biomass_by_severity\", why = paste(run(\"04\"), \"Or there is no biomass layer.\"))) para(\"Standing stock before the fire. It was not all burned.\", \"warn\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|item                                        |value                                                                           |\n|:-------------------------------------------|:-------------------------------------------------------------------------------|\n|source                                      |CTrees global AGB v2, 100 m, 2022                                               |\n|mean AGB (Mg/ha)                            |48.5                                                                            |\n|AGB exposed (Mg)                            |7,412                                                                           |\n|uncertainty if errors are fully shared (Mg) |3,999                                                                           |\n|uncertainty if errors are independent (Mg)  |286                                                                             |\n|carbon exposed (Mg C)                       |3,484                                                                           |\n|biomass lost                                |not calculated: no validated loss fraction by severity class                    |\n|carbon emitted                              |not calculated: needs a loss fraction and a combustion factor for these forests |"
+    },
+    {
+     "type": "text",
+     "md": "|class         | area ha| agb exposed Mg| carbon exposed MgC|\n|:-------------|-------:|--------------:|------------------:|\n|Unburned      |     0.0|            0.0|                0.0|\n|Low           |   119.1|         5972.8|             2807.2|\n|Moderate-low  |    27.7|         1139.3|              535.5|\n|Moderate-high |     5.8|          280.1|              131.6|\n|High          |     0.4|           20.2|                9.5|\n\n\n\n\n> Standing stock before the fire. It was not all burned."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Settlements and infrastructure"
+  },
+  {
+   "type": "code",
+   "id": "exposure",
+   "code": "start(\"Settlements and infrastructure\")\nif (put(\"exposure\", why = run(\"04\"))) para(\"These are items inside or near the outline. No damage has been verified.\", \"warn\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|item          |zone               | value|\n|:-------------|:------------------|-----:|\n|roads (km)    |inside the outline |  0.48|\n|roads (km)    |0-100 m            |  3.87|\n|roads (km)    |100-250 m          |  7.00|\n|roads (km)    |250-500 m          | 14.70|\n|roads (km)    |500-1000 m         | 19.15|\n|farmland (ha) |inside the outline |  0.30|\n\n\n\n\n> These are items inside or near the outline. No damage has been verified."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Vegetation recovery"
+  },
+  {
+   "type": "code",
+   "id": "recovery",
+   "code": "start(\"Vegetation recovery\")\nif (put(\"recovery_summary\", why = run(\"05\"))) {\n  x <- ft_figure(cfg, \"recovery_series\", \"NDVI and NBR through time. Lower row: after removing season and year with unburned land.\")\n  x <- ft_figure(cfg, \"recovery_maps\", \"Share of the NBR drop regained.\"); put(\"recovery_by_site\")\n  para(\"Spectral recovery only. Grass and shrubs raise NDVI and NBR long before trees return.\", \"warn\")\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "|index |group         | initial drop| recovered 1yr pct| recovered 2yr pct| recovered 3yr pct| years to target|last window | last 12 months recovered pct|note                             |\n|:-----|:-------------|------------:|-----------------:|-----------------:|-----------------:|---------------:|:-----------|----------------------------:|:--------------------------------|\n|NDVI  |Low           |       -0.168|              54.8|              66.9|              64.4|            1.42|2026-11-16  |                         79.9|                                 |\n|NDVI  |Moderate-low  |       -0.287|              39.0|              51.7|              46.9|                |2026-11-16  |                         58.9|target not reached in the record |\n|NDVI  |Moderate-high |       -0.383|              24.2|              39.6|              34.5|                |2026-11-16  |                         52.3|target not reached in the record |\n|EVI   |Low           |       -0.091|              56.0|              80.5|              72.7|            0.92|2026-11-16  |                         99.7|                                 |\n|EVI   |Moderate-low  |       -0.171|              39.7|              59.0|              51.0|                |2026-11-16  |                         67.1|target not reached in the record |\n|EVI   |Moderate-high |       -0.228|              31.7|              57.3|              47.0|                |2026-11-16  |                         66.9|target not reached in the record |\n|NBR   |Low           |       -0.199|              39.0|              73.5|              68.4|            1.25|2026-11-16  |                         89.9|                                 |\n|NBR   |Moderate-low  |       -0.404|              26.6|              57.2|              52.6|                |2026-11-16  |                         63.8|target not reached in the record |\n|NBR   |Moderate-high |       -0.629|              27.3|              59.0|              54.5|                |2026-11-16  |                         66.8|target not reached in the record |\n|NDMI  |Low           |       -0.109|              22.7|              58.4|              42.8|            1.42|2026-11-16  |                         73.9|                                 |\n|NDMI  |Moderate-low  |       -0.216|              14.6|              44.3|              30.0|                |2026-11-16  |                         44.8|target not reached in the record |\n|NDMI  |Moderate-high |       -0.388|              22.5|              52.0|              41.8|                |2026-11-16  |                         57.6|target not reached in the record |\n\n\n\n\n*Figure in the report: NDVI and NBR through time. Lower row: after removing season and year with unburned land.*\n\n\n\n*Figure in the report: Share of the NBR drop regained.*\n\n\n\n|factor      |class            | area ha| median regained pct|year |\n|:-----------|:----------------|-------:|-------------------:|:----|\n|forest type |Blue Pine Forest |    21.4|                  68|3yr  |\n|forest type |Non Forest       |   109.3|                  85|3yr  |\n|slope       |5-15°            |     5.7|                  67|3yr  |\n|slope       |15-30°           |    78.4|                  75|3yr  |\n|slope       |30-45°           |    46.1|                 100|3yr  |\n|aspect      |north            |     4.8|                  99|3yr  |\n|aspect      |south            |    33.7|                 141|3yr  |\n|aspect      |west             |    91.1|                  72|3yr  |\n\n\n\n\n> Spectral recovery only. Grass and shrubs raise NDVI and NBR long before trees return."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Restoration screening"
+  },
+  {
+   "type": "code",
+   "id": "restoration",
+   "code": "start(\"Restoration screening\")\nif (put(\"restoration_criteria\", why = run(\"04\"))) para(\"The map orders places for a visit. Before planting or soil work, check seed trees, natural regeneration, gullies and grazing on the ground.\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|criterion   | weight|scoring                                    | mean score in outline| top third unchanged if weight doubled pct|\n|:-----------|------:|:------------------------------------------|---------------------:|-----------------------------------------:|\n|severity    |      1|dNBR 0.1 = 0 to 0.66 = 1                   |                 0.204|                                        86|\n|slope       |      1|10° = 0 to 40° = 1 (stands in for erosion) |                 0.540|                                        79|\n|near_stream |      1|at the stream = 1, 200 m away = 0          |                 0.024|                                        98|\n|forest      |      1|mapped as forest = 1                       |                 0.288|                                        98|\n|protected   |      1|inside a protected area or corridor = 1    |                 0.000|                                       100|\n\n\n\n\nThe map orders places for a visit. Before planting or soil work, check seed trees, natural regeneration, gullies and grazing on the ground."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Limitations\n\n* Severity classes are not calibrated for Bhutan.\n* Agreement between maps is not proof that they are right: most use the same two images.\n* One fire says nothing about accuracy elsewhere in Bhutan."
+  },
+  {
+   "type": "code",
+   "id": "missing",
+   "code": "if (length(missing)) { para(\"Sections without results:\"); print(knitr::kable(data.frame(Section = names(missing), Reason = unlist(missing)), row.names = FALSE)) }\npy <- names(used)[used == \"Python\"]\nif (length(py)) para(paste(\"Tables taken from the Python results:\", paste(gsub(\"_\", \" \", py), collapse = \", \")), \"cap\")\n# all tables in one Excel file\nf <- unique(sub(paste0(\"^\", FIRE_ID, \"_\"), \"\", sub(\"\\\\.csv$\", \"\", c(list.files(file.path(cfg$dir, \"outputs\", \"R\"), \"\\\\.csv$\"), list.files(file.path(cfg$dir, \"outputs\", \"tables\"), \"\\\\.csv$\")))))\nf <- setdiff(f, c(\"runs\", \"validation_form_CREW\", \"training\", \"RF_grid\"))\ntabs <- Filter(Negate(is.null), setNames(lapply(f, function(n) ft_result(cfg, n)), make.unique(substr(f, 1, 28))))\nif (requireNamespace(\"openxlsx\", quietly = TRUE) && length(tabs)) {\n  openxlsx::write.xlsx(tabs, ft_out(cfg, \"tables.xlsx\"), overwrite = TRUE); para(paste(\"All tables:\", basename(ft_out(cfg, \"tables.xlsx\"))), \"cap\")\n} else para(\"The Excel file needs install.packages(\\\"openxlsx\\\"). The CSV files hold the same tables.\", \"cap\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "Sections without results:\n\n\n\n|Section    |Reason                                                                                |\n|:----------|:-------------------------------------------------------------------------------------|\n|Validation |no completed reference points (reference/validation_points.csv). Accuracy is unknown. |"
+    },
+    {
+     "type": "text",
+     "md": "Tables taken from the Python results: image inventory, cloud mask comparison, terrain correction test"
+    },
+    {
+     "type": "text",
+     "md": "All tables: MEWANG_2023_tables.xlsx"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## References\n\n* Key, C. H., & Benson, N. C. (2006). Landscape Assessment. USDA Forest Service RMRS-GTR-164-CD.\n* IPCC (2006). Guidelines for National Greenhouse Gas Inventories, Vol. 4 (carbon fraction 0.47).\n* Miller, J. D., & Thode, A. E. (2007). Remote Sensing of Environment, 109, 66-80.\n* Olofsson, P., et al. (2014). Remote Sensing of Environment, 148, 42-57.\n* Parks, S. A., Dillon, G. K., & Miller, C. (2014). Remote Sensing, 6, 1827-1844.\n* Schroeder, W., et al. (2014). Remote Sensing of Environment, 143, 85-96."
+  }
+ ]
+}

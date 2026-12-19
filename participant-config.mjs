@@ -141,7 +141,7 @@ export function participantConfig(config, read) {
   const SETUP = { background: ["1-1", "1-2", "1-3", "1-4", "2-1", "2-2", "2-3"], data: ["4-1", "4-2", "4-7"] };
   const used = new Set([...Object.values(PAGES).flatMap((x) => x.sections), ...SETUP.background, ...SETUP.data]);
   for (const k of Object.keys(sections)) if (!used.has(k)) throw new Error(`Concept section ${k} is on no page`);
-  const setupHtml = (keys) => keys.map((k) => onlyHere(sections[k].html, "index.html")).join("\n");
+  const setupHtml = (keys) => keys.map((k) => onlyHere(sections[k].html, "setup.html")).join("\n");
   config.addGlobalData("setupConcepts", { background: setupHtml(SETUP.background), data: setupHtml(SETUP.data) });
   config.addGlobalData("participant", {
     release,
@@ -215,10 +215,10 @@ export function participantConfig(config, read) {
   config.addWatchTarget("participant-data/images.json");
   // The guide pages, in reading order (used by the contents rail and the previous / next links).
   config.addGlobalData("guidePages", [
-    { url: "index.html", n: 1, title: "Setup", sub: "Install R, download and check the project" },
+    { url: "setup.html", n: 1, title: "Setup", sub: "Install R, download and check the project" },
     ...practicals.map((p, i) => ({ url: PAGES[p.id].slug + ".html", n: i + 2, title: PAGES[p.id].short, sub: p.title })),
   ]);
-  config.addFilter("pageIndex", (pages, url) => pages.findIndex((g) => url.endsWith("/" + g.url) || url === g.url || (g.url === "index.html" && url === "/")));
+  config.addFilter("pageIndex", (pages, url) => pages.findIndex((g) => url.endsWith("/" + g.url) || url === g.url));
 
   // Light syntax colouring at build time: works offline, no script needed.
   const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

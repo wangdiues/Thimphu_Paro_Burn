@@ -13,7 +13,7 @@ const root = resolve("_site");
 const pages = ["index.html", "severity.html", "recovery.html", "cbi.html", "active-fire.html"];
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "assets", "participant"), { recursive: true });
-for (const file of ["tokens.css", "theme.js", "participant.css", "participant.js"])
+for (const file of ["tokens.css", "theme.js", "participant.css", "participant.js", "stars.js", "abbr.js"])
   copyFileSync(join(root, "assets", file), join(out, "assets", file));
 for (const file of readdirSync(join(root, "assets", "participant")).filter((f) => /\.(png|jpg)$/.test(f)))
   copyFileSync(join(root, "assets", "participant", file), join(out, "assets", "participant", file));
@@ -21,7 +21,8 @@ for (const file of readdirSync(join(root, "assets", "participant")).filter((f) =
 if (existsSync(join(root, "assets", "participant", "downloads")))
   cpSync(join(root, "assets", "participant", "downloads"), join(out, "assets", "participant", "downloads"), { recursive: true });
 for (const page of pages) {
-  let html = readFileSync(join(root, page), "utf8").replace('<main id="main" class="doc">',
+  // The notebook library is online only, so its link is left out.
+  let html = readFileSync(join(root, page === "index.html" ? "setup.html" : page), "utf8").replace(/href="setup\.html/g, 'href="index.html').replace(/<a [^>]*data-online-only[^>]*>.*?<\/a>/g, "").replace(/<aside aria-label="About these pages"><\/aside>/, "").replace('<main id="main" class="doc">',
     '<main id="main" class="doc">\n<p class="aside">Offline copy of the workshop pages, opened from the project folder.</p>');
   if (version) {
     html = html.replace(/(RStudio practicals v)\d+\.\d+\.\d+/g, (_, prefix) => prefix + version)

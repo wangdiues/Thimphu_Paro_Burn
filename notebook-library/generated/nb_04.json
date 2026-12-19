@@ -1,0 +1,300 @@
+{
+ "id": "04",
+ "file": "04_Post_Fire_Impact",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 04 · Post-fire impact assessment\n\nWhat lies inside the burned outline, and what is close to it. Layers are listed in `fire_toolkit/layers.json`; a missing layer\nonly skips its own table. **Exposure is not damage**, and biomass inside the outline is **not** biomass burned."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Open this notebook from fire_toolkit/notebooks/. The fire must have been prepared with notebook 00.\nimport os, sys\nfrom pathlib import Path\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nos.environ['FIRETK_ROOT'] = str(ROOT)\nsys.path.insert(0, str(ROOT / 'python'))\nimport pandas as pd\nfrom IPython.display import Image, display\nimport firetk as ft, ftk_common as fc\n\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')     # <- the only line to edit\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\ndef T(n):                                                   # a saved table, or a note if it was not made\n    f = fc.path(cfg, 'tables', n + '.csv')\n    return pd.read_csv(f) if f.exists() else pd.DataFrame({'not available': [n]})\ndef fig(n):\n    f = fc.path(cfg, 'figures', n + '.png')\n    display(Image(f)) if f.exists() else print('not available |', n)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "import ftk_impact as im\ns, tables = im.run(cfg)\nprint(s['outline'], 'outline,', s['outline_ha'], 'ha')\nfor k, v in s['not_available'].items(): print('not available |', k, '|', v)",
+   "out": [
+    {
+     "type": "console",
+     "text": "provisional outline, 152.9 ha\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_04_py_01",
+     "w": 1500,
+     "h": 453
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Forest, land cover, terrain and administration"
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "for k, t in tables.items():\n    print(k); display(t)",
+   "out": [
+    {
+     "type": "console",
+     "text": "forest_type\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">forest_type</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Non Forest</td>\n<td>108.8</td>\n<td>71.2</td>\n<td>0.0</td>\n<td>81.3</td>\n<td>24.3</td>\n<td>3.2</td>\n<td>0.1</td>\n<td>3199.9</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>Blue Pine Forest</td>\n<td>44.0</td>\n<td>28.8</td>\n<td>0.0</td>\n<td>37.8</td>\n<td>3.4</td>\n<td>2.6</td>\n<td>0.3</td>\n<td>2015.4</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>Cool Broadleaved Forest</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>179.5</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "land_cover\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">land_cover</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Shrubs</td>\n<td>79.1</td>\n<td>51.7</td>\n<td>0.0</td>\n<td>56.6</td>\n<td>19.5</td>\n<td>2.9</td>\n<td>0.1</td>\n<td>1908.9</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>Forests</td>\n<td>59.0</td>\n<td>38.6</td>\n<td>0.0</td>\n<td>48.6</td>\n<td>7.3</td>\n<td>2.8</td>\n<td>0.3</td>\n<td>2816.6</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>Meadows</td>\n<td>14.5</td>\n<td>9.5</td>\n<td>0.0</td>\n<td>13.6</td>\n<td>0.9</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>920.9</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>Agriculture Land</td>\n<td>0.3</td>\n<td>0.2</td>\n<td>0.0</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>580.8</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "dzongkhag\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">dzongkhag</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Thimphu</td>\n<td>152.9</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>119.1</td>\n<td>27.7</td>\n<td>5.8</td>\n<td>0.4</td>\n<td>6400.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "gewog\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">gewog</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Mewang</td>\n<td>152.9</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>119.1</td>\n<td>27.7</td>\n<td>5.8</td>\n<td>0.4</td>\n<td>5854.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "forest_division\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">forest_division</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Thimphu Forest Division</td>\n<td>152.9</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>119.1</td>\n<td>27.7</td>\n<td>5.8</td>\n<td>0.4</td>\n<td>6400.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "protected_area\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">protected_area</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>outside the layer</td>\n<td>152.9</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>119.1</td>\n<td>27.7</td>\n<td>5.8</td>\n<td>0.4</td>\n<td>6400.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "biological_corridor\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">biological_corridor</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>outside the layer</td>\n<td>152.9</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>119.1</td>\n<td>27.7</td>\n<td>5.8</td>\n<td>0.4</td>\n<td>6400.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "elevation_band\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">elevation_band</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>2400-2600 m</td>\n<td>80.8</td>\n<td>52.8</td>\n<td>0.0</td>\n<td>63.0</td>\n<td>12.9</td>\n<td>4.5</td>\n<td>0.4</td>\n<td>1626.8</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>2600-2800 m</td>\n<td>37.1</td>\n<td>24.3</td>\n<td>0.0</td>\n<td>26.6</td>\n<td>9.6</td>\n<td>0.8</td>\n<td>0.0</td>\n<td>1436.5</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>2200-2400 m</td>\n<td>22.4</td>\n<td>14.6</td>\n<td>0.0</td>\n<td>18.1</td>\n<td>4.0</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>1248.5</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>2800-3000 m</td>\n<td>12.6</td>\n<td>8.2</td>\n<td>0.0</td>\n<td>11.3</td>\n<td>1.2</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>1033.9</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>2000-2200 m</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>79.0</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "slope_class\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">slope_class</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>15-30°</td>\n<td>96.2</td>\n<td>62.9</td>\n<td>0.0</td>\n<td>74.4</td>\n<td>17.9</td>\n<td>3.6</td>\n<td>0.2</td>\n<td>3079.0</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>30-45°</td>\n<td>49.3</td>\n<td>32.2</td>\n<td>0.0</td>\n<td>40.1</td>\n<td>8.0</td>\n<td>1.1</td>\n<td>0.0</td>\n<td>2324.9</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>5-15°</td>\n<td>6.8</td>\n<td>4.5</td>\n<td>0.0</td>\n<td>4.0</td>\n<td>1.7</td>\n<td>1.0</td>\n<td>0.2</td>\n<td>718.9</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>over 45°</td>\n<td>0.4</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>0.4</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>184.1</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>0-5°</td>\n<td>0.2</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>93.1</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "aspect_class\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">aspect_class</th>\n<th scope=\"col\">burned_ha</th>\n<th scope=\"col\">share_pct</th>\n<th scope=\"col\">Unburned_ha</th>\n<th scope=\"col\">Low_ha</th>\n<th scope=\"col\">Moderate-low_ha</th>\n<th scope=\"col\">Moderate-high_ha</th>\n<th scope=\"col\">High_ha</th>\n<th scope=\"col\">class_in_box_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>west</td>\n<td>98.5</td>\n<td>64.4</td>\n<td>0.0</td>\n<td>71.3</td>\n<td>21.7</td>\n<td>5.2</td>\n<td>0.3</td>\n<td>1603.1</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>south</td>\n<td>33.8</td>\n<td>22.1</td>\n<td>0.0</td>\n<td>27.4</td>\n<td>5.8</td>\n<td>0.6</td>\n<td>0.0</td>\n<td>1665.3</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>north</td>\n<td>17.6</td>\n<td>11.5</td>\n<td>0.0</td>\n<td>17.5</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>1557.9</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>east</td>\n<td>2.8</td>\n<td>1.8</td>\n<td>0.0</td>\n<td>2.8</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>1480.6</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>flat (under 5°)</td>\n<td>0.2</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>93.1</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Biomass and carbon\n\nStanding stock in the year before the fire. Two uncertainty values are given: errors fully shared between cells (the cautious\none) and fully independent. Loss and emissions are calculated only if you enter validated fractions in `config.json → impact`."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "display(pd.Series(s['biomass']).to_frame('value')) if s['biomass'] else print(s['not_available']['biomass'])",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">source</th>\n<td>CTrees global AGB v2, 100 m, 2022</td>\n</tr>\n<tr>\n<th scope=\"row\">outline_with_data_pct</th>\n<td>100.0</td>\n</tr>\n<tr>\n<th scope=\"row\">mean_agb_Mg_per_ha</th>\n<td>48.5</td>\n</tr>\n<tr>\n<th scope=\"row\">agb_exposed_Mg</th>\n<td>7411</td>\n</tr>\n<tr>\n<th scope=\"row\">agb_uncertainty_Mg_if_errors_fully_shared</th>\n<td>3998</td>\n</tr>\n<tr>\n<th scope=\"row\">agb_uncertainty_Mg_if_errors_independent</th>\n<td>286</td>\n</tr>\n<tr>\n<th scope=\"row\">carbon_fraction</th>\n<td>0.47</td>\n</tr>\n<tr>\n<th scope=\"row\">carbon_exposed_MgC</th>\n<td>3483</td>\n</tr>\n<tr>\n<th scope=\"row\">note</th>\n<td>Standing stock inside the outline before the f...</td>\n</tr>\n<tr>\n<th scope=\"row\">agb_loss_Mg</th>\n<td>not calculated: no validated loss fraction by ...</td>\n</tr>\n<tr>\n<th scope=\"row\">carbon_emitted_MgC</th>\n<td>not calculated: needs a loss fraction and a co...</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Buildings, roads and farmland"
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "e = T('exposure')\ndisplay(e.pivot(index='zone', columns='item', values='value') if 'zone' in e else e)\nfor k, v in s['layer_notes'].items(): print(k, '|', v)",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\">item</th>\n<th scope=\"col\">farmland (ha)</th>\n<th scope=\"col\">roads (km)</th>\n</tr>\n<tr>\n<th scope=\"col\">zone</th>\n<th scope=\"col\"></th>\n<th scope=\"col\"></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0-100 m</th>\n<td>NaN</td>\n<td>3.87</td>\n</tr>\n<tr>\n<th scope=\"row\">100-250 m</th>\n<td>NaN</td>\n<td>7.00</td>\n</tr>\n<tr>\n<th scope=\"row\">250-500 m</th>\n<td>NaN</td>\n<td>14.70</td>\n</tr>\n<tr>\n<th scope=\"row\">500-1000 m</th>\n<td>NaN</td>\n<td>19.15</td>\n</tr>\n<tr>\n<th scope=\"row\">inside the outline</th>\n<td>0.3</td>\n<td>0.48</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "buildings | Layer 'buildings' is not available.\nroads | National road network layer; its survey date is not recorded.\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Where to go first\n\nA weighted mean of simple criteria. It orders places for a visit; it does not predict erosion or forest recovery. The last\ncolumn shows how much the top third changes if one weight is doubled."
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "display(T('restoration_criteria'))\nfig('impact')",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">criterion</th>\n<th scope=\"col\">weight</th>\n<th scope=\"col\">scoring</th>\n<th scope=\"col\">mean_score_in_outline</th>\n<th scope=\"col\">top_third_unchanged_if_weight_doubled_pct</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>severity</td>\n<td>1.0</td>\n<td>dNBR 0.1 = 0 to 0.66 = 1</td>\n<td>0.204</td>\n<td>86</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>slope</td>\n<td>1.0</td>\n<td>10° = 0 to 40° = 1 (stands in for erosion; no ...</td>\n<td>0.540</td>\n<td>79</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>near_stream</td>\n<td>1.0</td>\n<td>at the stream = 1, 200 m away = 0</td>\n<td>0.024</td>\n<td>98</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>forest</td>\n<td>1.0</td>\n<td>mapped as forest = 1</td>\n<td>0.288</td>\n<td>98</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>protected</td>\n<td>1.0</td>\n<td>inside a protected area or corridor = 1</td>\n<td>0.000</td>\n<td>100</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\nWhat lies inside the burned outline, and what is close to it. Layers are listed in `fire_toolkit/layers.json`; a missing layer only skips\nits own table. **Exposure is not damage**, and biomass inside the outline is **not** biomass burned.\nIn RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:\n`rmarkdown::render(\"04_Post_Fire_Impact.Rmd\", params = list(fire_id = \"MY_FIRE\"))`.\nResults go to `fires/<FIRE_ID>/outputs/R/`. Extra package: `install.packages(\"sf\")`."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = \"center\", out.width = \"100%\")\nshow <- ft_show\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nft_summary(cfg)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "fire",
+   "code": "F <- ft_load_fire(cfg)\ncat(sprintf(\"%s outline: %.1f ha\\n\", F$ref_kind, sum(F$ref) * F$ha))\nif (!any(F$ref)) { cat(\"The outline is empty: there is no impact to assess.\\n\"); knitr::knit_exit() }",
+   "out": [
+    {
+     "type": "console",
+     "text": "provisional outline: 152.9 ha"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Forest, land cover and administration"
+  },
+  {
+   "type": "code",
+   "id": "layers",
+   "code": "forest <- NULL\nfor (k in c(\"forest_type\", \"land_cover\", \"dzongkhag\", \"gewog\", \"forest_division\", \"protected_areas\", \"corridors\")) {\n  cl <- ft_try(ft_classes(cfg, F, k), k)\n  if (is.null(cl)) next\n  if (k == \"forest_type\") forest <- cl\n  name <- switch(k, protected_areas = \"protected_area\", corridors = \"biological_corridor\", k)\n  t <- ft_save_table(cfg, ft_area_by(cfg, F, cl, name), paste0(\"impact_\", name))\n  print(show(t, caption = gsub(\"_\", \" \", name)))\n}",
+   "out": [
+    {
+     "type": "text",
+     "md": "Table: forest type\n\n|forest type             | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Non Forest              |     108.8|      71.2|           0|   81.3|            24.3|              3.2|     0.1|          3199.9|\n|Blue Pine Forest        |      44.0|      28.8|           0|   37.8|             3.4|              2.6|     0.3|          2015.4|\n|Cool Broadleaved Forest |       0.0|       0.0|           0|    0.0|             0.0|              0.0|     0.0|           179.5|\n\n\nTable: land cover\n\n|land cover       | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:----------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Shrubs           |      79.1|      51.7|           0|   56.6|            19.5|              2.9|     0.1|          1908.9|\n|Forests          |      59.0|      38.6|           0|   48.6|             7.3|              2.8|     0.3|          2816.6|\n|Meadows          |      14.5|       9.5|           0|   13.6|             0.9|              0.0|     0.0|           920.9|\n|Agriculture Land |       0.3|       0.2|           0|    0.3|             0.0|              0.0|     0.0|           580.8|\n\n\nTable: dzongkhag\n\n|dzongkhag | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:---------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Thimphu   |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|\n\n\nTable: gewog\n\n|gewog  | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Mewang |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            5854|\n\n\nTable: forest division\n\n|forest division         | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|Thimphu Forest Division |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|\n\n\nTable: protected area\n\n|protected area    | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|outside the layer |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|\n\n\nTable: biological corridor\n\n|biological corridor | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-------------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|outside the layer   |     152.9|       100|           0|  119.1|            27.7|              5.8|     0.4|            6400|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Terrain"
+  },
+  {
+   "type": "code",
+   "id": "terrain",
+   "code": "tc <- ft_try(ft_terrain_classes(cfg, F), \"terrain\")\nfor (k in names(tc)) print(show(ft_save_table(cfg, ft_area_by(cfg, F, tc[[k]], k), paste0(\"impact_\", k)), caption = gsub(\"_\", \" \", k)))",
+   "out": [
+    {
+     "type": "text",
+     "md": "Table: elevation band\n\n|elevation band | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:--------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|2400-2600 m    |      80.8|      52.8|           0|   63.0|            12.9|              4.5|     0.4|            1627|\n|2600-2800 m    |      37.1|      24.3|           0|   26.6|             9.6|              0.8|     0.0|            1436|\n|2200-2400 m    |      22.4|      14.6|           0|   18.1|             4.0|              0.3|     0.0|            1248|\n|2800-3000 m    |      12.6|       8.2|           0|   11.3|             1.2|              0.1|     0.0|            1034|\n|2000-2200 m    |       0.0|       0.0|           0|    0.0|             0.0|              0.0|     0.0|              79|\n\n\nTable: slope class\n\n|slope class | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:-----------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|15-30°      |      96.2|      62.9|           0|   74.4|            17.9|              3.6|     0.2|          3079.0|\n|30-45°      |      49.3|      32.2|           0|   40.1|             8.1|              1.1|     0.0|          2324.9|\n|5-15°       |       6.8|       4.5|           0|    4.0|             1.7|              1.0|     0.1|           718.9|\n|over 45°    |       0.4|       0.3|           0|    0.4|             0.0|              0.0|     0.0|           184.1|\n|0-5°        |       0.2|       0.1|           0|    0.1|             0.0|              0.0|     0.0|            93.1|\n\n\nTable: aspect class\n\n|aspect class    | burned ha| share pct| Unburned ha| Low ha| Moderate-low ha| Moderate-high ha| High ha| class in box ha|\n|:---------------|---------:|---------:|-----------:|------:|---------------:|----------------:|-------:|---------------:|\n|west            |      98.5|      64.4|           0|   71.3|            21.7|              5.2|     0.3|          1603.1|\n|south           |      33.8|      22.1|           0|   27.4|             5.8|              0.6|     0.0|          1665.3|\n|north           |      17.6|      11.5|           0|   17.5|             0.1|              0.0|     0.0|          1557.9|\n|east            |       2.8|       1.8|           0|    2.8|             0.0|              0.0|     0.0|          1480.6|\n|flat (under 5°) |       0.2|       0.1|           0|    0.1|             0.0|              0.0|     0.0|            93.1|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Biomass and carbon\n\nStanding stock in the year before the fire. Two uncertainties are given: errors fully shared between cells (the cautious one) and fully\nindependent. Loss and emissions are calculated only if you enter validated fractions in `config.json → impact`."
+  },
+  {
+   "type": "code",
+   "id": "biomass",
+   "code": "bio <- ft_try(ft_biomass(cfg, F), \"biomass\")\nif (!is.null(bio)) { ft_save_table(cfg, bio$summary, \"biomass_summary\"); ft_save_table(cfg, bio$by, \"biomass_by_severity\"); show(bio$summary) }\nif (!is.null(bio)) show(bio$by)",
+   "out": [
+    {
+     "type": "text",
+     "md": "|item                                        |value                                                                           |\n|:-------------------------------------------|:-------------------------------------------------------------------------------|\n|source                                      |CTrees global AGB v2, 100 m, 2022                                               |\n|mean AGB (Mg/ha)                            |48.5                                                                            |\n|AGB exposed (Mg)                            |7,412                                                                           |\n|uncertainty if errors are fully shared (Mg) |3,999                                                                           |\n|uncertainty if errors are independent (Mg)  |286                                                                             |\n|carbon exposed (Mg C)                       |3,484                                                                           |\n|biomass lost                                |not calculated: no validated loss fraction by severity class                    |\n|carbon emitted                              |not calculated: needs a loss fraction and a combustion factor for these forests |\n\n\n\n|class         | area ha| agb exposed Mg| carbon exposed MgC|\n|:-------------|-------:|--------------:|------------------:|\n|Unburned      |     0.0|            0.0|                0.0|\n|Low           |   119.1|         5972.8|             2807.2|\n|Moderate-low  |    27.7|         1139.3|              535.5|\n|Moderate-high |     5.8|          280.1|              131.6|\n|High          |     0.4|           20.2|                9.5|"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Buildings, roads and farmland"
+  },
+  {
+   "type": "code",
+   "id": "exposure",
+   "code": "ex <- ft_exposure(cfg, F)\nif (!is.null(ex$table)) {\n  ft_save_table(cfg, ex$table, \"exposure\")\n  w <- tapply(ex$table$value, list(factor(ex$table$zone, unique(ex$table$zone)), ex$table$item), sum)\n  options(knitr.kable.NA = \"\"); knitr::kable(w)\n}\nfor (k in names(ex$notes)) cat(k, \"|\", ex$notes[[k]], \"\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "Not available | buildings: Layer 'buildings' is not available."
+    },
+    {
+     "type": "text",
+     "md": "|                   | farmland (ha)| roads (km)|\n|:------------------|-------------:|----------:|\n|inside the outline |           0.3|       0.48|\n|0-100 m            |              |       3.87|\n|100-250 m          |              |       7.00|\n|250-500 m          |              |      14.70|\n|500-1000 m         |              |      19.15|"
+    },
+    {
+     "type": "console",
+     "text": "roads | National road network layer; its survey date is not recorded. "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Where to go first\n\nA weighted mean of simple criteria. It orders places for a visit; it does not predict erosion or forest recovery. The last column shows how much\nof the top third stays the same if one weight is doubled."
+  },
+  {
+   "type": "code",
+   "id": "restoration",
+   "code": "rs <- ft_restoration(cfg, F)\nshow(ft_save_table(cfg, rs$table, \"restoration_criteria\"))\nft_export(rs$score, F$grid, ft_out(cfg, \"restoration_score.tif\"))\nft_export(rs$class, F$grid, ft_out(cfg, \"restoration_priority.tif\"), classes = TRUE)\nft_fig(cfg, \"impact\", function() ft_plot_impact(cfg, F, forest, ex$buildings, rs$class), height = 5.2)\nft_log(cfg, \"04\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|criterion   | weight|scoring                                    | mean score in outline| top third unchanged if weight doubled pct|\n|:-----------|------:|:------------------------------------------|---------------------:|-----------------------------------------:|\n|severity    |      1|dNBR 0.1 = 0 to 0.66 = 1                   |                 0.204|                                        86|\n|slope       |      1|10° = 0 to 40° = 1 (stands in for erosion) |                 0.540|                                        79|\n|near_stream |      1|at the stream = 1, 200 m away = 0          |                 0.024|                                        98|\n|forest      |      1|mapped as forest = 1                       |                 0.288|                                        98|\n|protected   |      1|inside a protected area or corridor = 1    |                 0.000|                                       100|"
+    },
+    {
+     "type": "figure",
+     "name": "nb_04_r_01",
+     "w": 1210,
+     "h": 572
+    }
+   ]
+  }
+ ]
+}

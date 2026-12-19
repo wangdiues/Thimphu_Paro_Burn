@@ -1,0 +1,227 @@
+---
+title: "Forest fire assessment"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+date: "`r Sys.Date()`"
+params:
+  fire_id: "MEWANG_2023"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+    theme: readable
+---
+
+<style>.cap{color:#666;font-size:90%} .warn{background:#fff1d6;padding:.6em 1em} .no{background:#f1f1ec;padding:.6em 1em;color:#444} @media print{#TOC,.btn,.code-folding-btn{display:none!important} img,tr{break-inside:avoid}}</style>
+
+<!--
+Run notebooks 00 to 05 first, then knit this one. It calculates nothing: it puts the saved results together. R results are used first, Python
+results fill the gaps, and a section without results says so. From the console, with a PDF beside the page:
+  f <- rmarkdown::render("06_Fire_Assessment_Report.Rmd", params = list(fire_id = "MY_FIRE"))
+  source("../R/firetk.R"); source("../R/firetk_steps.R"); ft_pdf(f)
+-->
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = "..."))
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = "center", out.width = "100%")
+show <- ft_show
+cfg <- ft_steps_config(FIRE_ID, root)
+# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)
+# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)
+# cfg$provisional_reference$min_dnbr <- 0.10
+missing <- list(); used <- character(0); section <- ""
+start <- function(s) section <<- s
+para <- function(x, cls = "") cat(sprintf('\n\n<p class="%s">%s</p>\n\n', cls, x))
+none <- function(why) { missing[[section]] <<- why; para(paste("Not available:", why), "no") }
+put <- function(name, cols = NULL, why = NULL, rows = 30) {      # one saved table, or the reason it is missing
+  t <- ft_result(cfg, name)
+  if (is.null(t)) { if (!is.null(why)) none(why); return(invisible(FALSE)) }
+  used[name] <<- attr(t, "made_with")
+  if (!is.null(cols)) t <- t[intersect(cols, names(t))]
+  names(t) <- gsub("_", " ", names(t))
+  print(knitr::kable(head(t, rows), row.names = FALSE, digits = 3)); cat("\n\n")
+  if (nrow(t) > rows) para(sprintf("First %d of %d rows; the rest is in the Excel file.", rows, nrow(t)), "cap")
+  invisible(TRUE)
+}
+run <- function(n) paste("notebook", n, "has not been run for this fire.")
+knitr::opts_chunk$set(results = "asis", echo = FALSE)
+options(knitr.kable.NA = "")
+```
+
+```{r stale}
+old <- ft_stale(cfg)
+if (length(old)) para(paste0("The settings changed after these steps were run in R: ", paste(old, collapse = ", "), ". Run them again before using this report."), "warn")
+```
+
+# Executive summary
+
+```{r summary}
+start("Executive summary")
+sev <- ft_result(cfg, "severity_areas"); ar <- ft_result(cfg, "area_comparison"); acc <- ft_result(cfg, "accuracy")
+if (is.null(sev)) none(run("01")) else {
+  para(sprintf("The burned-area outline covers %.1f ha%s.%s", sum(sev$inside_outline_ha), if (!is.null(cfg$reported_area_ha)) sprintf("; %s ha were reported officially", cfg$reported_area_ha) else "",
+               if (!is.null(ar)) sprintf(" The %d mapping methods compared give %.0f to %.0f ha.", nrow(ar), min(ar$area_ha), max(ar$area_ha)) else ""))
+  para(paste("Validation status:", if (is.null(acc)) "NOT VALIDATED. The figures show agreement between methods, not accuracy." else "checked with a probability sample of reference points."), "warn")
+  k <- list(); e <- ft_result(cfg, "exposure"); b <- ft_result(cfg, "biomass_by_severity"); m <- ft_result(cfg, "recovery_maps_summary")
+  inside <- function(i) e$value[e$item == i & e$zone == "inside the outline"]
+  if (!is.null(e)) { k[["Buildings inside the outline (exposure, not damage)"]] <- inside("buildings (number)"); k[["Roads inside the outline (km)"]] <- inside("roads (km)") }
+  if (!is.null(b)) k[["Above-ground biomass standing inside before the fire (Mg)"]] <- format(round(sum(b$agb_exposed_Mg)), big.mark = ",")
+  if (!is.null(m)) for (i in seq_len(nrow(m))) k[[sprintf("NBR drop regained after %s year(s), median (%%)", m$year[i])]] <- m$median_regained_pct[i]
+  k <- k[lengths(k) > 0]
+  if (length(k)) print(knitr::kable(data.frame("Key figure" = names(k), Value = vapply(k, as.character, ""), check.names = FALSE), row.names = FALSE))
+}
+```
+
+# Fire incident
+
+```{r incident}
+v <- function(x, d = "not recorded") if (is.null(x) || !nzchar(x)) d else as.character(x)
+print(knitr::kable(data.frame(Item = c("Fire", "Place", "Coordinates", "Start (Bhutan time)", "End (Bhutan time)", "Reported area (ha)", "Source"),
+  Value = c(paste(FIRE_ID, v(cfg$name, "")), paste(v(cfg$gewog, ""), v(cfg$dzongkhag, "")), sprintf("%.5f N, %.5f E", cfg$lat, cfg$lon), paste(cfg$start_date, v(cfg$start_time, "(time unknown)")),
+            paste(cfg$end_date, v(cfg$end_time, "(time unknown)")), v(cfg$reported_area_ha), v(cfg$source)))))
+```
+
+# Images and image quality
+
+```{r images}
+start("Images and image quality")
+para(sprintf("Sensor %s, %g m pixels. Before: %s. After: %s.", cfg$sensor, cfg$grid$res, v(cfg$pre_date), v(cfg$post_date)))
+x <- ft_figure(cfg, "acquisition_timeline", "Clear share of each image and the dates used.")
+put("image_inventory", c("date", "phase", "cloud", "cloud_shadow", "terrain_shadow", "fire_area_clear", "valid", "time_uncertain", "rank"), run("00"))
+put("cloud_mask_comparison"); put("terrain_correction_test")
+```
+
+# Before, during and after
+
+```{r before}
+start("Before, during and after")
+if (!ft_figure(cfg, "before_after", "Before and after. Cross: fire point. Triangles: active-fire detections.")) none(run("00 (R version)"))
+if (is.null(cfg$during_date)) para("No clear image was taken while the fire burned.", "no")
+```
+
+# Active-fire detections
+
+```{r hotspots}
+start("Active-fire detections")
+if (!ft_figure(cfg, "hotspots", "Each point is the centre of a 375 m (VIIRS) or 1 km (MODIS) pixel, not the edge of the burn.")) none("no detections in the box, or no FIRMS file.")
+```
+
+# Burned area
+
+```{r area}
+start("Burned area")
+if (put("burned_area_methods", why = run("01"))) {
+  para("Change on unburned land (offset), which is reported and subtracted only on request:"); put("offset_comparison")
+  x <- ft_figure(cfg, "sensitivity", "How the burned area depends on each setting. This is sensitivity to choices, not a confidence interval.")
+  put("perimeter_checks")
+}
+```
+
+# Burn severity
+
+```{r severity}
+start("Burn severity")
+if (put("severity_areas", c("class", "dnbr_from", "dnbr_to", "inside_outline_ha", "status"), run("01"))) {
+  x <- ft_figure(cfg, "severity", "Provisional severity classes (dNBR).")
+  para("The class limits come from North American forests (Key & Benson 2006). No field plots have been used to calibrate them in Bhutan.", "warn")
+}
+```
+
+# Machine learning
+
+```{r ml}
+start("Machine learning")
+if (put("ml_models", c("selected", "model", "predictors", "circular", "threshold", "cv_PR_AUC", "cv_F1", "test_precision", "test_recall", "test_F1", "test_PR_AUC"), run("02"))) {
+  if (is.null(cfg$reference$file)) para("The labels were made from dNBR and hotspots. These scores show agreement with that outline, not accuracy.", "warn")
+  x <- ft_figure(cfg, "ml_evaluation", "Evaluation on blocks of ground not used in training."); x <- ft_figure(cfg, "ml_map", "Burn probability and burned area.")
+}
+```
+
+# Validation and uncertainty
+
+```{r validation}
+start("Validation")
+if (!put("accuracy")) none("no completed reference points (reference/validation_points.csv). Accuracy is unknown.")
+if (put("perimeter_comparison", c("perimeter", "measures", "map", "map_ha", "precision_users", "recall_producers", "F1", "IoU"))) para("Rows marked 'agreement only' compare with a perimeter that was itself made from satellite change.", "cap")
+start("Uncertainty")
+put("area_comparison", why = run("03"))
+x <- ft_figure(cfg, "uncertainty", "Where the maps agree, how firm the change is, and what was not observed.")
+```
+
+# Forest, land cover and terrain
+
+```{r forest}
+start("Forest, land cover and terrain")
+any <- FALSE
+for (n in c("forest_type", "land_cover", "gewog", "elevation_band", "slope_class", "aspect_class", "protected_area", "biological_corridor")) any <- put(paste0("impact_", n)) || any
+if (any) x <- ft_figure(cfg, "impact", "Forest types, buildings near the burn, and the screening order for field visits.") else none(run("04"))
+```
+
+# Biomass and carbon
+
+```{r biomass}
+start("Biomass and carbon")
+put("biomass_summary")
+if (put("biomass_by_severity", why = paste(run("04"), "Or there is no biomass layer."))) para("Standing stock before the fire. It was not all burned.", "warn")
+```
+
+# Settlements and infrastructure
+
+```{r exposure}
+start("Settlements and infrastructure")
+if (put("exposure", why = run("04"))) para("These are items inside or near the outline. No damage has been verified.", "warn")
+```
+
+# Vegetation recovery
+
+```{r recovery}
+start("Vegetation recovery")
+if (put("recovery_summary", why = run("05"))) {
+  x <- ft_figure(cfg, "recovery_series", "NDVI and NBR through time. Lower row: after removing season and year with unburned land.")
+  x <- ft_figure(cfg, "recovery_maps", "Share of the NBR drop regained."); put("recovery_by_site")
+  para("Spectral recovery only. Grass and shrubs raise NDVI and NBR long before trees return.", "warn")
+}
+```
+
+# Restoration screening
+
+```{r restoration}
+start("Restoration screening")
+if (put("restoration_criteria", why = run("04"))) para("The map orders places for a visit. Before planting or soil work, check seed trees, natural regeneration, gullies and grazing on the ground.")
+```
+
+# Limitations
+
+* Severity classes are not calibrated for Bhutan.
+* Agreement between maps is not proof that they are right: most use the same two images.
+* One fire says nothing about accuracy elsewhere in Bhutan.
+
+```{r missing}
+if (length(missing)) { para("Sections without results:"); print(knitr::kable(data.frame(Section = names(missing), Reason = unlist(missing)), row.names = FALSE)) }
+py <- names(used)[used == "Python"]
+if (length(py)) para(paste("Tables taken from the Python results:", paste(gsub("_", " ", py), collapse = ", ")), "cap")
+# all tables in one Excel file
+f <- unique(sub(paste0("^", FIRE_ID, "_"), "", sub("\\.csv$", "", c(list.files(file.path(cfg$dir, "outputs", "R"), "\\.csv$"), list.files(file.path(cfg$dir, "outputs", "tables"), "\\.csv$")))))
+f <- setdiff(f, c("runs", "validation_form_CREW", "training", "RF_grid"))
+tabs <- Filter(Negate(is.null), setNames(lapply(f, function(n) ft_result(cfg, n)), make.unique(substr(f, 1, 28))))
+if (requireNamespace("openxlsx", quietly = TRUE) && length(tabs)) {
+  openxlsx::write.xlsx(tabs, ft_out(cfg, "tables.xlsx"), overwrite = TRUE); para(paste("All tables:", basename(ft_out(cfg, "tables.xlsx"))), "cap")
+} else para("The Excel file needs install.packages(\"openxlsx\"). The CSV files hold the same tables.", "cap")
+```
+
+# References
+
+* Key, C. H., & Benson, N. C. (2006). Landscape Assessment. USDA Forest Service RMRS-GTR-164-CD.
+* IPCC (2006). Guidelines for National Greenhouse Gas Inventories, Vol. 4 (carbon fraction 0.47).
+* Miller, J. D., & Thode, A. E. (2007). Remote Sensing of Environment, 109, 66-80.
+* Olofsson, P., et al. (2014). Remote Sensing of Environment, 148, 42-57.
+* Parks, S. A., Dillon, G. K., & Miller, C. (2014). Remote Sensing, 6, 1827-1844.
+* Schroeder, W., et al. (2014). Remote Sensing of Environment, 143, 85-96.

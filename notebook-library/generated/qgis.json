@@ -1,0 +1,29 @@
+{
+ "version": "3.44.15",
+ "outline_ha": 152.87,
+ "patches": 7,
+ "box_ha": [
+  4952.17,
+  1164.26,
+  28.65,
+  5.77,
+  0.36
+ ],
+ "classes_ha": [
+  0,
+  119.06,
+  27.68,
+  5.77,
+  0.36
+ ],
+ "background": 0.0397,
+ "expressions": {
+  "nbr_pre": "(\"pre@4\" - \"pre@6\") / (\"pre@4\" + \"pre@6\")",
+  "nbr_post": "(\"post@4\" - \"post@6\") / (\"post@4\" + \"post@6\")",
+  "ndvi_pre": "(\"pre@4\" - \"pre@3\") / (\"pre@4\" + \"pre@3\")",
+  "ndvi_post": "(\"post@4\" - \"post@3\") / (\"post@4\" + \"post@3\")",
+  "dnbr": "\"nbr_pre@1\" - \"nbr_post@1\"",
+  "rdnbr": "\"dnbr@1\" / sqrt(abs(\"nbr_pre@1\") + 0.000001) / (abs(\"nbr_pre@1\") >= 0.05)",
+  "rbr": "\"dnbr@1\" / (\"nbr_pre@1\" + 1.001)"
+ }
+}

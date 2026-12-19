@@ -1,0 +1,545 @@
+{
+ "id": "01",
+ "file": "01_Burned_Area_Indices_Change_Detection",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 01 · Burned area from spectral indices and change detection, for any fire\n\nWorks for **any fire** prepared with notebook `00` (or the GEE script). Set `FIRE_ID` below and *Run All*.\n\n**What it does**\n\n1. reads the pre-, (during-) and post-fire images and removes masked pixels (cloud, shadow, snow, terrain shadow,\n   water);\n2. shows the fire before, during and after, with the FIRMS hotspots;\n3. computes six spectral indices after the fire and tests single-date thresholds;\n4. computes **dNBR** (pre − post change in the Normalised Burn Ratio), **RdNBR** and **RBR**, and classes\n   **burn severity** (USGS breaks);\n5. compares every map with the **reference outline**. That is your mapped perimeter if you have one; otherwise a\n   **provisional** outline built here from dNBR and the hotspots, labelled as unvalidated;\n6. saves GeoTIFFs, a GeoPackage, figures and a summary in `fires/<FIRE_ID>/outputs/py/`.\n\nThe R Markdown twin of this notebook (`01_Burned_Area_Indices_Change_Detection.Rmd`) gives the same results."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Checks that every package is installed; nothing to edit. If one is missing it prints the command to run.\n%config InlineBackend.figure_formats = ['jpeg']      # satellite images as JPEG keep the notebook small\nimport importlib.util, sys\nneed = {'numpy': 'numpy', 'pandas': 'pandas', 'matplotlib': 'matplotlib', 'rasterio': 'rasterio',\n        'geopandas': 'geopandas', 'pyproj': 'pyproj', 'shapely': 'shapely', 'scipy': 'scipy',\n        'sklearn': 'scikit-learn', 'joblib': 'joblib', 'ee': 'earthengine-api'}\nmissing = [pip for mod, pip in need.items() if importlib.util.find_spec(mod) is None]\nprint('Python', sys.version.split()[0])\nprint('All packages found.' if not missing else\n      'Missing: ' + ', '.join(missing) + '\\nRun this in a new cell, then restart the kernel:\\n%pip install ' + ' '.join(missing))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Python 3.14.3\nAll packages found.\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "# ---- Find the fire_toolkit folder ---------------------------------------------------------------------------------\n# Locally (VS Code, Jupyter): open this notebook from fire_toolkit/notebooks/ and nothing needs changing.\n# Google Colab: copy the whole fire_toolkit folder to your Google Drive and check the path below.\nimport os, sys, json\nfrom pathlib import Path\ntry:\n    from google.colab import drive                                   # only on Colab\n    drive.mount('/content/drive')\n    os.environ.setdefault('FIRETK_ROOT', '/content/drive/MyDrive/fire_toolkit')   # <- change if it is elsewhere\nexcept ImportError:\n    pass\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nsys.path.insert(0, str(ROOT / 'python'))\nos.environ['FIRETK_ROOT'] = str(ROOT)\nimport importlib, firetk as ft\nimportlib.reload(ft)\nprint('Toolkit folder:', ROOT.name)\n\n# ===== EDIT THIS LINE ===============================================================================================\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')     # a folder in fire_toolkit/fires/\n# ====================================================================================================================\nimport numpy as np, pandas as pd, matplotlib.pyplot as plt\npd.set_option('display.width', 200)\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\nOUT = ROOT / 'fires' / FIRE_ID / 'outputs' / 'py'\nOUT.mkdir(parents=True, exist_ok=True)\ndef save(fig, name):\n    fig.savefig(OUT / f'{FIRE_ID}_{name}.png', dpi=110, bbox_inches='tight')\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Toolkit folder: fire_toolkit\nFire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Images and masks\n\nReflectance = stored value / 10000. Pixels flagged in the mask are set to *missing* (NaN), and cloud and cloud\nshadow are widened by `mask_dilate_px` (3) pixels, because their edges are rarely caught. A pixel enters the\nchange analysis only if it is **clear on both dates**."
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "pre, bad_pre = ft.read_scene(cfg, 'pre')\npost, bad_post = ft.read_scene(cfg, 'post')\ngrid = cfg['grid']\nHA = ft.pixel_ha(grid)\nclear = ~bad_pre & ~bad_post\nduring = ft.read_scene(cfg, 'during', masked=False)[0] if cfg.get('during_date') and ft.scene_path(cfg, 'during').exists() else None\nprint(f\"Grid {grid['nx']} x {grid['ny']} pixels of {grid['res']} m ({grid['crs']}); one pixel = {HA} ha\")\nprint(f\"masked: pre {100 * bad_pre.mean():.1f}%   post {100 * bad_post.mean():.1f}%   clear on both {100 * clear.mean():.1f}%\")\nft.plot_masks(cfg, save=False);",
+   "out": [
+    {
+     "type": "console",
+     "text": "Grid 800 x 800 pixels of 10 m (EPSG:32645); one pixel = 0.01 ha\nmasked: pre 3.4%   post 2.1%   clear on both 96.1%\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_01",
+     "w": 1010,
+     "h": 558
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Hotspots and reference outline\n\nThe reference outline is what every map is compared with:\n\n* **mapped**: the file named in `config.json → reference` (a DoFPS map, GPS walk, KML or a polygon drawn in GEE);\n* **provisional** (no file): built in section 6 from dNBR and the hotspots. It shows *where the fire most likely\n  was*, but it is **not** an independent check. Agreement with it is not accuracy."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "hs = ft.load_hotspots(cfg)\nprint(f'{len(hs)} hotspot detections inside the box')\nif len(hs):\n    display(hs.groupby(['acq_date', 'instrument']).size().rename('detections').to_frame())\nref, ref_gdf = ft.read_reference(cfg)\nREF_KIND = 'mapped' if ref is not None else 'provisional'\nif ref is not None:\n    print(f'Mapped reference: {ft.reference_path(cfg).name}, {ref.sum() * HA:.1f} ha on the grid')\n    display(ref_gdf.drop(columns='geometry').head())\nelse:\n    print('No reference perimeter in config.json: a provisional outline will be built in section 6.')",
+   "out": [
+    {
+     "type": "console",
+     "text": "18 hotspot detections inside the box\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\"></th>\n<th scope=\"col\">detections</th>\n</tr>\n<tr>\n<th scope=\"col\">acq_date</th>\n<th scope=\"col\">instrument</th>\n<th scope=\"col\"></th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">2023-02-12</th>\n<th scope=\"row\">VIIRS</th>\n<td>18</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "No reference perimeter in config.json: a provisional outline will be built in section 6.\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Before, during and after the fire\n\n* **True colour** (red, green, blue) is what the eye would see.\n* **SWIR (SWIR2, SWIR1, NIR)** on the during-fire image sees through smoke. Flames are bright orange or red, and\n  fresh burn is dark brown.\n* **SWIR2-NIR-green** after the fire: vegetation is green, and burned ground is dark red or magenta.\n\nWhite areas are masked. The magenta cross is the fire point and red triangles are hotspots."
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "outline = ref if ref is not None else None\nfig, axs = plt.subplots(1, 2, figsize=(13, 6.3))\nft.show(axs[0], ft.rgb(pre), f\"Before | {cfg['pre_date']}\", cfg, outline, 'cyan', hs)\nft.show(axs[1], ft.rgb(post), f\"After | {cfg['post_date']}\", cfg, outline, 'cyan', hs)\nsave(fig, 'fig01_before_after')\nif during is not None:\n    fig, axs = plt.subplots(1, 3, figsize=(17, 6))\n    ft.show(axs[0], ft.rgb(during, top=0.2), f\"During {cfg['during_date']} | true colour\", cfg, None, hotspots=hs)\n    ft.show(axs[1], ft.rgb(during, ('SWIR2', 'SWIR1', 'NIR'), top=0.55), 'SWIR | SWIR2 SWIR1 NIR (flames)', cfg, None, hotspots=hs)\n    ft.show(axs[2], ft.rgb(during, ('NIR', 'RED', 'GREEN'), top=(0.4, 0.2, 0.2)), 'False colour | NIR RED GREEN', cfg, outline)\n    save(fig, 'fig02_during')\nelse:\n    print('No image was taken while the fire burned (see viewer_links.md for daily MODIS/VIIRS views).')",
+   "out": [
+    {
+     "type": "console",
+     "text": "No image was taken while the fire burned (see viewer_links.md for daily MODIS/VIIRS views).\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_02",
+     "w": 1027,
+     "h": 497
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Post-fire spectral indices\n\n| Index | Formula (reflectance) | Burned pixels are | Why |\n|---|---|---|---|\n| NDVI | (NIR − RED) / (NIR + RED) | low | less green leaf |\n| **NBR** | (NIR − SWIR2) / (NIR + SWIR2) | low | NIR falls and SWIR2 rises after fire |\n| NBR2 | (SWIR1 − SWIR2) / (SWIR1 + SWIR2) | low | dry, charred surface |\n| NDMI | (NIR − SWIR1) / (NIR + SWIR1) | low | less moisture |\n| BAI | 1 / ((0.1 − RED)² + (0.06 − NIR)²) | high | distance to the \"charcoal\" spectrum |\n| MIRBI | 10·SWIR2 − 9.8·SWIR1 + 2 | high | mid-infrared burn index |\n\nThe table gives the median inside and outside the reference outline (when a mapped one exists)."
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "a = ft.indices(pre)\nb = ft.indices(post)\nif ref is not None:\n    med = pd.DataFrame({k: {'inside': np.nanmedian(v[ref]), 'outside': np.nanmedian(v[~ref])} for k, v in b.items()})\n    display(med.round(3))\nfig, axs = plt.subplots(2, 3, figsize=(17, 11))\nfor ax, (k, v) in zip(axs.ravel(), b.items()):\n    cmap = {'NDMI': 'BrBG', 'BAI': 'inferno', 'MIRBI': 'inferno'}.get(k, 'RdYlGn')\n    lo, hi = np.nanpercentile(v, [2, 98])\n    ft.show(ax, v, f'{k} after the fire', cfg, outline, 'blue', cmap=cmap, vmin=lo, vmax=hi, colorbar=True, point=False)\nsave(fig, 'fig03_post_indices')",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_py_03",
+     "w": 1378,
+     "h": 869
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Single-date thresholds\n\nA threshold on a single post-fire image is fast and needs no pre-fire image, but it also flags things that look like\nburns and are not: dark rock, shadow, bare or harvested fields, dry grass. The Otsu threshold is the value that best\nseparates the histogram into two groups. Orange = flagged, charcoal = clear but not flagged, pale blue = masked."
+  },
+  {
+   "type": "code",
+   "id": "c07",
+   "code": "def burn_map(ax, x, title):\n    img = np.where(~clear, 2, np.where(np.nan_to_num(x, nan=0).astype(bool), 1, 0))\n    from matplotlib.colors import ListedColormap\n    ft.show(ax, img, title, cfg, outline, 'gold', cmap=ListedColormap(['#30393b', '#f36b32', '#b9def3']), vmin=0, vmax=2, point=False)\n\ncut_nbr = ft.otsu(b['NBR'][clear])\nsingle = {'NBR < 0.15': b['NBR'] < .15, 'NBR2 < 0': b['NBR2'] < 0, 'BAI > 100': b['BAI'] > 100,\n          'MIRBI > 1.3': b['MIRBI'] > 1.3, f'NBR < {cut_nbr:.3f} (Otsu)': b['NBR'] < cut_nbr}\nfig, axs = plt.subplots(2, 3, figsize=(17, 11))\nfor ax, (k, v) in zip(axs.ravel(), single.items()):\n    burn_map(ax, v, k)\nft.show(axs[1, 2], ft.rgb(post, ('SWIR2', 'NIR', 'GREEN')), 'After | SWIR2-NIR-green', cfg, outline, 'cyan', hs)\nsave(fig, 'fig04_single_date');",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_py_04",
+     "w": 1335,
+     "h": 885
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Change detection: dNBR\n\n**dNBR = NBR(pre) − NBR(post).** A drop in NBR is positive. Comparing two dates removes most of what only *looks* burned\n(rock, fields, shadow that was there before the fire).\n\n**dNBR offset.** If the two dates differ in season, sun angle or moisture, *unburned* land also changes a little.\nThe offset is the median dNBR of clear pixels far from the fire (outside the hotspot zone). It should be close to\n0, say within ±0.05. If it is larger, consider `\"apply_dnbr_offset\": true` in `config.json` (Miller & Thode 2007),\nor pick dates closer in season."
+  },
+  {
+   "type": "code",
+   "id": "c08",
+   "code": "ch = ft.change(cfg, pre, post, clear, hs)      # the one change calculation shared by all notebooks\ndnbr, offset = ch['dnbr'], ch['offset']\nprint(f'dNBR offset (median of clear pixels far from the fire): {offset:+.3f}')\nif ch['offset_applied']:\n    print('offset subtracted (apply_dnbr_offset = true)')\nfig, axs = plt.subplots(1, 3, figsize=(18, 6))\nft.show(axs[0], a['NBR'], 'NBR before', cfg, outline, 'blue', cmap='RdYlGn', vmin=-.5, vmax=.8, colorbar=True, point=False)\nft.show(axs[1], b['NBR'], 'NBR after', cfg, outline, 'blue', cmap='RdYlGn', vmin=-.5, vmax=.8, colorbar=True, point=False)\nft.show(axs[2], dnbr, 'dNBR = NBR before − NBR after', cfg, outline, 'cyan', hs, cmap='inferno', vmin=0, vmax=max(.3, np.nanpercentile(dnbr, 99.5)), colorbar=True)\nsave(fig, 'fig05_dnbr')",
+   "out": [
+    {
+     "type": "console",
+     "text": "dNBR offset (median of clear pixels far from the fire): +0.040\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_05",
+     "w": 1455,
+     "h": 429
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Reference outline (mapped, or provisional)\n\nWith **no mapped perimeter**, a provisional outline is built:\n\n1. keep pixels clear on both dates with dNBR ≥ max(`min_dnbr` = 0.10, Otsu threshold of dNBR);\n2. remove single-pixel speckle (shrink, then grow, by one pixel);\n3. keep only patches with at least half their area (`min_share_in_zone`) within `search_km` (1 km) of the fire\n   point or a hotspot, and of at\n   least `min_patch_ha` (1 ha). This drops unrelated change elsewhere in the box (harvest, landslides, snow melt);\n4. leave holes open, so unburned islands stay unburned (`fill_holes` in `config.json` can change this).\n\n**Check it against the images above.** If it misses part of the fire, raise `search_km` or lower `min_dnbr`.\nIf it takes in a neighbouring field or landslide, lower `search_km` or raise `min_dnbr`. Make the changes in\n`config.json → provisional_reference` and rerun."
+  },
+  {
+   "type": "code",
+   "id": "c09",
+   "code": "if ref is None:\n    ref, prov = ft.provisional_reference(cfg, dnbr, clear, hs)\n    print('Provisional outline:', prov)\n    ft.mask_to_polygons(ref, cfg, OUT / f'{FIRE_ID}_provisional_outline.gpkg',\n                        {'kind': 'PROVISIONAL - dNBR + hotspots, not validated', 'dnbr_threshold': prov['dnbr_threshold']})\nelse:\n    prov = None\noutline = ref\nfig, axs = plt.subplots(1, 2, figsize=(13, 6.3))\nft.show(axs[0], ft.rgb(post, ('SWIR2', 'NIR', 'GREEN')), f'After | {REF_KIND} outline', cfg, ref, 'yellow', hs)\nft.show(axs[1], dnbr, f'dNBR | {REF_KIND} outline', cfg, ref, 'cyan', hs, cmap='inferno', vmin=0, vmax=.6, colorbar=True)\nsave(fig, 'fig06_reference')\nprint(f'{REF_KIND} outline: {ref.sum() * HA:.1f} ha' + (f\"   (reported: {cfg['reported_area_ha']} ha)\" if cfg.get('reported_area_ha') else ''))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Provisional outline: {'dnbr_threshold': 0.1, 'patches_kept': 7, 'area_ha': np.float64(152.9)}\nprovisional outline: 152.9 ha   (reported: 234.72 ha)\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_06",
+     "w": 1059,
+     "h": 497
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 7 · Burn severity\n\nUSGS dNBR classes (Key & Benson 2006): < 0.10 unburned, 0.10–0.27 low, 0.27–0.44 moderate-low,\n0.44–0.66 moderate-high, ≥ 0.66 high. These breaks were set for North American conifer forest. **Calibrate them\nfor Bhutan** with field Composite Burn Index (CBI) plots (see `docs/CBI_FIELD_PROTOCOL.md`), then change\n`severity_breaks` in `config.json`."
+  },
+  {
+   "type": "code",
+   "id": "c10",
+   "code": "sev = ft.severity_classes(dnbr, cfg['severity_breaks'])\nfrom matplotlib.colors import ListedColormap\nfrom matplotlib.patches import Patch\nfig, axs = plt.subplots(1, 2, figsize=(13, 6.3))\nshow_sev = np.where(sev == 255, np.nan, sev)\nft.show(axs[0], show_sev, 'Burn severity (dNBR classes)', cfg, ref, 'black', cmap=ListedColormap(ft.SEVERITY_COLOURS), vmin=-.5, vmax=4.5)\naxs[0].legend(handles=[Patch(color=c, label=l) for c, l in zip(ft.SEVERITY_COLOURS, ft.SEVERITY_CLASSES)], loc='lower left', fontsize=8)\nft.show(axs[1], ft.rgb(post, ('SWIR2', 'NIR', 'GREEN')), 'After | SWIR2-NIR-green', cfg, ref, 'yellow')\nsave(fig, 'fig07_severity')\narea = lambda m: [round(float(((sev == k) & m).sum() * HA), 1) for k in range(5)]\nsev_table = pd.DataFrame({'class': ft.SEVERITY_CLASSES, 'scene_ha': area(np.ones_like(ref)), f'inside_{REF_KIND}_outline_ha': area(ref)})\ndisplay(sev_table)",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">class</th>\n<th scope=\"col\">scene_ha</th>\n<th scope=\"col\">inside_provisional_outline_ha</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Unburned</td>\n<td>4952.2</td>\n<td>0.0</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>Low</td>\n<td>1164.2</td>\n<td>119.1</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>Moderate-low</td>\n<td>28.7</td>\n<td>27.7</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>Moderate-high</td>\n<td>5.8</td>\n<td>5.8</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>High</td>\n<td>0.4</td>\n<td>0.4</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_07",
+     "w": 1027,
+     "h": 497
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 8 · Relative indices and agreement with the outline\n\n* **RdNBR** = dNBR / √|NBR pre|. It is relative to how much vegetation there was, which helps compare sparse and\n  dense forest. Pixels with |NBR pre| < 0.05 are dropped as unstable.\n* **RBR** = dNBR / (NBR pre + 1.001). This is also relative, and stable everywhere (Parks et al. 2014).\n\nThe table compares each map with the outline:\n\n* `area_ha` is the area flagged;\n* `coverage_pct` is the share of the clear outline that was found;\n* `outside_ha` is the area flagged outside the outline;\n* `F1` balances what was missed against what was over-mapped (1 = perfect).\n\nWith a **provisional** outline these numbers show agreement with dNBR, not accuracy."
+  },
+  {
+   "type": "code",
+   "id": "c11",
+   "code": "rdnbr, rbr = ch['rdnbr'], ch['rbr']\nfig, axs = plt.subplots(1, 3, figsize=(18, 6))\nfor ax, (k, v) in zip(axs, {'dNBR': dnbr, 'RdNBR': rdnbr, 'RBR': rbr}.items()):\n    ft.show(ax, v, k, cfg, ref, 'cyan', cmap='inferno', vmin=0, vmax=np.nanpercentile(v, 99), colorbar=True, point=False)\nsave(fig, 'fig08_relative')\ncut_d = ft.otsu(dnbr[clear])\nmaps = dict(single)\nmaps.update({'dNBR >= 0.10': dnbr >= .10, 'dNBR >= 0.27': dnbr >= .27, f'dNBR >= {cut_d:.3f} (Otsu)': dnbr >= cut_d,\n             'RBR >= 0.10': rbr >= .10})\ncomparison = ft.compare_maps(maps, ref, clear, grid)\nprint(f'Compared with the {REF_KIND.upper()} outline' + (' (agreement, NOT accuracy)' if REF_KIND == 'provisional' else ''))\ndisplay(comparison)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Compared with the PROVISIONAL outline (agreement, NOT accuracy)\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">area_ha</th>\n<th scope=\"col\">coverage_pct</th>\n<th scope=\"col\">outside_ha</th>\n<th scope=\"col\">F1</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">NBR &lt; 0.15</th>\n<td>2938.1</td>\n<td>68.9</td>\n<td>2832.8</td>\n<td>0.07</td>\n</tr>\n<tr>\n<th scope=\"row\">NBR2 &lt; 0</th>\n<td>18.6</td>\n<td>10.8</td>\n<td>2.1</td>\n<td>0.19</td>\n</tr>\n<tr>\n<th scope=\"row\">BAI &gt; 100</th>\n<td>1000.8</td>\n<td>67.2</td>\n<td>898.1</td>\n<td>0.18</td>\n</tr>\n<tr>\n<th scope=\"row\">MIRBI &gt; 1.3</th>\n<td>5448.4</td>\n<td>97.7</td>\n<td>5299.1</td>\n<td>0.05</td>\n</tr>\n<tr>\n<th scope=\"row\">NBR &lt; 0.204 (Otsu)</th>\n<td>3253.6</td>\n<td>72.7</td>\n<td>3142.4</td>\n<td>0.07</td>\n</tr>\n<tr>\n<th scope=\"row\">dNBR &gt;= 0.10</th>\n<td>1199.0</td>\n<td>100.0</td>\n<td>1046.1</td>\n<td>0.23</td>\n</tr>\n<tr>\n<th scope=\"row\">dNBR &gt;= 0.27</th>\n<td>34.8</td>\n<td>22.1</td>\n<td>1.0</td>\n<td>0.36</td>\n</tr>\n<tr>\n<th scope=\"row\">dNBR &gt;= 0.045 (Otsu)</th>\n<td>2694.3</td>\n<td>100.0</td>\n<td>2541.4</td>\n<td>0.11</td>\n</tr>\n<tr>\n<th scope=\"row\">RBR &gt;= 0.10</th>\n<td>258.5</td>\n<td>80.8</td>\n<td>135.0</td>\n<td>0.60</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_08",
+     "w": 1464,
+     "h": 429
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 9 · Save the results\n\nAll files go to `fires/<FIRE_ID>/outputs/py/`. GeoTIFFs open in QGIS and ArcGIS on the same grid as the images.\n\n| File | Content |\n|---|---|\n| `<ID>_dnbr.tif`, `_rdnbr.tif`, `_rbr.tif` | change indices (float, −9999 = missing) |\n| `<ID>_severity_dnbr_classes.tif` | 0 unburned … 4 high, 255 = missing |\n| `<ID>_provisional_outline.gpkg` | the provisional outline (only when no mapped one) |\n| `<ID>_01_summary.json`, `<ID>_01_comparison.csv` | numbers for reports |\n| `<ID>_fig*.png` | the figures |"
+  },
+  {
+   "type": "code",
+   "id": "c12",
+   "code": "for name, arr in {'dnbr': dnbr, 'rdnbr': rdnbr, 'rbr': rbr}.items():\n    ft.write_tif(OUT / f'{FIRE_ID}_{name}.tif', np.where(np.isfinite(arr), arr, -9999), grid, 'float32', nodata=-9999, names=[name])\nft.write_tif(OUT / f'{FIRE_ID}_severity_dnbr_classes.tif', sev, grid, 'uint8', nodata=255, names=['severity'])\ncomparison.to_csv(OUT / f'{FIRE_ID}_01_comparison.csv')\nsev_table.to_csv(OUT / f'{FIRE_ID}_01_severity_areas.csv', index=False)\nsummary = {'fire_id': FIRE_ID, 'dates': {r: cfg[f'{r}_date'] for r in ft.ROLES}, 'sensor': cfg['sensor'],\n           's2_level': cfg['s2_level'], 'clear_both_pct': round(100 * clear.mean(), 1), 'reference': REF_KIND,\n           'reference_ha': round(float(ref.sum() * HA), 1), 'reported_ha': cfg.get('reported_area_ha'),\n           'provisional': prov, 'dnbr_offset': round(offset, 4), 'otsu_dnbr': round(cut_d, 4),\n           'severity_ha_inside_outline': dict(zip(ft.SEVERITY_CLASSES, area(ref))), 'hotspots': len(hs)}\n(OUT / f'{FIRE_ID}_01_summary.json').write_text(json.dumps(summary, indent=2))\nprint(json.dumps(summary, indent=2))\nprint('\\nSaved in', os.path.relpath(OUT, ROOT))",
+   "out": [
+    {
+     "type": "console",
+     "text": "{\n  \"fire_id\": \"MEWANG_2023\",\n  \"dates\": {\n    \"pre\": \"2023-02-03\",\n    \"during\": null,\n    \"post\": \"2023-02-13\"\n  },\n  \"sensor\": \"S2\",\n  \"s2_level\": \"L2A\",\n  \"clear_both_pct\": 96.1,\n  \"reference\": \"provisional\",\n  \"reference_ha\": 152.9,\n  \"reported_ha\": 234.72,\n  \"provisional\": {\n    \"dnbr_threshold\": 0.1,\n    \"patches_kept\": 7,\n    \"area_ha\": 152.9\n  },\n  \"dnbr_offset\": 0.0397,\n  \"otsu_dnbr\": 0.0448,\n  \"severity_ha_inside_outline\": {\n    \"Unburned\": 0.0,\n    \"Low\": 119.1,\n    \"Moderate-low\": 27.7,\n    \"Moderate-high\": 5.8,\n    \"High\": 0.4\n  },\n  \"hotspots\": 18\n}\n\nSaved in fires\\MEWANG_2023\\outputs\\py\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 10 · How sure is the burned area? (toolkit v2)\n\n* **Offset:** raw dNBR, all far pixels, and controls matched to the fire by elevation, aspect, slope and pre-fire NDVI.\n* **Methods:** fixed, Otsu, adaptive and RBR thresholds, and the multi-date composite.\n* **Sensitivity:** every combination of threshold, search radius, smallest patch, mask buffer, offset and image.\n  The spread shows how much the *choices* matter. It is not a confidence interval.\n* **Perimeter checks:** does the outline touch the edge of the box or unseen ground? How many unburned islands?\n\nNo threshold here is a national standard for Bhutan."
+  },
+  {
+   "type": "code",
+   "id": "c13",
+   "code": "import ftk_common as fc, ftk_severity as sv\nfrom IPython.display import Image\nF = fc.load_fire(cfg)\ns01, maps = sv.run(cfg, F)\nT = lambda n: pd.read_csv(fc.path(cfg, 'tables', n + '.csv'))\ndisplay(T('offset_comparison').round(4)); display(T('burned_area_methods')); display(T('severity_areas'))\ndisplay(pd.Series(s01['perimeter_checks'], name='perimeter checks').to_frame())\nprint('area across all settings (ha), quantiles:', s01['sensitivity_ha'])",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">method</th>\n<th scope=\"col\">offset</th>\n<th scope=\"col\">n_control</th>\n<th scope=\"col\">strata</th>\n<th scope=\"col\">share_of_fire_matched</th>\n<th scope=\"col\">outline_ha</th>\n<th scope=\"col\">control_spread_MAD</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>raw (no correction)</td>\n<td>0.0000</td>\n<td>0</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>152.87</td>\n<td>0.0521</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>median of all far pixels</td>\n<td>0.0397</td>\n<td>350207</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>98.01</td>\n<td>0.0521</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>matched controls (elevation, aspect, slope, NDVI)</td>\n<td>0.0336</td>\n<td>214769</td>\n<td>59.0</td>\n<td>0.985</td>\n<td>103.99</td>\n<td>0.0521</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">method</th>\n<th scope=\"col\">threshold</th>\n<th scope=\"col\">basis</th>\n<th scope=\"col\">area_ha</th>\n<th scope=\"col\">patches</th>\n<th scope=\"col\">F1_agreement_with_provisional_outline</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>dNBR &gt;= 0.10 (fixed)</td>\n<td>0.1000</td>\n<td>conventional</td>\n<td>152.9</td>\n<td>7</td>\n<td>1.000</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>dNBR &gt;= 0.27 (fixed)</td>\n<td>0.2700</td>\n<td>conventional</td>\n<td>23.0</td>\n<td>2</td>\n<td>0.261</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>dNBR Otsu, whole box</td>\n<td>0.0448</td>\n<td>histogram of the box</td>\n<td>222.7</td>\n<td>12</td>\n<td>0.755</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>dNBR Otsu, fire zone</td>\n<td>0.0828</td>\n<td>histogram near the fire</td>\n<td>177.5</td>\n<td>7</td>\n<td>0.898</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>dNBR adaptive (95% of unburned controls)</td>\n<td>0.1403</td>\n<td>control pixels</td>\n<td>97.2</td>\n<td>1</td>\n<td>0.778</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>RBR &gt;= 0.10 (fixed)</td>\n<td>0.1000</td>\n<td>conventional</td>\n<td>117.1</td>\n<td>2</td>\n<td>0.853</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>RdNBR Otsu, fire zone</td>\n<td>0.2882</td>\n<td>histogram near the fire</td>\n<td>75.2</td>\n<td>3</td>\n<td>0.656</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>composite dNBR &gt;= 0.10</td>\n<td>0.1000</td>\n<td>median of several dates</td>\n<td>191.0</td>\n<td>4</td>\n<td>0.716</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">class</th>\n<th scope=\"col\">dnbr_from</th>\n<th scope=\"col\">dnbr_to</th>\n<th scope=\"col\">inside_outline_ha</th>\n<th scope=\"col\">fire_zone_ha</th>\n<th scope=\"col\">status</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>Negative dNBR (greening or other change)</td>\n<td>-inf</td>\n<td>-0.10</td>\n<td>0.0</td>\n<td>9.4</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>Unburned or low spectral change</td>\n<td>-0.10</td>\n<td>0.10</td>\n<td>0.0</td>\n<td>906.9</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>Low</td>\n<td>0.10</td>\n<td>0.27</td>\n<td>119.1</td>\n<td>181.4</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>Moderate-low</td>\n<td>0.27</td>\n<td>0.44</td>\n<td>27.7</td>\n<td>27.8</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>Moderate-high</td>\n<td>0.44</td>\n<td>0.66</td>\n<td>5.8</td>\n<td>5.8</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>High</td>\n<td>0.66</td>\n<td>inf</td>\n<td>0.4</td>\n<td>0.4</td>\n<td>provisional, not calibrated for Bhutan</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">perimeter checks</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">outline_ha</th>\n<td>152.9</td>\n</tr>\n<tr>\n<th scope=\"row\">touches_box_edge</th>\n<td>False</td>\n</tr>\n<tr>\n<th scope=\"row\">unburned_islands</th>\n<td>219</td>\n</tr>\n<tr>\n<th scope=\"row\">unburned_islands_ha</th>\n<td>5.4</td>\n</tr>\n<tr>\n<th scope=\"row\">unobserved_inside_ha</th>\n<td>1.2</td>\n</tr>\n<tr>\n<th scope=\"row\">unobserved_in_fire_zone_ha</th>\n<td>19.0</td>\n</tr>\n<tr>\n<th scope=\"row\">boundary_next_to_unobserved_pct</th>\n<td>6.3</td>\n</tr>\n<tr>\n<th scope=\"row\">hotspots_in_box</th>\n<td>18</td>\n</tr>\n<tr>\n<th scope=\"row\">hotspots_over_375m_from_outline</th>\n<td>3</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "area across all settings (ha), quantiles: {0.0: 15.8, 0.05: 15.8, 0.5: 89.6, 0.95: 842.0, 1.0: 2153.7}\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_py_09",
+     "w": 1490,
+     "h": 357
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c14",
+   "code": "Image(fc.path(cfg, 'figures', 'sensitivity.png'))",
+   "out": [
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## How to read the results: a checklist\n\n* **Does the outline sit on the dark-brown area of the SWIR2-NIR-green image and on the hotspots?** If not, look at\n  the dates: a post-fire image with snow or a late-afternoon shadow can fake a burn.\n* **Is the dNBR offset near 0?** A large offset means the two dates differ for other reasons (season, moisture).\n* **Single-date thresholds flag far too much?** That is normal, and is why change detection (dNBR) is preferred.\n* **Severity**: in Bhutan's blue pine and broadleaf forest, surface fires often give *low* dNBR even when the\n  understorey burned. Confirm with field CBI plots before reporting severity classes.\n* **Reported vs mapped area**: DoFPS areas are often estimated in the field and include unburned islands; a\n  difference of ±30 % is common."
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\nThis works for **any fire** prepared with notebook `00_Find_and_Download_Fire_Scenes.ipynb` or the Earth Engine\nscript `gee/00_fire_scene_finder.js`, with its files in `fire_toolkit/fires/<FIRE_ID>/`.\n\n* **RStudio:** choose **Knit ▸ Knit with Parameters…**, type the `fire_id`, then click *Knit*. Or change\n  `fire_id:` in the header above and click **Knit**.\n* **Console:** `rmarkdown::render(\"01_Burned_Area_Indices_Change_Detection.Rmd\", params = list(fire_id = \"MY_FIRE\"))`\n* Install the packages once: `source(\"../install_R_packages.R\")`.\n\nResults go to `fires/<FIRE_ID>/outputs/R/`. The Python twin (`.ipynb`) gives the same numbers.\n\n**What it does:**\n\n1. masks cloud, shadow, snow, terrain shadow and water;\n2. shows the fire before, during and after;\n3. computes post-fire indices and single-date thresholds;\n4. computes dNBR, RdNBR and RBR, and classes burn severity;\n5. compares every map with the reference outline: your **mapped** perimeter, or a **provisional** outline from\n   dNBR and the FIRMS hotspots (unvalidated);\n6. saves GeoTIFFs, a GeoPackage and tables."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5.6, dpi = 110, fig.align = \"center\", out.width = \"100%\")\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nout <- file.path(cfg$dir, \"outputs\", \"R\")\ndir.create(out, recursive = TRUE, showWarnings = FALSE)\nft_summary(cfg)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Images and masks\n\nReflectance is the stored value divided by 10000. Masked pixels become `NA`. Cloud and cloud shadow are widened by\n`mask_dilate_px` pixels, because their edges are rarely caught. A pixel enters the change analysis only if it is\n**clear on both dates**.\n\n| Mask code | 0 | 1 | 2 | 3 | 4 | 5 | 255 |\n|---|---|---|---|---|---|---|---|\n| Meaning | clear | cloud/cirrus | cloud shadow | snow/ice | terrain shadow | water | no data |"
+  },
+  {
+   "type": "code",
+   "id": "scenes",
+   "code": "A <- ft_read_scene(cfg, \"pre\")\nB <- ft_read_scene(cfg, \"post\")\ngrid <- B$grid\nstopifnot(compareGeom(grid, A$grid))\nnr <- nrow(grid); nc <- ncol(grid)\nha <- prod(res(grid)) / 1e4\npre <- A$x; post <- B$x\nclear <- !A$bad & !B$bad\ncat(sprintf(\"Grid %d x %d pixels of %g m; masked: pre %.1f%%, post %.1f%%; clear on both %.1f%%\\n\",\n            nc, nr, res(grid)[1], 100 * mean(A$bad), 100 * mean(B$bad), 100 * mean(clear)))\nhas_during <- !is.null(cfg$during_date) && file.exists(ft_scene_path(cfg, \"during\"))\npar(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_mask_panel(A$code, paste(\"Mask | pre\", cfg$pre_date), grid)\nft_mask_panel(B$code, paste(\"Mask | post\", cfg$post_date), grid)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Grid 800 x 800 pixels of 10 m; masked: pre 3.4%, post 2.1%; clear on both 96.1%"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_01",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Hotspots and reference outline\n\nThe **mapped** outline is the file named in `config.json → reference`. Without one, a **provisional** outline is\nbuilt in section 6. It shows where the fire most likely was, but it is not an independent check, so agreement\nwith it is not accuracy."
+  },
+  {
+   "type": "code",
+   "id": "reference",
+   "code": "hs <- ft_hotspots(cfg, grid)\ncat(nrow(hs), \"hotspot detections inside the box\\n\")\nif (nrow(hs)) print(table(hs$acq_date, hs$instrument, useNA = \"ifany\"))\nref <- ft_reference(cfg, grid)\nREF_KIND <- if (is.null(ref)) \"provisional\" else \"mapped\"\nif (!is.null(ref)) cat(sprintf(\"Mapped reference: %.1f ha on the grid\\n\", sum(ref) * ha)) else\n  cat(\"No reference perimeter in config.json: a provisional outline is built in section 6.\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "18 hotspot detections inside the box\n            \n             VIIRS\n  2023-02-12    18\nNo reference perimeter in config.json: a provisional outline is built in section 6."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Before, during and after the fire\n\nTrue colour is what the eye would see. **SWIR (SWIR2, SWIR1, NIR)** on the during-fire image sees through smoke,\nand flames appear bright orange or red. In the **SWIR2-NIR-green** image after the fire, burned ground is dark red. The\nmagenta cross is the fire point and red triangles are hotspots."
+  },
+  {
+   "type": "code",
+   "id": "before-after",
+   "code": "par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_panel(ft_rgb(pre), paste(\"Before |\", cfg$pre_date), grid, ref, \"cyan\", hs, cfg)\nft_panel(ft_rgb(post), paste(\"After |\", cfg$post_date), grid, ref, \"cyan\", hs, cfg)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_r_02",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "during",
+   "code": "d <- ft_read_scene(cfg, \"during\", masked = FALSE)$x\npar(mfrow = c(1, 3), mar = c(1, 1, 2, 1))\nft_panel(ft_rgb(d, top = .2), paste(\"During\", cfg$during_date, \"| true colour\"), grid, NULL, hs = hs)\nft_panel(ft_rgb(d, c(\"SWIR2\", \"SWIR1\", \"NIR\"), .55), \"SWIR | SWIR2 SWIR1 NIR (flames)\", grid, NULL, hs = hs)\nft_panel(ft_rgb(d, c(\"NIR\", \"RED\", \"GREEN\"), c(.4, .2, .2)), \"False colour | NIR RED GREEN\", grid, ref)",
+   "out": []
+  },
+  {
+   "type": "text",
+   "md": "*No image was taken while the fire burned. See viewer_links.md for daily MODIS and VIIRS views.*\n\n## 4 · Post-fire indices\n\n| Index | Formula | Burned pixels are |\n|---|---|---|\n| NDVI | (NIR − RED)/(NIR + RED) | low |\n| **NBR** | (NIR − SWIR2)/(NIR + SWIR2) | low |\n| NBR2 | (SWIR1 − SWIR2)/(SWIR1 + SWIR2) | low |\n| NDMI | (NIR − SWIR1)/(NIR + SWIR1) | low |\n| BAI | 1/((0.1 − RED)² + (0.06 − NIR)²) | high |\n| MIRBI | 10·SWIR2 − 9.8·SWIR1 + 2 | high |"
+  },
+  {
+   "type": "code",
+   "id": "indices",
+   "code": "a <- ft_indices(pre)\nb <- ft_indices(post)\nif (!is.null(ref)) print(round(sapply(b, function(x) c(inside = median(x[ref], na.rm = TRUE),\n                                                     outside = median(x[!ref], na.rm = TRUE))), 3))\nveg <- colorRampPalette(c(\"#a50026\", \"#ffffbf\", \"#006837\"))(256)\nhot <- hcl.colors(256, \"Inferno\")\npar(mfrow = c(2, 3), mar = c(1, 1, 2, 1))\nfor (k in names(b)) {\n  pal <- switch(k, NDMI = hcl.colors(256, \"BrBG\"), BAI = hot, MIRBI = hot, veg)\n  ft_continuous(b[[k]], paste(k, \"after the fire\"), grid, pal, outline = ref, outline_col = \"blue\")\n}",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_r_03",
+     "w": 1210,
+     "h": 880
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Single-date thresholds\n\nA single post-fire image also flags things that only look burned: dark rock, shadow, fields and dry grass. Orange\n= flagged, charcoal = clear and not flagged, pale blue = masked."
+  },
+  {
+   "type": "code",
+   "id": "thresholds",
+   "code": "burn_map <- function(x, label, outline = ref)\n  ft_panel(ifelse(!clear, \"#b9def3\", ifelse(!is.na(x) & x, \"#f36b32\", \"#30393b\")), label, grid, outline)\ncut_nbr <- ft_otsu(b$NBR[clear])\nsingle <- list(\"NBR < 0.15\" = b$NBR < .15, \"NBR2 < 0\" = b$NBR2 < 0, \"BAI > 100\" = b$BAI > 100,\n               \"MIRBI > 1.3\" = b$MIRBI > 1.3)\nsingle[[sprintf(\"NBR < %.3f (Otsu)\", cut_nbr)]] <- b$NBR < cut_nbr\npar(mfrow = c(2, 3), mar = c(1, 1, 2, 1))\nfor (k in names(single)) burn_map(single[[k]], k)\nfcc <- ft_rgb(post, c(\"SWIR2\", \"NIR\", \"GREEN\"))\nft_panel(fcc, \"After | SWIR2-NIR-green\", grid, ref, \"cyan\", hs, cfg)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_r_04",
+     "w": 1210,
+     "h": 1100
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Change detection: dNBR\n\n**dNBR = NBR(pre) − NBR(post)**, so a drop is positive. The **offset** is the median dNBR of clear pixels far from\nthe fire. It should be near 0 (±0.05). If it is larger, the dates differ for other reasons such as season or\nmoisture: set `\"apply_dnbr_offset\": true` or choose closer dates."
+  },
+  {
+   "type": "code",
+   "id": "dnbr",
+   "code": "ch <- ft_change(cfg, pre, post, clear, hs, grid)      # the same calculation in every notebook, R and Python\ndnbr <- ch$dnbr; offset <- ch$offset\ncat(sprintf(\"dNBR offset (median far from the fire): %+.3f\\n\", offset))\npar(mfrow = c(1, 3), mar = c(1, 1, 2, 1))\nft_continuous(a$NBR, \"NBR before\", grid, veg, c(-.5, .8), ref, \"blue\")\nft_continuous(b$NBR, \"NBR after\", grid, veg, c(-.5, .8), ref, \"blue\")\nft_continuous(dnbr, \"dNBR\", grid, hot, c(0, max(.3, quantile(dnbr, .995, na.rm = TRUE))), ref, hs = hs)",
+   "out": [
+    {
+     "type": "console",
+     "text": "dNBR offset (median far from the fire): +0.040"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_05",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Reference outline (mapped, or provisional)\n\nWithout a mapped perimeter, the provisional outline:\n\n1. keeps pixels clear on both dates with dNBR ≥ max(`min_dnbr`, Otsu threshold);\n2. removes one-pixel speckle;\n3. keeps only patches with at least half their area (`min_share_in_zone`) within `search_km` of the fire point\n   or a hotspot, and of at least `min_patch_ha`;\n4. leaves holes open, so unburned islands stay unburned (`fill_holes` in `config.json`).\n\nIf it misses part of the fire, raise `search_km` or lower `min_dnbr`. If it takes in fields or landslides, lower\n`search_km` or raise `min_dnbr`. These settings are in `config.json → provisional_reference`."
+  },
+  {
+   "type": "code",
+   "id": "outline",
+   "code": "prov <- NULL\nif (is.null(ref)) {\n  pr <- ft_provisional(cfg, dnbr, clear, hs, grid)\n  ref <- pr$mask; prov <- pr$info\n  str(prov)\n  ft_polygons(ref, grid, file.path(out, paste0(FIRE_ID, \"_provisional_outline.gpkg\")),\n              list(kind = \"PROVISIONAL - dNBR + hotspots, not validated\"))\n}\npar(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_panel(fcc, paste(\"After |\", REF_KIND, \"outline\"), grid, ref, \"yellow\", hs, cfg)\nft_continuous(dnbr, paste(\"dNBR |\", REF_KIND, \"outline\"), grid, hot, c(0, .6), ref, hs = hs)\ncat(sprintf(\"%s outline: %.1f ha%s\\n\", REF_KIND, sum(ref) * ha,\n            if (!is.null(cfg$reported_area_ha)) sprintf(\"  (reported %s ha)\", cfg$reported_area_ha) else \"\"))",
+   "out": [
+    {
+     "type": "console",
+     "text": "List of 3\n $ dnbr_threshold: num 0.1\n $ patches_kept  : int 7\n $ area_ha       : num 153\nprovisional outline: 152.9 ha  (reported 234.72 ha)"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_06",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 7 · Burn severity\n\nUSGS breaks (Key & Benson 2006): 0.10, 0.27, 0.44, 0.66. **Calibrate them for Bhutan** with field CBI plots,\nthen change `severity_breaks` in `config.json`."
+  },
+  {
+   "type": "code",
+   "id": "severity",
+   "code": "severity <- ft_severity(dnbr, cfg$severity_breaks)\npar(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_panel(ifelse(is.na(severity), \"white\", FT_SEVERITY_COLOURS[severity + 1]), \"Burn severity (dNBR)\", grid, ref, \"black\")\nlegend(\"bottomleft\", FT_SEVERITY_CLASSES, fill = FT_SEVERITY_COLOURS, bg = \"white\", cex = .75)\nft_panel(fcc, \"After | SWIR2-NIR-green\", grid, ref, \"yellow\")\narea <- function(m) round(tabulate(severity[m] + 1, 5) * ha, 1)\nsev_table <- data.frame(class = FT_SEVERITY_CLASSES, scene_ha = area(rep(TRUE, length(ref))),\n                        inside_outline_ha = area(ref))\nsev_table",
+   "out": [
+    {
+     "type": "console",
+     "text": "          class scene_ha inside_outline_ha\n1      Unburned   4952.2               0.0\n2           Low   1164.2             119.1\n3  Moderate-low     28.7              27.7\n4 Moderate-high      5.8               5.8\n5          High      0.4               0.4"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_07",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 8 · Relative indices and agreement\n\nRdNBR = dNBR / √|NBR pre| (pixels with |NBR pre| < 0.05 dropped); RBR = dNBR / (NBR pre + 1.001).\n\nThe table columns are:\n\n* `coverage_pct`: the share of the clear outline found;\n* `outside_ha`: the area flagged outside the outline;\n* `F1`: the balance of misses and over-mapping.\n\nWith a provisional outline, the table shows agreement, not accuracy."
+  },
+  {
+   "type": "code",
+   "id": "relative",
+   "code": "rdnbr <- ch$rdnbr; rbr <- ch$rbr\npar(mfrow = c(1, 3), mar = c(1, 1, 2, 1))\nfor (k in c(\"dNBR\", \"RdNBR\", \"RBR\")) {\n  v <- switch(k, dNBR = dnbr, RdNBR = rdnbr, RBR = rbr)\n  ft_continuous(v, k, grid, hot, c(0, quantile(v, .99, na.rm = TRUE)), ref)\n}\ncut_d <- ft_otsu(dnbr[clear])\nmaps <- c(single, list(\"dNBR >= 0.10\" = dnbr >= .10, \"dNBR >= 0.27\" = dnbr >= .27))\nmaps[[sprintf(\"dNBR >= %.3f (Otsu)\", cut_d)]] <- dnbr >= cut_d\nmaps[[\"RBR >= 0.10\"]] <- rbr >= .10\ncomparison <- ft_compare(maps, ref, clear, grid)\ncat(\"Compared with the\", toupper(REF_KIND), \"outline\", if (REF_KIND == \"provisional\") \"(agreement, NOT accuracy)\", \"\\n\")\ncomparison",
+   "out": [
+    {
+     "type": "console",
+     "text": "Compared with the PROVISIONAL outline (agreement, NOT accuracy) \n                     area_ha coverage_pct outside_ha   F1\nNBR < 0.15            2938.1         68.9     2832.8 0.07\nNBR2 < 0                18.6         10.8        2.1 0.19\nBAI > 100             1000.8         67.2      898.1 0.18\nMIRBI > 1.3           5448.4         97.7     5299.1 0.05\nNBR < 0.204 (Otsu)    3253.6         72.7     3142.4 0.07\ndNBR >= 0.10          1199.0        100.0     1046.1 0.23\ndNBR >= 0.27            34.8         22.1        1.0 0.36\ndNBR >= 0.045 (Otsu)  2694.3        100.0     2541.4 0.11\nRBR >= 0.10            258.5         80.8      135.0 0.60"
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_08",
+     "w": 1210,
+     "h": 440
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 9 · Save"
+  },
+  {
+   "type": "code",
+   "id": "save",
+   "code": "ft_export(dnbr, grid, file.path(out, paste0(FIRE_ID, \"_dnbr.tif\")))\nft_export(rdnbr, grid, file.path(out, paste0(FIRE_ID, \"_rdnbr.tif\")))\nft_export(rbr, grid, file.path(out, paste0(FIRE_ID, \"_rbr.tif\")))\nft_export(severity, grid, file.path(out, paste0(FIRE_ID, \"_severity_dnbr_classes.tif\")), classes = TRUE)\nwrite.csv(comparison, file.path(out, paste0(FIRE_ID, \"_01_comparison.csv\")))\nwrite.csv(sev_table, file.path(out, paste0(FIRE_ID, \"_01_severity_areas.csv\")), row.names = FALSE)\nsummary <- list(fire_id = FIRE_ID, pre = cfg$pre_date, post = cfg$post_date, reference = REF_KIND,\n                reference_ha = round(sum(ref) * ha, 1), reported_ha = cfg$reported_area_ha, provisional = prov,\n                dnbr_offset = round(offset, 4), otsu_dnbr = round(cut_d, 4), hotspots = nrow(hs),\n                severity_ha_inside_outline = setNames(as.list(sev_table$inside_outline_ha), FT_SEVERITY_CLASSES))\nwrite_json(summary, file.path(out, paste0(FIRE_ID, \"_01_summary.json\")), auto_unbox = TRUE, pretty = TRUE)\nlist.files(out)",
+   "out": [
+    {
+     "type": "console",
+     "text": " [1] \"MEWANG_2023_00.html\"                             \n [2] \"MEWANG_2023_01.html\"                             \n [3] \"MEWANG_2023_01_comparison.csv\"                   \n [4] \"MEWANG_2023_01_severity_areas.csv\"               \n [5] \"MEWANG_2023_01_summary.json\"                     \n [6] \"MEWANG_2023_02.html\"                             \n [7] \"MEWANG_2023_02_summary.json\"                     \n [8] \"MEWANG_2023_03.html\"                             \n [9] \"MEWANG_2023_03_summary.json\"                     \n[10] \"MEWANG_2023_04.html\"                             \n[11] \"MEWANG_2023_05.html\"                             \n[12] \"MEWANG_2023_06.html\"                             \n[13] \"MEWANG_2023_06.pdf\"                              \n[14] \"MEWANG_2023_area_comparison.csv\"                 \n[15] \"MEWANG_2023_biomass_by_severity.csv\"             \n[16] \"MEWANG_2023_biomass_summary.csv\"                 \n[17] \"MEWANG_2023_burned_area_methods.csv\"             \n[18] \"MEWANG_2023_burned_perimeter.gpkg\"               \n[19] \"MEWANG_2023_dnbr.tif\"                            \n[20] \"MEWANG_2023_exposure.csv\"                        \n[21] \"MEWANG_2023_fig_acquisition_timeline.png\"        \n[22] \"MEWANG_2023_fig_before_after.png\"                \n[23] \"MEWANG_2023_fig_hotspots.png\"                    \n[24] \"MEWANG_2023_fig_impact.png\"                      \n[25] \"MEWANG_2023_fig_ml_evaluation.png\"               \n[26] \"MEWANG_2023_fig_ml_map.png\"                      \n[27] \"MEWANG_2023_fig_recovery_maps.png\"               \n[28] \"MEWANG_2023_fig_recovery_series.png\"             \n[29] \"MEWANG_2023_fig_sensitivity.png\"                 \n[30] \"MEWANG_2023_fig_severity.png\"                    \n[31] \"MEWANG_2023_fig_uncertainty.png\"                 \n[32] \"MEWANG_2023_impact_aspect_class.csv\"             \n[33] \"MEWANG_2023_impact_biological_corridor.csv\"      \n[34] \"MEWANG_2023_impact_dzongkhag.csv\"                \n[35] \"MEWANG_2023_impact_elevation_band.csv\"           \n[36] \"MEWANG_2023_impact_forest_division.csv\"          \n[37] \"MEWANG_2023_impact_forest_type.csv\"              \n[38] \"MEWANG_2023_impact_gewog.csv\"                    \n[39] \"MEWANG_2023_impact_land_cover.csv\"               \n[40] \"MEWANG_2023_impact_protected_area.csv\"           \n[41] \"MEWANG_2023_impact_slope_class.csv\"              \n[42] \"MEWANG_2023_map_agreement_iou.csv\"               \n[43] \"MEWANG_2023_ml_burned_logistic.tif\"              \n[44] \"MEWANG_2023_ml_burned_rf.tif\"                    \n[45] \"MEWANG_2023_ml_burned_xgb.tif\"                   \n[46] \"MEWANG_2023_ml_importance.csv\"                   \n[47] \"MEWANG_2023_ml_models.csv\"                       \n[48] \"MEWANG_2023_ml_probability.tif\"                  \n[49] \"MEWANG_2023_offset_comparison.csv\"               \n[50] \"MEWANG_2023_perimeter_checks.csv\"                \n[51] \"MEWANG_2023_perimeter_comparison.csv\"            \n[52] \"MEWANG_2023_provisional_outline.gpkg\"            \n[53] \"MEWANG_2023_rbr.tif\"                             \n[54] \"MEWANG_2023_rdnbr.tif\"                           \n[55] \"MEWANG_2023_recovery_1yr_pct.tif\"                \n[56] \"MEWANG_2023_recovery_2yr_pct.tif\"                \n[57] \"MEWANG_2023_recovery_3yr_pct.tif\"                \n[58] \"MEWANG_2023_recovery_by_site.csv\"                \n[59] \"MEWANG_2023_recovery_departure.csv\"              \n[60] \"MEWANG_2023_recovery_maps_summary.csv\"           \n[61] \"MEWANG_2023_recovery_series.csv\"                 \n[62] \"MEWANG_2023_recovery_summary.csv\"                \n[63] \"MEWANG_2023_restoration_criteria.csv\"            \n[64] \"MEWANG_2023_restoration_priority.tif\"            \n[65] \"MEWANG_2023_restoration_score.tif\"               \n[66] \"MEWANG_2023_RF_burned.tif\"                       \n[67] \"MEWANG_2023_RF_burned_area.gpkg\"                 \n[68] \"MEWANG_2023_RF_grid.csv\"                         \n[69] \"MEWANG_2023_RF_model.rds\"                        \n[70] \"MEWANG_2023_RF_probability.tif\"                  \n[71] \"MEWANG_2023_runs.csv\"                            \n[72] \"MEWANG_2023_sensitivity.csv\"                     \n[73] \"MEWANG_2023_severity_areas.csv\"                  \n[74] \"MEWANG_2023_severity_dnbr_classes.tif\"           \n[75] \"MEWANG_2023_tables.xlsx\"                         \n[76] \"MEWANG_2023_training.csv\"                        \n[77] \"MEWANG_2023_uncertainty_share_of_maps_burned.tif\"\n[78] \"MEWANG_2023_uncertainty_thresholds_passed.tif\"   "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 10 · How sure is the burned area? (toolkit 2.0)\n\n* **Offset:** raw dNBR, all far pixels, and controls matched to the fire by elevation, aspect, slope and pre-fire NDVI.\n* **Methods:** fixed, Otsu, adaptive and RBR thresholds, and the multi-date composite of step 00.\n* **Sensitivity:** every combination of threshold, search radius, smallest patch, mask buffer, offset and image. The spread shows how much\n  the *choices* matter. It is not a confidence interval.\n\nNo threshold here is a national standard for Bhutan."
+  },
+  {
+   "type": "code",
+   "id": "v2-tables",
+   "code": "F <- ft_load_fire(cfg)\ncomp <- ft_composite(cfg, F)\nft_show(ft_save_table(cfg, ft_offset_table(cfg, F), \"offset_comparison\"), digits = 4)\nm2 <- ft_methods(cfg, F, comp)\nft_show(ft_save_table(cfg, m2$table, \"burned_area_methods\"))\nft_show(ft_save_table(cfg, ft_severity_table(cfg, F), \"severity_areas\"))\npc <- ft_perimeter_checks(cfg, F)\nft_show(ft_save_table(cfg, data.frame(check = gsub(\"_\", \" \", names(pc)), result = vapply(pc, as.character, \"\"), row.names = NULL), \"perimeter_checks\"))",
+   "out": [
+    {
+     "type": "text",
+     "md": "|method                                            | offset| n control| strata| share of fire matched| outline ha|\n|:-------------------------------------------------|------:|---------:|------:|---------------------:|----------:|\n|raw (no correction)                               | 0.0000|         0|       |                      |     152.87|\n|median of all far pixels                          | 0.0397|    350207|       |                      |      98.01|\n|matched controls (elevation, aspect, slope, NDVI) | 0.0336|    214769|     59|                 0.985|     103.99|\n\n\n\n|method                                   | threshold|basis                   | area ha| patches| F1 agreement with outline|\n|:----------------------------------------|---------:|:-----------------------|-------:|-------:|-------------------------:|\n|dNBR >= 0.10 (fixed)                     |    0.1000|conventional            |   152.9|       7|                     1.000|\n|dNBR >= 0.27 (fixed)                     |    0.2700|conventional            |    23.0|       2|                     0.261|\n|dNBR Otsu, whole box                     |    0.0448|histogram of the box    |   222.7|      12|                     0.755|\n|dNBR Otsu, fire zone                     |    0.0828|histogram near the fire |   177.5|       7|                     0.898|\n|dNBR adaptive (95% of unburned controls) |    0.1403|control pixels          |    97.2|       1|                     0.778|\n|RBR >= 0.10 (fixed)                      |    0.1000|conventional            |   117.1|       2|                     0.853|\n|RdNBR Otsu, fire zone                    |    0.2882|histogram near the fire |    75.2|       3|                     0.656|\n|composite dNBR >= 0.10                   |    0.1000|median of several dates |   191.0|       4|                     0.716|\n\n\n\n|class                                    | dnbr from| dnbr to| inside outline ha| fire zone ha|status                                 |\n|:----------------------------------------|---------:|-------:|-----------------:|------------:|:--------------------------------------|\n|Negative dNBR (greening or other change) |      -Inf|   -0.10|               0.0|          9.4|provisional, not calibrated for Bhutan |\n|Unburned or low spectral change          |     -0.10|    0.10|               0.0|        906.9|provisional, not calibrated for Bhutan |\n|Low                                      |      0.10|    0.27|             119.1|        181.4|provisional, not calibrated for Bhutan |\n|Moderate-low                             |      0.27|    0.44|              27.7|         27.8|provisional, not calibrated for Bhutan |\n|Moderate-high                            |      0.44|    0.66|               5.8|          5.8|provisional, not calibrated for Bhutan |\n|High                                     |      0.66|     Inf|               0.4|          0.4|provisional, not calibrated for Bhutan |\n\n\n\n|check                           |result |\n|:-------------------------------|:------|\n|outline ha                      |152.9  |\n|touches box edge                |FALSE  |\n|unburned islands                |219    |\n|unburned islands ha             |5.4    |\n|unobserved inside ha            |1.2    |\n|unobserved in fire zone ha      |19     |\n|boundary next to unobserved pct |6.3    |\n|hotspots in box                 |18     |\n|hotspots over 375m from outline |3      |"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "v2-sensitivity",
+   "code": "sens <- ft_save_table(cfg, ft_sensitivity(cfg, F, comp), \"sensitivity\")\nft_fig(cfg, \"sensitivity\", function() ft_plot_sensitivity(cfg, sens), height = 3.8)\ncat(\"Area across all settings (ha):\\n\"); print(quantile(sens$area_ha, c(0, .05, .5, .95, 1)))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Area across all settings (ha):\n    0%     5%    50%    95%   100% \n  15.8   15.8   89.6  842.0 2153.7 "
+    },
+    {
+     "type": "figure",
+     "name": "nb_01_r_09",
+     "w": 1210,
+     "h": 418
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "v2-save",
+   "code": "ft_fig(cfg, \"severity\", function() {\n  par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\n  ft_panel(ifelse(is.na(F$sev), \"white\", FT_SEVERITY_COLOURS[F$sev + 1]), \"Burn severity (dNBR, provisional)\", F$grid, F$ref, \"black\")\n  legend(\"bottomleft\", FT_SEVERITY_CLASSES, fill = FT_SEVERITY_COLOURS, bg = \"white\", cex = .75)\n  ft_panel(ft_rgb(F$post, c(\"SWIR2\", \"NIR\", \"GREEN\")), \"After | SWIR2-NIR-green\", F$grid, F$ref, \"yellow\")\n}, height = 5.6)\nft_polygons(F$ref, F$grid, ft_out(cfg, \"burned_perimeter.gpkg\"), list(kind = paste(F$ref_kind, \"outline\")))\nft_log(cfg, \"01\")",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_01_r_10",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Checklist for reading the results\n\n* Does the outline match the dark area in the SWIR2-NIR-green image and the hotspots?\n* Is the dNBR offset near 0?\n* Single-date thresholds over-map, and that is expected. Change detection (dNBR) is preferred.\n* In Bhutan, surface fires under blue pine often give *low* dNBR. Confirm the severity classes with CBI plots."
+  }
+ ]
+}

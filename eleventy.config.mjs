@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { participantConfig } from "./participant-config.mjs";
 import { addImageDims } from "./tools/image-dims.mjs";
+import { library } from "./notebook-library/render.mjs";
 
 // Five-page burn-severity mapping workshop site: 1 Setup, 2 Severity, 3 Recovery, 4 CBI, 5 Active fire.
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -9,6 +10,9 @@ export default function (config) {
   participantConfig(config, read);
   config.addPassthroughCopy("src/assets");
   config.ignores.add("src/assets/**");   // downloads such as 00_data_health.md are copied, never rendered as pages
+  // The notebook library (notebooks/): its own layout, styles, figures and search index.
+  config.addGlobalData("lib", () => library());
+  config.addPassthroughCopy({ "notebook-library/assets": "notebooks/assets", "notebook-library/figures": "notebooks/figures" });
   // "Your plot" captions: what the look command drew. Uses the plot title(s) in the look code; otherwise
   // the "# Look: ..." comment at the top of the look command.
   config.addFilter("plotCaption", (look, i, n) => {

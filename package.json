@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "eleventy",
-    "test": "node tools/check-site.mjs"
+    "test": "node tools/check-site.mjs && node tools/check-notebooks.mjs"
   },
   "devDependencies": {
-    "@11ty/eleventy": "3.1.8"
+    "@11ty/eleventy": "3.1.8",
+    "markdown-it": "14.3.3"
   }
 }

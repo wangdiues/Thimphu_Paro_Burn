@@ -1,0 +1,42 @@
+{
+ "nb01_bands": [
+  {"q": "What does fire do to the light a forest reflects?", "a": ["Both near-infrared and shortwave infrared rise", "Near-infrared falls and shortwave infrared rises", "Near-infrared rises and shortwave infrared falls"], "right": 1, "why": "Burned leaves no longer reflect near-infrared, and dry, charred ground reflects more shortwave infrared."},
+  {"q": "A fire burned with tall flames for one hour. Which word describes the flames?", "a": ["Fire intensity", "Fire severity", "Burn severity"], "right": 0, "why": "Intensity is the energy released while the fire burns. Severity is what the fire leaves behind."}
+ ],
+ "nb01_change": [
+  {"q": "NBR was 0.30 before the fire and 0.05 after it. What is dNBR?", "a": ["0.35", "0.25", "-0.25"], "right": 1, "why": "dNBR is before minus after: 0.30 - 0.05 = 0.25. A positive value means that NBR fell."},
+  {"q": "Unburned land far from the fire has a median dNBR of 0.04. What does this mean?", "a": ["The far land burned a little", "The satellite is broken", "The two dates differ for reasons other than fire"], "right": 2, "why": "Moisture, season and sun angle change too. This background is added to every pixel, burned or not."}
+ ],
+ "nb01_map": [
+  {"q": "You raise the dNBR limit from 0.10 to 0.27. What happens to the mapped area?", "a": ["It shrinks", "It grows", "It stays the same"], "right": 0, "why": "Fewer pixels pass a higher limit. The fire did not change, only the rule."},
+  {"q": "dNBR agrees perfectly with the provisional outline. Is the map accurate?", "a": ["Yes, the score is perfect", "We cannot tell, because the outline was made from dNBR"], "right": 1, "why": "A map always agrees with itself. Accuracy needs independent evidence, such as field plots."},
+  {"q": "Most of the Mewang burn is in the low class. What can you say?", "a": ["The fire did no harm", "The satellite saw a small change, and the field must be checked"], "right": 1, "why": "A surface fire can burn the ground under pine crowns that stay green. The satellite sees mainly the crowns."}
+ ],
+ "nb00_sensors": [
+  {"q": "A fire burned 3 ha. Which satellite can show its shape?", "a": ["VIIRS, with pixels of 375 m", "Sentinel-2, with pixels of 10 and 20 m", "MODIS, with pixels of 1 km"], "right": 1, "why": "One VIIRS pixel covers about 14 ha, more than the whole fire. Sentinel-2 has about 300 pixels of 10 m in it."},
+  {"q": "Which two bands do you need for NBR?", "a": ["Red and blue", "Green and thermal", "Near-infrared and shortwave infrared (SWIR2)"], "right": 2, "why": "Fire lowers near-infrared and raises SWIR2."}
+ ],
+ "nb00_masks": [
+  {"q": "A pixel inside the burn was covered by cloud after the fire. What do you know about it?", "a": ["It did not burn", "Nothing: it was not seen", "It burned, like its neighbours"], "right": 1, "why": "Masked means unknown. Report such areas separately."},
+  {"q": "A VIIRS point lies on a road. Did the road burn?", "a": ["Not necessarily: the point is the centre of a large pixel", "Yes, the point shows the flames"], "right": 0, "why": "The heat came from somewhere inside a pixel of about 375 m."}
+ ],
+ "nb02_test": [
+  {"q": "Test pixels were drawn at random, next to training pixels. What happens to the score?", "a": ["It is too high", "It is too low", "It is fair"], "right": 0, "why": "Neighbouring pixels are almost the same, so the model has nearly seen the answer."},
+  {"q": "The labels were made from dNBR, and the model uses dNBR. It scores 1.00. What does that show?", "a": ["The model is perfect", "The model has copied the rule"], "right": 1, "why": "This is circular. The score says nothing about the fire."}
+ ],
+ "nb03_scores": [
+  {"q": "Two maps overlap with an IoU of 0.65. Is the map 65 % accurate?", "a": ["Yes", "No, the score only shows that the two maps are similar"], "right": 1, "why": "Accuracy needs a reference that had no part in making the map."},
+  {"q": "Where should you send the field team first?", "a": ["Where all maps agree", "Where the maps disagree", "Beside the road"], "right": 1, "why": "The doubtful places teach you most. Draw points at random there, and some in the agreed areas too."}
+ ],
+ "nb04_exposure": [
+  {"q": "A map shows 0.5 km of road inside the outline. What can you report?", "a": ["0.5 km of road was destroyed", "0.5 km of road lies inside the mapped burn and should be checked"], "right": 1, "why": "An overlay shows exposure. Damage must be seen on the ground."},
+  {"q": "Two maps give 29 % and 39 % forest for the same burn. What is the best report?", "a": ["The average, 34 %", "Both numbers, each with the name of its map"], "right": 1, "why": "The maps use different dates and definitions. An average would hide that."}
+ ],
+ "nb05_green": [
+  {"q": "NBR in a burn is back to its old value after one monsoon. Has the forest recovered?", "a": ["Yes", "We cannot say: grass can be as green as trees"], "right": 1, "why": "The satellite sees green cover. Trees need years, and a field visit can show which plants came back."},
+  {"q": "Why do we compare the burn with unburned land nearby?", "a": ["To remove the effect of dry and wet years", "To make the burn look larger"], "right": 0, "why": "Weather changes both areas, so most of it drops out of the gap."}
+ ],
+ "nb06_words": [
+  {"q": "Which sentence can you defend?", "a": ["The fire destroyed 153 ha of forest", "The provisional outline covers 153 ha; other methods give 75 to 223 ha"], "right": 1, "why": "Much of the outline is shrubland, most change was weak, and nobody has checked the map on the ground."}
+ ]
+}

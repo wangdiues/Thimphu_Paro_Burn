@@ -1,0 +1,102 @@
+---
+title: "Post-fire impact assessment"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+params:
+  fire_id: "MEWANG_2023"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+    theme: readable
+---
+
+## How to use this notebook
+
+What lies inside the burned outline, and what is close to it. Layers are listed in `fire_toolkit/layers.json`; a missing layer only skips
+its own table. **Exposure is not damage**, and biomass inside the outline is **not** biomass burned.
+In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
+`rmarkdown::render("04_Post_Fire_Impact.Rmd", params = list(fire_id = "MY_FIRE"))`.
+Results go to `fires/<FIRE_ID>/outputs/R/`. Extra package: `install.packages("sf")`.
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = "..."))
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = "center", out.width = "100%")
+show <- ft_show
+cfg <- ft_steps_config(FIRE_ID, root)
+# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)
+# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)
+# cfg$provisional_reference$min_dnbr <- 0.10
+ft_summary(cfg)
+```
+
+```{r fire}
+F <- ft_load_fire(cfg)
+cat(sprintf("%s outline: %.1f ha\n", F$ref_kind, sum(F$ref) * F$ha))
+if (!any(F$ref)) { cat("The outline is empty: there is no impact to assess.\n"); knitr::knit_exit() }
+```
+
+## 1 · Forest, land cover and administration
+
+```{r layers, results="asis"}
+forest <- NULL
+for (k in c("forest_type", "land_cover", "dzongkhag", "gewog", "forest_division", "protected_areas", "corridors")) {
+  cl <- ft_try(ft_classes(cfg, F, k), k)
+  if (is.null(cl)) next
+  if (k == "forest_type") forest <- cl
+  name <- switch(k, protected_areas = "protected_area", corridors = "biological_corridor", k)
+  t <- ft_save_table(cfg, ft_area_by(cfg, F, cl, name), paste0("impact_", name))
+  print(show(t, caption = gsub("_", " ", name)))
+}
+```
+
+## 2 · Terrain
+
+```{r terrain, results="asis"}
+tc <- ft_try(ft_terrain_classes(cfg, F), "terrain")
+for (k in names(tc)) print(show(ft_save_table(cfg, ft_area_by(cfg, F, tc[[k]], k), paste0("impact_", k)), caption = gsub("_", " ", k)))
+```
+
+## 3 · Biomass and carbon
+
+Standing stock in the year before the fire. Two uncertainties are given: errors fully shared between cells (the cautious one) and fully
+independent. Loss and emissions are calculated only if you enter validated fractions in `config.json → impact`.
+
+```{r biomass}
+bio <- ft_try(ft_biomass(cfg, F), "biomass")
+if (!is.null(bio)) { ft_save_table(cfg, bio$summary, "biomass_summary"); ft_save_table(cfg, bio$by, "biomass_by_severity"); show(bio$summary) }
+if (!is.null(bio)) show(bio$by)
+```
+
+## 4 · Buildings, roads and farmland
+
+```{r exposure}
+ex <- ft_exposure(cfg, F)
+if (!is.null(ex$table)) {
+  ft_save_table(cfg, ex$table, "exposure")
+  w <- tapply(ex$table$value, list(factor(ex$table$zone, unique(ex$table$zone)), ex$table$item), sum)
+  options(knitr.kable.NA = ""); knitr::kable(w)
+}
+for (k in names(ex$notes)) cat(k, "|", ex$notes[[k]], "\n")
+```
+
+## 5 · Where to go first
+
+A weighted mean of simple criteria. It orders places for a visit; it does not predict erosion or forest recovery. The last column shows how much
+of the top third stays the same if one weight is doubled.
+
+```{r restoration, fig.height=5.2}
+rs <- ft_restoration(cfg, F)
+show(ft_save_table(cfg, rs$table, "restoration_criteria"))
+ft_export(rs$score, F$grid, ft_out(cfg, "restoration_score.tif"))
+ft_export(rs$class, F$grid, ft_out(cfg, "restoration_priority.tif"), classes = TRUE)
+ft_fig(cfg, "impact", function() ft_plot_impact(cfg, F, forest, ex$buildings, rs$class), height = 5.2)
+ft_log(cfg, "04")
+```

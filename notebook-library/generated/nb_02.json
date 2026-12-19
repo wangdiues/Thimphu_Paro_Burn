@@ -1,0 +1,453 @@
+{
+ "id": "02",
+ "file": "02_Random_Forest_Burned_Area",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 02 · Random Forest classification of burned area, for any fire\n\nA **Random Forest** is many decision trees, each trained on a random sample of labelled pixels and a random subset of\npredictors; the forest votes. Here it learns what *burned* and *unburned* pixels look like in the post-fire image\nof **this fire**, then classifies every pixel.\n\n**Steps**\n\n1. build training labels from the reference outline. That is your **mapped** perimeter, or the\n   **provisional** dNBR outline from notebook 01, rebuilt here with the same rules;\n2. draw 1000 burned and 3000 unburned pixels, keeping a buffer around the uncertain edge;\n3. compute predictors: 6 bands and 5 indices (and, with `\"rf_features\": \"pre_post\"`, also dNBR, dNDVI and dNDMI);\n4. keep 30 % of the pixels for testing, and tune the forest with 5-fold cross-validation (108 settings);\n5. evaluate it on the test pixels, then map the whole image;\n6. save the model, probability map, burned-area map and polygons in `fires/<FIRE_ID>/outputs/py/`.\n\nThe R Markdown twin is `02_Random_Forest_Burned_Area.Rmd` (uses `ranger`)."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Checks that every package is installed; nothing to edit. If one is missing it prints the command to run.\n%config InlineBackend.figure_formats = ['jpeg']      # satellite images as JPEG keep the notebook small\nimport importlib.util, sys\nneed = {'numpy': 'numpy', 'pandas': 'pandas', 'matplotlib': 'matplotlib', 'rasterio': 'rasterio',\n        'geopandas': 'geopandas', 'pyproj': 'pyproj', 'shapely': 'shapely', 'scipy': 'scipy',\n        'sklearn': 'scikit-learn', 'joblib': 'joblib', 'ee': 'earthengine-api'}\nmissing = [pip for mod, pip in need.items() if importlib.util.find_spec(mod) is None]\nprint('Python', sys.version.split()[0])\nprint('All packages found.' if not missing else\n      'Missing: ' + ', '.join(missing) + '\\nRun this in a new cell, then restart the kernel:\\n%pip install ' + ' '.join(missing))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Python 3.14.3\nAll packages found.\n"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "# ---- Find the fire_toolkit folder ---------------------------------------------------------------------------------\n# Locally (VS Code, Jupyter): open this notebook from fire_toolkit/notebooks/ and nothing needs changing.\n# Google Colab: copy the whole fire_toolkit folder to your Google Drive and check the path below.\nimport os, sys, json\nfrom pathlib import Path\ntry:\n    from google.colab import drive                                   # only on Colab\n    drive.mount('/content/drive')\n    os.environ.setdefault('FIRETK_ROOT', '/content/drive/MyDrive/fire_toolkit')   # <- change if it is elsewhere\nexcept ImportError:\n    pass\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nsys.path.insert(0, str(ROOT / 'python'))\nos.environ['FIRETK_ROOT'] = str(ROOT)\nimport importlib, firetk as ft\nimportlib.reload(ft)\nprint('Toolkit folder:', ROOT.name)\n\n# ===== EDIT THIS LINE ===============================================================================================\nFIRE_ID = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')\n# ====================================================================================================================\nimport numpy as np, pandas as pd, matplotlib.pyplot as plt, joblib\nfrom matplotlib.colors import ListedColormap\npd.set_option('display.width', 200)\ncfg = ft.load_config(FIRE_ID)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg['severity_breaks'] = [0.10, 0.27, 0.44, 0.66]\n# cfg['provisional_reference']['min_dnbr'] = 0.10\nOUT = ROOT / 'fires' / FIRE_ID / 'outputs' / 'py'\nOUT.mkdir(parents=True, exist_ok=True)\ndef save(fig, name):\n    fig.savefig(OUT / f'{FIRE_ID}_{name}.png', dpi=110, bbox_inches='tight')\nSEED = cfg['seed']\nprint(ft.summary(cfg))\nprint('predictors:', cfg['rf_features'])",
+   "out": [
+    {
+     "type": "console",
+     "text": "Toolkit folder: fire_toolkit\nFire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\npredictors: post\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Images, masks and the reference outline\n\nSame reading and masking as notebook 01. Training uses only pixels that are **clear on both dates**."
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "pre, bad_pre = ft.read_scene(cfg, 'pre')\npost, bad_post = ft.read_scene(cfg, 'post')\ngrid = cfg['grid']; HA = ft.pixel_ha(grid); nr, nc = grid['ny'], grid['nx']\nclear = ~bad_pre & ~bad_post\nhs = ft.load_hotspots(cfg)\ndnbr = ft.change(cfg, pre, post, clear, hs)['dnbr']      # same offset rule as notebook 01\nref, _ = ft.read_reference(cfg)\nREF_KIND = 'mapped' if ref is not None else 'provisional'\nif ref is None:\n    ref, prov = ft.provisional_reference(cfg, dnbr, clear, hs)\n    print('No mapped perimeter: PROVISIONAL outline from dNBR + hotspots', prov)\nprint(f'{REF_KIND} outline: {ref.sum() * HA:.1f} ha; clear on both dates: {100 * clear.mean():.1f}% of the box')",
+   "out": [
+    {
+     "type": "console",
+     "text": "No mapped perimeter: PROVISIONAL outline from dNBR + hotspots {'dnbr_threshold': 0.1, 'patches_kept': 7, 'area_ha': np.float64(152.9)}\nprovisional outline: 152.9 ha; clear on both dates: 96.1% of the box\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Training zones and samples\n\n* **Burned** pixels lie at least 2 pixels *inside* the outline and have dNBR ≥ 0.10 (they really changed).\n* **Unburned** pixels lie more than 20 pixels *outside* it and have dNBR < 0.10.\n\nThe band in between is left out, because outlines are least certain at the edge. More unburned pixels are drawn (3000 against\n1000) because unburned land is more varied: forest, fields, villages, rock, river. The table is saved as CSV."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "changed = np.nan_to_num(dnbr, nan=0) >= .10\ninside = ft.morph(ref, 2, grow=False) & changed & clear\noutside = ~ft.morph(ref, 20) & ~changed & clear\nrng = np.random.default_rng(SEED)\ndef draw(zone, n, label):\n    pool = np.flatnonzero(zone)\n    if len(pool) < 10:\n        raise ValueError(f'Only {len(pool)} pixels available for label {label}: enlarge the box or check the outline.')\n    pick = rng.choice(pool, min(n, len(pool)), replace=False)\n    r, c = np.divmod(pick, nc)\n    return pd.DataFrame({'row': r, 'col': c, 'Burnt': label})\nsamples = pd.concat([draw(inside, cfg['rf_n_burned'], 1), draw(outside, cfg['rf_n_unburned'], 0)], ignore_index=True)\nfor k, n in enumerate(ft.BANDS):\n    samples[n] = np.round(post[k][samples.row, samples.col] * 10000).astype(int)\n    samples['pre_' + n] = np.round(pre[k][samples.row, samples.col] * 10000).astype(int)\nsamples.to_csv(OUT / f'{FIRE_ID}_training.csv', index=False)\nprint(samples.Burnt.value_counts().rename({1: 'burned', 0: 'unburned'}).to_string())\n\nfig, ax = plt.subplots(figsize=(7.5, 7.5))\nft.show(ax, ft.rgb(post, ('SWIR2', 'NIR', 'GREEN'), top=.25), 'Training pixels | SWIR2-NIR-green', cfg, ref, 'yellow')\nxs, ys = ft.xy_coords(grid)\nfor lab, col in [(0, 'cyan'), (1, 'red')]:\n    s = samples[samples.Burnt == lab]\n    ax.scatter(xs[s.col] / 1000, ys[s.row] / 1000, s=2, c=col, label=['unburned', 'burned'][lab])\nax.legend(loc='lower right', markerscale=5)\nsave(fig, 'fig10_training')",
+   "out": [
+    {
+     "type": "console",
+     "text": "Burnt\nunburned    3000\nburned      1000\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_py_01",
+     "w": 597,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Predictors\n\n`features()` turns reflectance into the predictor table, and the same function is used for training and for the\nwhole map, so the columns stay in the same order and units.\n\n* `\"post\"` (default, as in the original Gidakom notebook) uses post-fire bands and indices only. It needs only one\n  image to apply, but confuses burns with other dark surfaces.\n* `\"pre_post\"` adds the change dNBR, dNDVI and dNDMI. It is usually better when a clear pre-fire image exists.\n  Set it in `config.json`."
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "def features(post_refl, pre_refl=None):\n    \"\"\"post_refl, pre_refl: arrays (n, 6) of reflectance (0-1). Returns a DataFrame of predictors.\"\"\"\n    z = pd.DataFrame(post_refl, columns=ft.BANDS)\n    nd = lambda x, y: (x - y) / (x + y + 1e-10)\n    z['NDVI'] = nd(z.NIR, z.RED); z['NDMI'] = nd(z.NIR, z.SWIR1); z['NBR'] = nd(z.NIR, z.SWIR2)\n    z['MIRBI'] = 10 * z.SWIR2 - 9.8 * z.SWIR1 + 2\n    z['BAI'] = 1 / ((.1 - z.RED) ** 2 + (.06 - z.NIR) ** 2 + 1e-10)\n    if cfg['rf_features'] == 'pre_post':\n        p = pd.DataFrame(pre_refl, columns=ft.BANDS)\n        z['dNBR'] = nd(p.NIR, p.SWIR2) - z.NBR\n        z['dNDVI'] = nd(p.NIR, p.RED) - z.NDVI\n        z['dNDMI'] = nd(p.NIR, p.SWIR1) - z.NDMI\n    return z\n\nX = features(samples[ft.BANDS].values / 10000, samples[['pre_' + b for b in ft.BANDS]].values / 10000)\ny = samples.Burnt.values\nprint(X.shape)\ndisplay(X.groupby(y).median().T.rename(columns={0: 'unburned', 1: 'burned'}).round(3))",
+   "out": [
+    {
+     "type": "console",
+     "text": "(4000, 11)\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">unburned</th>\n<th scope=\"col\">burned</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">BLUE</th>\n<td>0.048</td>\n<td>0.040</td>\n</tr>\n<tr>\n<th scope=\"row\">GREEN</th>\n<td>0.070</td>\n<td>0.056</td>\n</tr>\n<tr>\n<th scope=\"row\">RED</th>\n<td>0.087</td>\n<td>0.061</td>\n</tr>\n<tr>\n<th scope=\"row\">NIR</th>\n<td>0.183</td>\n<td>0.114</td>\n</tr>\n<tr>\n<th scope=\"row\">SWIR1</th>\n<td>0.213</td>\n<td>0.144</td>\n</tr>\n<tr>\n<th scope=\"row\">SWIR2</th>\n<td>0.148</td>\n<td>0.127</td>\n</tr>\n<tr>\n<th scope=\"row\">NDVI</th>\n<td>0.334</td>\n<td>0.294</td>\n</tr>\n<tr>\n<th scope=\"row\">NDMI</th>\n<td>-0.068</td>\n<td>-0.126</td>\n</tr>\n<tr>\n<th scope=\"row\">NBR</th>\n<td>0.104</td>\n<td>-0.081</td>\n</tr>\n<tr>\n<th scope=\"row\">MIRBI</th>\n<td>1.434</td>\n<td>1.907</td>\n</tr>\n<tr>\n<th scope=\"row\">BAI</th>\n<td>60.705</td>\n<td>233.087</td>\n</tr>\n</tbody>\n</table>"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Split and tune\n\n30 % of each class is held back for the final test. On the other 70 %, `GridSearchCV` tries every combination of the\nsettings below with **5-fold stratified cross-validation**, and keeps the one with the best F1 for the burned class.\nMissing values (rare) are filled with the training median inside the pipeline, so no test information leaks in.\n\n| Setting | Values | Meaning |\n|---|---|---|\n| `n_estimators` | 50, 75, 100 | number of trees |\n| `max_depth` | 10, 20, None | how deep a tree may grow |\n| `min_samples_split` | 2, 5 | fewest pixels in a node before it may split |\n| `min_samples_leaf` | 1, 2, 4 | fewest pixels in a leaf |\n| `max_features` | sqrt, log2 | predictors tried at each split |"
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "from sklearn.model_selection import train_test_split, GridSearchCV, StratifiedKFold\nfrom sklearn.ensemble import RandomForestClassifier\nfrom sklearn.impute import SimpleImputer\nfrom sklearn.pipeline import Pipeline\nfrom sklearn.metrics import classification_report, confusion_matrix, accuracy_score, roc_auc_score, ConfusionMatrixDisplay\n\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=.3, stratify=y, random_state=SEED)\npipeline = Pipeline([('impute', SimpleImputer(strategy='median')), ('rf', RandomForestClassifier(random_state=SEED, n_jobs=-1))])\nparam_grid = {'rf__n_estimators': [50, 75, 100], 'rf__max_depth': [10, 20, None], 'rf__min_samples_split': [2, 5],\n              'rf__min_samples_leaf': [1, 2, 4], 'rf__max_features': ['sqrt', 'log2']}\nsearch = GridSearchCV(pipeline, param_grid, cv=StratifiedKFold(5, shuffle=True, random_state=SEED), scoring='f1', n_jobs=-1)\nsearch.fit(X_train, y_train)\nprint('best settings:', search.best_params_)\nprint(f'best cross-validated F1: {search.best_score_:.4f}')\npd.DataFrame(search.cv_results_).sort_values('rank_test_score').to_csv(OUT / f'{FIRE_ID}_RF_grid.csv', index=False)",
+   "out": [
+    {
+     "type": "console",
+     "text": "best settings: {'rf__max_depth': 10, 'rf__max_features': 'sqrt', 'rf__min_samples_leaf': 1, 'rf__min_samples_split': 2, 'rf__n_estimators': 100}\nbest cross-validated F1: 0.9612\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Test on the held-back pixels\n\n* **Accuracy** is the share of test pixels classed correctly.\n* **ROC AUC** is how often a random burned pixel gets a higher burn probability than a random unburned one\n  (1 = always).\n* **Precision** for \"burned\" is the share of pixels called burned that are burned. **Recall** is the share of\n  burned pixels that were found.\n\nThese pixels come from the same fire as the training pixels and from well inside or outside the outline, so the\nscores are **optimistic**. With a provisional outline they measure how well the forest reproduces dNBR."
+  },
+  {
+   "type": "code",
+   "id": "c07",
+   "code": "model = search.best_estimator_\np_test = model.predict_proba(X_test)[:, 1]\npred = p_test > .5\nprint(f'accuracy {accuracy_score(y_test, pred):.4f}   ROC AUC {roc_auc_score(y_test, p_test):.4f}')\nprint(classification_report(y_test, pred, target_names=['Unburned', 'Burned'], digits=4))\nfig, axs = plt.subplots(1, 2, figsize=(13, 4.8))\nConfusionMatrixDisplay(confusion_matrix(y_test, pred), display_labels=['Unburned', 'Burned']).plot(ax=axs[0], cmap='Blues', colorbar=False)\naxs[0].set_title('Test confusion matrix')\nimp = pd.Series(model.named_steps['rf'].feature_importances_, X.columns).sort_values()\nimp.plot.barh(ax=axs[1], color='#21736a'); axs[1].set_title('Feature importance (share of impurity reduction)')\nsave(fig, 'fig11_evaluation')\njoblib.dump({'model': model, 'columns': list(X.columns), 'settings': search.best_params_, 'fire_id': FIRE_ID,\n             'rf_features': cfg['rf_features']}, OUT / f'{FIRE_ID}_RF_model.joblib')\nprint('model saved')",
+   "out": [
+    {
+     "type": "console",
+     "text": "accuracy 0.9758   ROC AUC 0.9964\n              precision    recall  f1-score   support\n\n    Unburned     0.9760    0.9922    0.9840       900\n      Burned     0.9754    0.9267    0.9504       300\n\n    accuracy                         0.9758      1200\n   macro avg     0.9757    0.9594    0.9672      1200\nweighted avg     0.9758    0.9758    0.9756      1200\n\nmodel saved\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_py_02",
+     "w": 1082,
+     "h": 454
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Map the whole image\n\nA pixel is classified only if its post-fire observation is clear (and, for `pre_post`, its pre-fire one too).\nRed = burned, near-black = unburned, pale blue = masked. The probability map shows how sure the forest is."
+  },
+  {
+   "type": "code",
+   "id": "c08",
+   "code": "valid = ~bad_post & (~bad_pre if cfg['rf_features'] == 'pre_post' else True)\nids = np.flatnonzero(valid)\nprobability = np.full(nr * nc, np.nan, 'float32')\nP, Q = post.reshape(6, -1).T, pre.reshape(6, -1).T\nfor chunk in np.array_split(ids, max(1, len(ids) // 200000)):\n    probability[chunk] = model.predict_proba(features(P[chunk], Q[chunk])[X.columns])[:, 1]\nprobability = probability.reshape(nr, nc)\nburned = valid & (probability > .5)\nfig, axs = plt.subplots(1, 2, figsize=(13, 6.3))\nft.show(axs[0], np.where(~valid, 2, burned.astype(int)), 'Random Forest | burned area', cfg, ref, 'gold', hs,\n        cmap=ListedColormap(['#202020', '#e8432e', '#a6cee3']), vmin=0, vmax=2)\nft.show(axs[1], probability, 'Burn probability', cfg, ref, 'gold', cmap='inferno', vmin=0, vmax=1, colorbar=True)\nsave(fig, 'fig12_rf_map')",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_02_py_03",
+     "w": 1059,
+     "h": 497
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Keep the fire, drop the rest\n\nA forest trained on post-fire pixels also flags dark surfaces elsewhere in the box. As for the provisional outline,\nonly burned patches with at least half their area within `search_km` of the fire point or hotspots (or next to the\noutline) are kept as **this fire's** burned area. Then the result is compared with the outline."
+  },
+  {
+   "type": "code",
+   "id": "c09",
+   "code": "fire_burned = ft.fire_patches(cfg, burned, hs, ref)\ncmp = ft.compare_maps({'RF, whole box': burned, 'RF, patches of this fire': fire_burned}, ref, valid & clear, grid)\nprint(f'Compared with the {REF_KIND.upper()} outline' + (' (agreement, NOT accuracy)' if REF_KIND == 'provisional' else ''))\ndisplay(cmp)\nprint(f\"RF burned area of this fire: {fire_burned.sum() * HA:.1f} ha\" + (f\"   (reported: {cfg['reported_area_ha']} ha)\" if cfg.get('reported_area_ha') else ''))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Compared with the PROVISIONAL outline (agreement, NOT accuracy)\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">area_ha</th>\n<th scope=\"col\">coverage_pct</th>\n<th scope=\"col\">outside_ha</th>\n<th scope=\"col\">F1</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">RF, whole box</th>\n<td>222.8</td>\n<td>78.7</td>\n<td>102.5</td>\n<td>0.64</td>\n</tr>\n<tr>\n<th scope=\"row\">RF, patches of this fire</th>\n<td>153.3</td>\n<td>78.7</td>\n<td>33.0</td>\n<td>0.79</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "RF burned area of this fire: 154.3 ha   (reported: 234.72 ha)\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 7 · Save\n\n| File | Content |\n|---|---|\n| `<ID>_RF_probability.tif` | burn probability 0–1 (−9999 = masked) |\n| `<ID>_RF_burned.tif` | 1 burned (patches of this fire), 0 unburned, 255 masked |\n| `<ID>_RF_burned_area.gpkg` | the burned area as polygons, with its area in ha |\n| `<ID>_RF_model.joblib`, `_training.csv`, `_RF_grid.csv` | the model, its training pixels and the grid search |\n| `<ID>_02_summary.json` | the numbers |"
+  },
+  {
+   "type": "code",
+   "id": "c10",
+   "code": "ft.write_tif(OUT / f'{FIRE_ID}_RF_probability.tif', np.where(np.isfinite(probability), probability, -9999), grid, 'float32', nodata=-9999, names=['burn_probability'])\nft.write_tif(OUT / f'{FIRE_ID}_RF_burned.tif', np.where(valid, fire_burned, 255).astype('uint8'), grid, 'uint8', nodata=255, names=['burned'])\nft.mask_to_polygons(fire_burned, cfg, OUT / f'{FIRE_ID}_RF_burned_area.gpkg', {'method': f\"Random Forest ({cfg['rf_features']}), labels from {REF_KIND} outline\"})\nsummary = {'fire_id': FIRE_ID, 'reference': REF_KIND, 'rf_features': cfg['rf_features'], 'best_settings': search.best_params_,\n           'cv_F1': round(search.best_score_, 4), 'test_accuracy': round(accuracy_score(y_test, pred), 4),\n           'test_ROC_AUC': round(roc_auc_score(y_test, p_test), 4), 'burned_ha_fire': round(float(fire_burned.sum() * HA), 1),\n           'burned_ha_box': round(float(burned.sum() * HA), 1), 'outline_ha': round(float(ref.sum() * HA), 1),\n           'reported_ha': cfg.get('reported_area_ha'), 'comparison': cmp.to_dict(orient='index')}\n(OUT / f'{FIRE_ID}_02_summary.json').write_text(json.dumps(summary, indent=2, default=str))\nprint(json.dumps(summary, indent=2, default=str))",
+   "out": [
+    {
+     "type": "console",
+     "text": "{\n  \"fire_id\": \"MEWANG_2023\",\n  \"reference\": \"provisional\",\n  \"rf_features\": \"post\",\n  \"best_settings\": {\n    \"rf__max_depth\": 10,\n    \"rf__max_features\": \"sqrt\",\n    \"rf__min_samples_leaf\": 1,\n    \"rf__min_samples_split\": 2,\n    \"rf__n_estimators\": 100\n  },\n  \"cv_F1\": 0.9612,\n  \"test_accuracy\": 0.9758,\n  \"test_ROC_AUC\": 0.9964,\n  \"burned_ha_fire\": 154.3,\n  \"burned_ha_box\": 232.8,\n  \"outline_ha\": 152.9,\n  \"reported_ha\": 234.72,\n  \"comparison\": {\n    \"RF, whole box\": {\n      \"area_ha\": 222.8,\n      \"coverage_pct\": 78.7,\n      \"outside_ha\": 102.5,\n      \"F1\": 0.64\n    },\n    \"RF, patches of this fire\": {\n      \"area_ha\": 153.3,\n      \"coverage_pct\": 78.7,\n      \"outside_ha\": 33.0,\n      \"F1\": 0.79\n    }\n  }\n}\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 8 · Fair comparison of models (toolkit v2)\n\nSections 1 to 7 keep the original method. Its random split puts neighbouring pixels in both training and test, so its\nscores are too high. Here:\n\n* whole **blocks** of ground (`ml.block_m`, 500 m) are held back for the test, and tuning uses blocks too;\n* logistic regression, Random Forest and XGBoost are compared (add `\"lgbm\"` in `config.json` for LightGBM);\n* a third of the unburned samples are dark or bare ground that *looks* burned;\n* the probability **threshold** is chosen on the training blocks (`ml.objective`: `f1`, `f2` or `precision90`);\n* predictor sets that contain dNBR are marked **circular** when the labels were made from dNBR, and never selected;\n* labels come from `reference/samples.csv` if you have at least 30 burned and 30 unburned points\n  (columns `longitude, latitude, label`).\n\nWith provisional labels the scores show agreement with dNBR, **not accuracy**."
+  },
+  {
+   "type": "code",
+   "id": "c11",
+   "code": "import ftk_common as fc, ftk_ml as ml\nfrom IPython.display import Image\ns02, T = ml.run(cfg)\nprint('labels:', s02['labels'], '| scores are', s02['scores_are'])\nshow = ['selected', 'model', 'predictors', 'circular', 'threshold', 'cv_F1', 'cv_PR_AUC', 'test_precision', 'test_recall', 'test_F1', 'test_IoU', 'test_PR_AUC']\ndisplay(T['table'][show].round(3))\nprint('burned area by model (ha):', s02['areas_ha'])",
+   "out": [
+    {
+     "type": "console",
+     "text": "labels: PROVISIONAL (from dNBR and hotspots) | scores are agreement with the training outline, NOT accuracy\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">selected</th>\n<th scope=\"col\">model</th>\n<th scope=\"col\">predictors</th>\n<th scope=\"col\">circular</th>\n<th scope=\"col\">threshold</th>\n<th scope=\"col\">cv_F1</th>\n<th scope=\"col\">cv_PR_AUC</th>\n<th scope=\"col\">test_precision</th>\n<th scope=\"col\">test_recall</th>\n<th scope=\"col\">test_F1</th>\n<th scope=\"col\">test_IoU</th>\n<th scope=\"col\">test_PR_AUC</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>False</td>\n<td>logistic</td>\n<td>post</td>\n<td>False</td>\n<td>0.46</td>\n<td>0.962</td>\n<td>0.989</td>\n<td>0.974</td>\n<td>0.915</td>\n<td>0.944</td>\n<td>0.893</td>\n<td>0.992</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>False</td>\n<td>rf</td>\n<td>post</td>\n<td>False</td>\n<td>0.40</td>\n<td>0.949</td>\n<td>0.988</td>\n<td>0.968</td>\n<td>0.924</td>\n<td>0.946</td>\n<td>0.897</td>\n<td>0.992</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>False</td>\n<td>xgb</td>\n<td>post</td>\n<td>False</td>\n<td>0.31</td>\n<td>0.953</td>\n<td>0.989</td>\n<td>0.948</td>\n<td>0.942</td>\n<td>0.945</td>\n<td>0.896</td>\n<td>0.989</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>False</td>\n<td>logistic</td>\n<td>post_terrain</td>\n<td>False</td>\n<td>0.44</td>\n<td>0.963</td>\n<td>0.991</td>\n<td>0.981</td>\n<td>0.924</td>\n<td>0.951</td>\n<td>0.907</td>\n<td>0.990</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>False</td>\n<td>rf</td>\n<td>post_terrain</td>\n<td>False</td>\n<td>0.33</td>\n<td>0.956</td>\n<td>0.991</td>\n<td>0.962</td>\n<td>0.930</td>\n<td>0.946</td>\n<td>0.897</td>\n<td>0.991</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>True</td>\n<td>xgb</td>\n<td>post_terrain</td>\n<td>False</td>\n<td>0.23</td>\n<td>0.963</td>\n<td>0.992</td>\n<td>0.968</td>\n<td>0.933</td>\n<td>0.950</td>\n<td>0.906</td>\n<td>0.991</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>False</td>\n<td>logistic</td>\n<td>pre_post</td>\n<td>True</td>\n<td>0.20</td>\n<td>0.998</td>\n<td>1.000</td>\n<td>0.997</td>\n<td>1.000</td>\n<td>0.998</td>\n<td>0.997</td>\n<td>1.000</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>False</td>\n<td>rf</td>\n<td>pre_post</td>\n<td>True</td>\n<td>0.43</td>\n<td>1.000</td>\n<td>1.000</td>\n<td>1.000</td>\n<td>0.997</td>\n<td>0.998</td>\n<td>0.997</td>\n<td>1.000</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>False</td>\n<td>xgb</td>\n<td>pre_post</td>\n<td>True</td>\n<td>0.56</td>\n<td>1.000</td>\n<td>1.000</td>\n<td>1.000</td>\n<td>0.997</td>\n<td>0.998</td>\n<td>0.997</td>\n<td>1.000</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "console",
+     "text": "burned area by model (ha): {'logistic': 161.6, 'rf': 175.5, 'xgb': 183.6}\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_py_04",
+     "w": 1500,
+     "h": 357
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_py_05",
+     "w": 1500,
+     "h": 366
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_py_06",
+     "w": 1027,
+     "h": 497
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c12",
+   "code": "for n in ['ml_evaluation', 'ml_interpretation', 'ml_map']:\n    display(Image(fc.path(cfg, 'figures', n + '.png')))",
+   "out": [
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Limits to keep in mind\n\n* Training and test pixels come from the **same fire** and from the same outline, so test scores are optimistic. To\n  know how well the method transfers, test it on another fire with an independent perimeter.\n* With a **provisional** outline the forest learns *dNBR's* idea of the burn. The forest adds value in spatial detail\n  and probability, but it is not independent evidence.\n* To reuse a trained model on a new fire, load the `.joblib` file and call `features()` on the new images. Check the\n  result against the images: forests do not extrapolate well to new forest types or seasons."
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\nUse **Knit ▸ Knit with Parameters…** in RStudio and type the `fire_id` of a fire in `fire_toolkit/fires/`, or\nrender it from the console with\n`rmarkdown::render(\"02_Random_Forest_Burned_Area.Rmd\", params = list(fire_id = \"MY_FIRE\"))`.\nInstall the packages once: `source(\"../install_R_packages.R\")`.\n\nA **Random Forest** is many decision trees, each trained on a random sample of labelled pixels; the trees vote.\nHere it learns burned and unburned pixels of **this fire** from the reference outline. That is your **mapped**\nperimeter or, if there is none, the **provisional** dNBR + hotspot outline, built with the same rules as notebook\n01. It then classifies every pixel. Results go to `fires/<FIRE_ID>/outputs/R/`."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nlibrary(ranger)\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5.6, dpi = 110, fig.align = \"center\", out.width = \"100%\")\ncfg <- ft_steps_config(FIRE_ID, root)\n# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)\n# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)\n# cfg$provisional_reference$min_dnbr <- 0.10\nout <- file.path(cfg$dir, \"outputs\", \"R\")\ndir.create(out, recursive = TRUE, showWarnings = FALSE)\nft_summary(cfg)\ncat(\"predictors:\", cfg$rf_features, \"\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha\npredictors: post "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 1 · Images, masks and outline"
+  },
+  {
+   "type": "code",
+   "id": "inputs",
+   "code": "A <- ft_read_scene(cfg, \"pre\")\nB <- ft_read_scene(cfg, \"post\")\ngrid <- B$grid; nr <- nrow(grid); nc <- ncol(grid); ha <- prod(res(grid)) / 1e4\nclear <- !A$bad & !B$bad\nhs <- ft_hotspots(cfg, grid)\ndnbr <- ft_change(cfg, A$x, B$x, clear, hs, grid)$dnbr      # same offset rule as notebook 01\nref <- ft_reference(cfg, grid)\nREF_KIND <- if (is.null(ref)) \"provisional\" else \"mapped\"\nif (is.null(ref)) {\n  pr <- ft_provisional(cfg, dnbr, clear, hs, grid)\n  ref <- pr$mask\n  cat(\"No mapped perimeter: PROVISIONAL outline from dNBR + hotspots\\n\"); str(pr$info)\n}\ncat(sprintf(\"%s outline %.1f ha; clear on both dates %.1f%% of the box\\n\", REF_KIND, sum(ref) * ha, 100 * mean(clear)))",
+   "out": [
+    {
+     "type": "console",
+     "text": "No mapped perimeter: PROVISIONAL outline from dNBR + hotspots\nList of 3\n $ dnbr_threshold: num 0.1\n $ patches_kept  : int 7\n $ area_ha       : num 153\nprovisional outline 152.9 ha; clear on both dates 96.1% of the box"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Training zones and samples\n\n**Burned** pixels are at least 2 pixels inside the outline, with dNBR ≥ 0.10. **Unburned** pixels are more than 20 pixels outside it, with\ndNBR < 0.10. The uncertain edge in between is left out. More unburned pixels are drawn because unburned land is more\nvaried. The CSV keeps the digital numbers and zero-based row and column of each pixel."
+  },
+  {
+   "type": "code",
+   "id": "sample",
+   "code": "changed <- !is.na(dnbr) & dnbr >= .10\ninside <- ft_morph(ref, 2, nr, nc, grow = FALSE) & changed & clear\noutside <- !ft_morph(ref, 20, nr, nc) & !changed & clear\nset.seed(cfg$seed)\ndraw <- function(zone, n, label) {\n  pool <- which(zone)\n  if (length(pool) < 10) stop(\"Only \", length(pool), \" pixels for label \", label)\n  id <- pool[sample.int(length(pool), min(n, length(pool)))]\n  data.frame(round(B$x[id, ] * 1e4), setNames(as.data.frame(round(A$x[id, ] * 1e4)), paste0(\"pre_\", FT_BANDS)),\n             row = (id - 1) %/% nc, col = (id - 1) %% nc, Burnt = label)\n}\nif (sum(inside) < 10) { cat(\"The burned area is too small to train on.\\n\"); knitr::knit_exit() }",
+   "out": []
+  },
+  {
+   "type": "code",
+   "id": "sample-draw",
+   "code": "samples <- rbind(draw(inside, cfg$rf_n_burned, 1), draw(outside, cfg$rf_n_unburned, 0))\nwrite.csv(samples, file.path(out, paste0(FIRE_ID, \"_training.csv\")), row.names = FALSE)\ntable(samples$Burnt)\npar(mar = c(1, 1, 2, 1))\nft_panel(ft_rgb(B$x, c(\"SWIR2\", \"NIR\", \"GREEN\"), .25), \"Training pixels | SWIR2-NIR-green\", grid, ref, \"yellow\")\nwith(samples, points(col + .5, nr - row - .5, pch = 16, cex = .25, col = c(\"cyan\", \"red\")[Burnt + 1]))\nlegend(\"bottomright\", c(\"Unburned\", \"Burned\"), pch = 16, col = c(\"cyan\", \"red\"), bg = \"grey20\", text.col = \"white\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "\n   0    1 \n3000 1000 "
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_r_01",
+     "w": 880,
+     "h": 880
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Predictors\n\nOne function builds the predictors for training and for the full map, so their order and units match. `\"post\"`\nuses the post-fire bands and indices. `\"pre_post\"` also adds dNBR, dNDVI and dNDMI (set it in `config.json`)."
+  },
+  {
+   "type": "code",
+   "id": "features",
+   "code": "features <- function(post_x, pre_x = NULL) {\n  z <- as.data.frame(post_x)[FT_BANDS]\n  nd <- function(a, b) (a - b) / (a + b + 1e-10)\n  z <- transform(z, NDVI = nd(NIR, RED), NDMI = nd(NIR, SWIR1), NBR = nd(NIR, SWIR2),\n                 MIRBI = 10 * SWIR2 - 9.8 * SWIR1 + 2, BAI = 1 / ((.1 - RED)^2 + (.06 - NIR)^2 + 1e-10))\n  if (cfg$rf_features == \"pre_post\") {\n    p <- as.data.frame(pre_x)[FT_BANDS]\n    z$dNBR <- nd(p$NIR, p$SWIR2) - z$NBR\n    z$dNDVI <- nd(p$NIR, p$RED) - z$NDVI\n    z$dNDMI <- nd(p$NIR, p$SWIR1) - z$NDMI\n  }\n  z\n}\nX <- features(samples[FT_BANDS] / 1e4, setNames(samples[paste0(\"pre_\", FT_BANDS)] / 1e4, FT_BANDS))\ny <- factor(samples$Burnt, levels = 0:1)\ndim(X)\nround(aggregate(X, list(Burnt = samples$Burnt), median), 3)",
+   "out": [
+    {
+     "type": "console",
+     "text": "[1] 4000   11\n  Burnt  BLUE GREEN   RED   NIR SWIR1 SWIR2  NDVI   NDMI    NBR MIRBI    BAI\n1     0 0.048 0.069 0.086 0.184 0.209 0.145 0.350 -0.060  0.121 1.437  59.75\n2     1 0.041 0.057 0.061 0.113 0.144 0.128 0.285 -0.134 -0.096 1.916 238.13"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Split and tune\n\n30% of each class is held back for testing. The other 70% is split into 5 stratified folds. Missing values are\nfilled with medians of the training part only. The grid matches the Python notebook. A depth of 0 means unlimited\nin `ranger`."
+  },
+  {
+   "type": "code",
+   "id": "search",
+   "code": "set.seed(cfg$seed)\ntest <- unlist(lapply(split(seq_along(y), y), function(i) sample(i, round(.3 * length(i)))), use.names = FALSE)\ntrain <- setdiff(seq_along(y), test)\nfold <- integer(length(y))\nfor (ids in split(train, y[train])) fold[ids] <- sample(rep(1:5, length.out = length(ids)))\nimpute <- function(x, med) { for (nm in names(x)) x[[nm]][!is.finite(x[[nm]])] <- med[[nm]]; x }\ngrid_rf <- expand.grid(trees = c(50, 75, 100), depth = c(10, 20, 0), split = c(2, 5), leaf = c(1, 2, 4),\n                      rule = c(\"sqrt\", \"log2\"), stringsAsFactors = FALSE)\ngrid_rf$mtry <- floor(ifelse(grid_rf$rule == \"sqrt\", sqrt(ncol(X)), log2(ncol(X))))\nfit_rf <- function(x, target, p, importance = \"none\")\n  ranger(x = x, y = target, probability = TRUE, seed = cfg$seed, num.threads = 2, num.trees = p$trees,\n         max.depth = p$depth, min.node.size = p$split - 1, min.bucket = p$leaf, mtry = p$mtry,\n         importance = importance, oob.error = FALSE)\nprob <- function(model, x) predict(model, data = x, num.threads = 2)$predictions[, \"1\"]\nf1 <- function(actual, predicted) 2 * sum(actual & predicted) / max(1, sum(actual) + sum(predicted))\nkey <- with(grid_rf, paste(trees, depth, split, leaf, mtry))\nscores <- matrix(NA_real_, nrow(grid_rf), 5)\nfor (k in 1:5) {\n  tr <- train[fold[train] != k]; val <- train[fold[train] == k]\n  med <- vapply(X[tr, ], median, numeric(1), na.rm = TRUE)\n  xtr <- impute(X[tr, ], med); xval <- impute(X[val, ], med)\n  for (j in which(!duplicated(key))) {\n    scores[key == key[j], k] <- f1(y[val] == \"1\", prob(fit_rf(xtr, y[tr], grid_rf[j, ]), xval) > .5)\n  }\n}\ngrid_rf$mean_F1 <- rowMeans(scores)\nbest <- grid_rf[which.max(grid_rf$mean_F1), ]\nbest\nwrite.csv(grid_rf, file.path(out, paste0(FIRE_ID, \"_RF_grid.csv\")), row.names = FALSE)",
+   "out": [
+    {
+     "type": "console",
+     "text": "  trees depth split leaf rule mtry mean_F1\n5    75    20     2    1 sqrt    3  0.9599"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Test on held-back pixels\n\nThese scores are **optimistic**, because training and test pixels come from the same fire and from well inside or\noutside the outline. With a provisional outline they show how well the forest reproduces dNBR."
+  },
+  {
+   "type": "code",
+   "id": "metrics",
+   "code": "med <- vapply(X[train, ], median, numeric(1), na.rm = TRUE)\nforest <- fit_rf(impute(X[train, ], med), y[train], best, \"impurity\")\np <- prob(forest, impute(X[test, ], med))\nactual <- y[test] == \"1\"; predicted <- p > .5\nn1 <- sum(actual)\nauc <- (sum(rank(p)[actual]) - n1 * (n1 + 1) / 2) / (n1 * sum(!actual))\nmetrics <- c(accuracy = mean(actual == predicted), ROC_AUC = auc)\nround(metrics, 4)\nlabels <- c(\"Unburned\", \"Burned\")\ncm <- table(Observed = factor(actual, c(FALSE, TRUE), labels), Predicted = factor(predicted, c(FALSE, TRUE), labels))\nround(data.frame(precision = diag(cm) / pmax(1, colSums(cm)), recall = diag(cm) / rowSums(cm),\n                 F1 = 2 * diag(cm) / (rowSums(cm) + colSums(cm)), support = rowSums(cm)), 4)\nimp <- sort(forest$variable.importance / sum(forest$variable.importance))\npar(mfrow = c(1, 2), mar = c(4, 6, 3, 1))\nimage(1:2, 1:2, t(cm[2:1, ]), col = hcl.colors(64, \"Blues\", rev = TRUE), axes = FALSE, xlab = \"Predicted\", ylab = \"\",\n      main = \"Test confusion matrix\")\naxis(1, 1:2, labels); axis(2, 1:2, rev(labels), las = 1)\nfor (i in 1:2) for (j in 1:2) text(j, 3 - i, cm[i, j], col = if (cm[i, j] > .55 * max(cm)) \"white\" else \"black\")\nbarplot(imp, horiz = TRUE, las = 1, col = \"#21736a\", border = NA, main = \"Feature importance\")\nsaveRDS(list(forest = forest, medians = med, columns = names(X), settings = best, fire_id = FIRE_ID,\n             rf_features = cfg$rf_features), file.path(out, paste0(FIRE_ID, \"_RF_model.rds\")))",
+   "out": [
+    {
+     "type": "console",
+     "text": "accuracy  ROC_AUC \n  0.9775   0.9970 \n         precision recall     F1 support\nUnburned    0.9739 0.9967 0.9852     900\nBurned      0.9892 0.9200 0.9534     300"
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_r_02",
+     "w": 1210,
+     "h": 495
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Map the whole image"
+  },
+  {
+   "type": "code",
+   "id": "map",
+   "code": "valid <- !B$bad & (if (cfg$rf_features == \"pre_post\") !A$bad else TRUE)\nids <- which(valid)\nprobability <- rep(NA_real_, ncell(grid))\nfor (idx in split(ids, ceiling(seq_along(ids) / 100000))) {\n  block <- features(B$x[idx, , drop = FALSE], A$x[idx, , drop = FALSE])\n  probability[idx] <- prob(forest, impute(block, med))\n}\nburned <- valid & probability > .5\nfire_burned <- ft_fire_patches(cfg, burned, hs, grid, ref)\npar(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_panel(ifelse(!valid, \"#a6cee3\", ifelse(fire_burned, \"#e8432e\", ifelse(burned, \"#7a3b2e\", \"#202020\"))),\n         \"Burned area (bright red = this fire)\", grid, ref, \"gold\", hs, cfg)\nft_continuous(probability, \"Burn probability\", grid, hcl.colors(256, \"Inferno\"), c(0, 1), ref, \"gold\", \"#a6cee3\")",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_02_r_03",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "### Agreement with the outline\n\nOnly patches with at least half their area near the fire point, the hotspots or the outline count as this fire."
+  },
+  {
+   "type": "code",
+   "id": "comparison",
+   "code": "cmp <- ft_compare(list(\"RF, whole box\" = burned, \"RF, patches of this fire\" = fire_burned), ref, valid & clear, grid)\ncat(\"Compared with the\", toupper(REF_KIND), \"outline\", if (REF_KIND == \"provisional\") \"(agreement, NOT accuracy)\", \"\\n\")\ncmp\ncat(sprintf(\"RF burned area of this fire: %.1f ha%s\\n\", sum(fire_burned) * ha,\n            if (!is.null(cfg$reported_area_ha)) sprintf(\"  (reported %s ha)\", cfg$reported_area_ha) else \"\"))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Compared with the PROVISIONAL outline (agreement, NOT accuracy) \n                         area_ha coverage_pct outside_ha  F1\nRF, whole box              260.2         80.8      136.6 0.6\nRF, patches of this fire   155.4         80.8       31.8 0.8\nRF burned area of this fire: 156.5 ha  (reported 234.72 ha)"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 7 · Save"
+  },
+  {
+   "type": "code",
+   "id": "save",
+   "code": "ft_export(probability, grid, file.path(out, paste0(FIRE_ID, \"_RF_probability.tif\")))\nft_export(ifelse(valid, as.integer(fire_burned), NA), grid, file.path(out, paste0(FIRE_ID, \"_RF_burned.tif\")), classes = TRUE)\nft_polygons(fire_burned, grid, file.path(out, paste0(FIRE_ID, \"_RF_burned_area.gpkg\")),\n            list(method = paste0(\"Random Forest (\", cfg$rf_features, \"), labels from \", REF_KIND, \" outline\")))\nwrite_json(list(fire_id = FIRE_ID, reference = REF_KIND, cv_F1 = round(best$mean_F1, 4),\n                test_accuracy = round(metrics[[\"accuracy\"]], 4), test_ROC_AUC = round(metrics[[\"ROC_AUC\"]], 4),\n                burned_ha_fire = round(sum(fire_burned) * ha, 1), burned_ha_box = round(sum(burned) * ha, 1),\n                outline_ha = round(sum(ref) * ha, 1), reported_ha = cfg$reported_area_ha,\n                comparison = as.data.frame(cmp)),\n           file.path(out, paste0(FIRE_ID, \"_02_summary.json\")), auto_unbox = TRUE, pretty = TRUE)\nlist.files(out)",
+   "out": [
+    {
+     "type": "console",
+     "text": " [1] \"MEWANG_2023_00.html\"                             \n [2] \"MEWANG_2023_01.html\"                             \n [3] \"MEWANG_2023_01_comparison.csv\"                   \n [4] \"MEWANG_2023_01_severity_areas.csv\"               \n [5] \"MEWANG_2023_01_summary.json\"                     \n [6] \"MEWANG_2023_02.html\"                             \n [7] \"MEWANG_2023_02_summary.json\"                     \n [8] \"MEWANG_2023_03.html\"                             \n [9] \"MEWANG_2023_03_summary.json\"                     \n[10] \"MEWANG_2023_04.html\"                             \n[11] \"MEWANG_2023_05.html\"                             \n[12] \"MEWANG_2023_06.html\"                             \n[13] \"MEWANG_2023_06.pdf\"                              \n[14] \"MEWANG_2023_area_comparison.csv\"                 \n[15] \"MEWANG_2023_biomass_by_severity.csv\"             \n[16] \"MEWANG_2023_biomass_summary.csv\"                 \n[17] \"MEWANG_2023_burned_area_methods.csv\"             \n[18] \"MEWANG_2023_burned_perimeter.gpkg\"               \n[19] \"MEWANG_2023_dnbr.tif\"                            \n[20] \"MEWANG_2023_exposure.csv\"                        \n[21] \"MEWANG_2023_fig_acquisition_timeline.png\"        \n[22] \"MEWANG_2023_fig_before_after.png\"                \n[23] \"MEWANG_2023_fig_hotspots.png\"                    \n[24] \"MEWANG_2023_fig_impact.png\"                      \n[25] \"MEWANG_2023_fig_ml_evaluation.png\"               \n[26] \"MEWANG_2023_fig_ml_map.png\"                      \n[27] \"MEWANG_2023_fig_recovery_maps.png\"               \n[28] \"MEWANG_2023_fig_recovery_series.png\"             \n[29] \"MEWANG_2023_fig_sensitivity.png\"                 \n[30] \"MEWANG_2023_fig_severity.png\"                    \n[31] \"MEWANG_2023_fig_uncertainty.png\"                 \n[32] \"MEWANG_2023_impact_aspect_class.csv\"             \n[33] \"MEWANG_2023_impact_biological_corridor.csv\"      \n[34] \"MEWANG_2023_impact_dzongkhag.csv\"                \n[35] \"MEWANG_2023_impact_elevation_band.csv\"           \n[36] \"MEWANG_2023_impact_forest_division.csv\"          \n[37] \"MEWANG_2023_impact_forest_type.csv\"              \n[38] \"MEWANG_2023_impact_gewog.csv\"                    \n[39] \"MEWANG_2023_impact_land_cover.csv\"               \n[40] \"MEWANG_2023_impact_protected_area.csv\"           \n[41] \"MEWANG_2023_impact_slope_class.csv\"              \n[42] \"MEWANG_2023_map_agreement_iou.csv\"               \n[43] \"MEWANG_2023_ml_burned_logistic.tif\"              \n[44] \"MEWANG_2023_ml_burned_rf.tif\"                    \n[45] \"MEWANG_2023_ml_burned_xgb.tif\"                   \n[46] \"MEWANG_2023_ml_importance.csv\"                   \n[47] \"MEWANG_2023_ml_models.csv\"                       \n[48] \"MEWANG_2023_ml_probability.tif\"                  \n[49] \"MEWANG_2023_offset_comparison.csv\"               \n[50] \"MEWANG_2023_perimeter_checks.csv\"                \n[51] \"MEWANG_2023_perimeter_comparison.csv\"            \n[52] \"MEWANG_2023_provisional_outline.gpkg\"            \n[53] \"MEWANG_2023_rbr.tif\"                             \n[54] \"MEWANG_2023_rdnbr.tif\"                           \n[55] \"MEWANG_2023_recovery_1yr_pct.tif\"                \n[56] \"MEWANG_2023_recovery_2yr_pct.tif\"                \n[57] \"MEWANG_2023_recovery_3yr_pct.tif\"                \n[58] \"MEWANG_2023_recovery_by_site.csv\"                \n[59] \"MEWANG_2023_recovery_departure.csv\"              \n[60] \"MEWANG_2023_recovery_maps_summary.csv\"           \n[61] \"MEWANG_2023_recovery_series.csv\"                 \n[62] \"MEWANG_2023_recovery_summary.csv\"                \n[63] \"MEWANG_2023_restoration_criteria.csv\"            \n[64] \"MEWANG_2023_restoration_priority.tif\"            \n[65] \"MEWANG_2023_restoration_score.tif\"               \n[66] \"MEWANG_2023_RF_burned.tif\"                       \n[67] \"MEWANG_2023_RF_burned_area.gpkg\"                 \n[68] \"MEWANG_2023_RF_grid.csv\"                         \n[69] \"MEWANG_2023_RF_model.rds\"                        \n[70] \"MEWANG_2023_RF_probability.tif\"                  \n[71] \"MEWANG_2023_runs.csv\"                            \n[72] \"MEWANG_2023_sensitivity.csv\"                     \n[73] \"MEWANG_2023_severity_areas.csv\"                  \n[74] \"MEWANG_2023_severity_dnbr_classes.tif\"           \n[75] \"MEWANG_2023_tables.xlsx\"                         \n[76] \"MEWANG_2023_training.csv\"                        \n[77] \"MEWANG_2023_uncertainty_share_of_maps_burned.tif\"\n[78] \"MEWANG_2023_uncertainty_thresholds_passed.tif\"   "
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 8 · Fair comparison of models (toolkit 2.0)\n\nSections 1 to 7 keep the original method. Its random split puts neighbouring pixels in both training and test, so its scores are too high. Here:\n\n* whole **blocks** of ground (`ml.block_m`, 500 m) are held back for the test, and tuning uses blocks too;\n* logistic regression (`glmnet`), Random Forest (`ranger`) and XGBoost (`xgboost`) are compared; a missing package only skips its model;\n* a third of the unburned samples are dark or bare ground that *looks* burned;\n* the probability **threshold** is chosen on the training blocks (`ml.objective`: `f1`, `f2` or `precision90`);\n* predictor sets that contain dNBR are marked **circular** when the labels were made from dNBR, and never selected;\n* labels come from `reference/samples.csv` if it holds at least 30 burned and 30 unburned points (`longitude, latitude, label`).\n\nWith provisional labels the scores show agreement with dNBR, **not accuracy**. R and Python use the same method but draw different random\nsamples, and the sample matters: six seeds on the Mewang fire gave 149 to 179 ha in R and 153 to 181 ha in Python. Do not read more into a\nsmaller difference between models."
+  },
+  {
+   "type": "code",
+   "id": "v2-train",
+   "code": "F <- ft_load_fire(cfg)\nTR <- ft_try(ft_train(cfg, F), \"machine learning\")\nif (!is.null(TR)) {\n  cat(\"Labels:\", TR$status, \"\\n\")\n  for (k in names(TR$notes)) cat(\"Skipped |\", TR$notes[[k]], \"\\n\")\n  ft_save_table(cfg, TR$table, \"ml_models\")\n  ft_show(TR$table[c(\"selected\", \"model\", \"predictors\", \"circular\", \"threshold\", \"cv_F1\", \"cv_PR_AUC\", \"test_precision\", \"test_recall\", \"test_F1\", \"test_IoU\", \"test_PR_AUC\")], digits = 3)\n}",
+   "out": [
+    {
+     "type": "console",
+     "text": "Labels: PROVISIONAL (from dNBR and hotspots) "
+    },
+    {
+     "type": "text",
+     "md": "|selected |model    |predictors   |circular | threshold| cv F1| cv PR AUC| test precision| test recall| test F1| test IoU| test PR AUC|\n|:--------|:--------|:------------|:--------|---------:|-----:|---------:|--------------:|-----------:|-------:|--------:|-----------:|\n|FALSE    |logistic |post         |FALSE    |      0.53| 0.931|     0.959|          0.967|       0.979|   0.973|    0.948|       0.996|\n|FALSE    |rf       |post         |FALSE    |      0.53| 0.922|     0.963|          0.988|       0.979|   0.983|    0.967|       0.998|\n|FALSE    |xgb      |post         |FALSE    |      0.40| 0.924|     0.967|          0.959|       0.985|   0.972|    0.945|       0.998|\n|FALSE    |logistic |post_terrain |FALSE    |      0.68| 0.930|     0.966|          0.978|       0.928|   0.952|    0.909|       0.995|\n|FALSE    |rf       |post_terrain |FALSE    |      0.60| 0.927|     0.964|          0.997|       0.967|   0.982|    0.964|       0.998|\n|TRUE     |xgb      |post_terrain |FALSE    |      0.65| 0.925|     0.974|          0.988|       0.979|   0.983|    0.967|       0.999|\n|FALSE    |logistic |pre_post     |TRUE     |      0.24| 0.972|     0.995|          0.997|       1.000|   0.999|    0.997|       1.000|\n|FALSE    |rf       |pre_post     |TRUE     |      0.29| 0.998|     1.000|          1.000|       1.000|   1.000|    1.000|       1.000|\n|FALSE    |xgb      |pre_post     |TRUE     |      0.27| 0.998|     1.000|          1.000|       1.000|   1.000|    1.000|       1.000|"
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "v2-evaluation",
+   "code": "imp <- ft_save_table(cfg, ft_importance(cfg, TR), \"ml_importance\")\nft_fig(cfg, \"ml_evaluation\", function() ft_plot_ml(TR, imp), width = 13, height = 4)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_02_r_04",
+     "w": 1210,
+     "h": 440
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "v2-map",
+   "code": "areas <- c()\nfor (f in Filter(function(z) z$set == TR$best$set, TR$fits)) {          # one map per model, all with the selected predictors\n  p <- ft_predict_map(cfg, F, f)\n  b <- ft_fire_patches(cfg, !is.na(p) & p >= f$cut, F$hs, F$grid, F$ref)\n  areas[f$name] <- round(sum(b) * F$ha, 1)\n  ft_export(ifelse(F$clear, as.integer(b), NA), F$grid, ft_out(cfg, paste0(\"ml_burned_\", f$name, \".tif\")), classes = TRUE)\n  if (f$name == TR$best$name) { best_p <- p; best_b <- b }\n}\ncat(\"Burned area by model (ha):\\n\"); print(areas)\nft_export(best_p, F$grid, ft_out(cfg, \"ml_probability.tif\"))\nft_fig(cfg, \"ml_map\", function() {\n  par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\n  ft_continuous(best_p, paste(\"Burn probability |\", FT_MODELS[[TR$best$name]]), F$grid, ft_palette(\"Inferno\"), c(0, 1), F$ref, \"cyan\")\n  ft_panel(ft_rgb(F$post, c(\"SWIR2\", \"NIR\", \"GREEN\")), sprintf(\"Burned area of this fire, %.1f ha\", areas[[TR$best$name]]), F$grid, best_b, \"yellow\", F$hs)\n}, height = 5.6)\nft_log(cfg, \"02\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "Burned area by model (ha):\nlogistic       rf      xgb \n   146.7    143.9    161.7 "
+    },
+    {
+     "type": "figure",
+     "name": "nb_02_r_05",
+     "w": 1210,
+     "h": 616
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Limits\n\nTest scores from the same fire are optimistic. To judge transfer, test on another fire with an independent\nperimeter. With a provisional outline the forest learns *dNBR's* idea of the burn, so its result is not independent\nevidence."
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+---
+title: "Validation and uncertainty"
+subtitle: "Bhutan Fire Toolkit | fire `r params$fire_id`"
+params:
+  fire_id: "MEWANG_2023"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: show
+    theme: readable
+---
+
+## How to use this notebook
+
+**Accuracy** needs reference points that were not used to make the map. Without them this notebook reports **agreement** between
+methods, and says so. It also draws the sample for a field check.
+In RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:
+`rmarkdown::render("03_Validation_and_Uncertainty.Rmd", params = list(fire_id = "MY_FIRE"))`.
+Results go to `fires/<FIRE_ID>/outputs/R/`. The R machine-learning maps of notebook 02 are used if they exist, otherwise the Python ones.
+
+```{r setup, message=FALSE, warning=FALSE}
+FIRE_ID <- if (nzchar(Sys.getenv("FIRETK_FIRE"))) Sys.getenv("FIRETK_FIRE") else params$fire_id
+root <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = "..."))
+  p <- normalizePath(getwd(), winslash = "/")
+  while (!file.exists(file.path(p, "R", "firetk.R")) && dirname(p) != p) p <- dirname(p)
+  if (nzchar(Sys.getenv("FIRETK_ROOT"))) Sys.getenv("FIRETK_ROOT") else p
+})
+source(file.path(root, "R", "firetk.R"))
+source(file.path(root, "R", "firetk_steps.R"))
+knitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = "center", out.width = "100%")
+show <- ft_show
+cfg <- ft_steps_config(FIRE_ID, root)
+# TRY | remove the # to test a setting in this notebook only; for a final run put it in config.json (docs/CHANGE_THE_CODE.md)
+# cfg$severity_breaks <- c(0.10, 0.27, 0.44, 0.66)
+# cfg$provisional_reference$min_dnbr <- 0.10
+ft_summary(cfg)
+```
+
+```{r maps}
+F <- ft_load_fire(cfg)
+maps <- ft_burned_maps(cfg, F)
+design <- ft_design(cfg, maps, F)
+acc <- ft_try(ft_design_accuracy(cfg, maps, F, design))
+STATUS <- if (is.null(acc)) "NOT VALIDATED: agreement between methods only" else "validated against a probability sample of reference points"
+cat("STATUS:", STATUS, "\n")
+```
+
+## 1 · Area by method
+
+All maps use the same clear pixels. The last column adds every unseen hectare near the fire: the effect of masking, not of mapping error.
+
+```{r areas}
+areas <- ft_save_table(cfg, ft_area_table(cfg, maps, F), "area_comparison")
+show(areas)
+```
+
+## 2 · Agreement between maps (intersection over union)
+
+Most maps use the same two images, so they can agree and all be wrong. Column numbers follow the row order.
+
+```{r agreement}
+iou <- ft_agreement(maps, F$clear)
+knitr::kable(iou)
+ft_save_table(cfg, data.frame(map = rownames(iou), iou, check.names = FALSE), "map_agreement_iou")
+```
+
+## 3 · Other perimeters
+
+Listed in `config.json → comparison_perimeters`. Only a perimeter with `"independent": true` measures accuracy.
+
+```{r perimeters}
+cmp <- ft_compare_perimeters(cfg, maps, F)
+if (is.null(cmp)) cat("No comparison perimeter in config.json.\n") else { ft_save_table(cfg, cmp, "perimeter_comparison"); show(cmp[c("perimeter", "measures", "map", "map_ha", "precision_users", "recall_producers", "F1", "IoU")]) }
+```
+
+## 4 · Where is the map uncertain?
+
+```{r uncertainty, fig.height=4.6}
+share <- ifelse(F$clear, Reduce(`+`, maps) / length(maps), NA)
+passed <- ifelse(F$clear, rowSums(outer(ifelse(is.na(F$ch$dnbr), -9, F$ch$dnbr), c(.05, .10, .15, .20, .27), `>=`)), NA)
+ft_export(share, F$grid, ft_out(cfg, "uncertainty_share_of_maps_burned.tif"))
+ft_export(passed, F$grid, ft_out(cfg, "uncertainty_thresholds_passed.tif"), classes = TRUE)
+ft_fig(cfg, "uncertainty", function() {
+  par(mfrow = c(1, 3), mar = c(1, 1, 2, 1)); pal <- ft_palette("Viridis")
+  ft_continuous(share, "Share of maps that call it burned", F$grid, pal, c(0, 1), F$ref, "red")
+  ft_continuous(passed, "dNBR thresholds passed (of 5)", F$grid, pal, c(0, 5), F$ref, "red")
+  ft_panel(ifelse(F$clear, "white", "grey20"), "Not observed (dark)", F$grid, F$ref, "red")
+}, height = 4.6)
+```
+
+## 5 · Check the map with reference points
+
+1. Give `outputs/gis/…_validation_points_CREW.gpkg` to the observers. It does not show the map class. Keep `…_OFFICE_ONLY.gpkg`.
+2. They fill `label` with `burned`, `unburned` or `uncertain` in `outputs/tables/…_validation_form_CREW.csv`.
+3. Save it as `reference/validation_points.csv` and knit again.
+
+R and Python share **one** sample per fire, and it is never drawn again. Protocol: `docs/FIELD_VALIDATION_PROTOCOL.md`.
+
+```{r accuracy}
+cat(nrow(design), "points in the sample\n")
+if (is.null(acc)) cat("Accuracy is unknown.\n") else show(ft_save_table(cfg, acc, "accuracy"))
+```
+
+## 6 · Limits
+
+* Severity classes are not calibrated for Bhutan.
+* Agreement between maps is not proof that they are right.
+* One fire says nothing about accuracy elsewhere in Bhutan.
+
+```{r save}
+write_json(list(status = STATUS, maps_compared = length(maps), area_range_ha = range(areas$area_ha), reported_ha = cfg$reported_area_ha,
+                design_points = nrow(design)), ft_out(cfg, "03_summary.json"), auto_unbox = TRUE, pretty = TRUE)
+ft_log(cfg, "03")
+```

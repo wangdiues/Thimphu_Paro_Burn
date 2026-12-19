@@ -20,8 +20,9 @@
 <header class="bar"><nav aria-label="Workshop pages">
 <span class="brand">Burn severity mapping workshop</span>
 <span class="bar-sub">Paro and Thimphu</span>
-<span class="bar-tools"><a class="theme-btn xsite" href="https://wangdiues.github.io/Thimphu-WUI-Workshop/">WUI workshop <span aria-hidden="true">→</span></a><button class="theme-btn" type="button" data-theme-toggle>Theme: auto</button><button class="present" type="button" data-present aria-pressed="false">Presenter view</button></span>
+<span class="bar-tools"><a class="theme-btn nb-link" data-online-only href="notebooks/index.html">Main site</a><a class="theme-btn xsite" href="https://wangdiues.github.io/Thimphu-WUI-Workshop/">WUI workshop <span aria-hidden="true">→</span></a><button class="theme-btn" type="button" data-theme-toggle>Theme: auto</button><button class="present" type="button" data-present aria-pressed="false">Presenter view</button></span>
 </nav></header>
+<aside aria-label="About these pages"><a class="archive-note" data-online-only href="notebooks/index.html"><b>Archived workshop.</b> These pages map many fires together and are kept as they were. The current lessons follow one fire, on the main site.</a></aside>
 <div class="shell">
 <nav class="rail" aria-label="Contents">
 <details class="rail-box" open>
@@ -62,6 +63,8 @@
 </li>
 {%- endfor %}
 </ol>
+{%- set nb = [["beginners-guide", "Beginner’s guide", "Pixels, NBR and dNBR in nine short lessons, in Python or R."], ["notebook-01", "Map one fire step by step", "The same ideas for a single fire, in Python or R."], ["notebook-05", "Recovery of one fire", "Follow one burn for years and compare it with unburned land."], ["method-severity-classes", "Why classes need field plots", "How CBI plots turn spectral change into severity."], ["modis-viirs-firms", "MODIS and VIIRS detections", "What a fire detection shows, and what it misses."]][here] %}
+{% if nb %}<a class="xsite-card nb-card" data-online-only href="notebooks/{{ nb[0] }}.html"><span class="xsite-k">In the notebooks</span><b>{{ nb[1] }} →</b><small>{{ nb[2] }}</small></a>{% endif %}
 <a class="xsite-card" href="https://wangdiues.github.io/Thimphu-WUI-Workshop/"><span class="xsite-k">Also in this series</span><b>Thimphu WUI workshop →</b><small>Map where homes meet the forest and find the buildings most exposed to fire.</small></a>
 </details>
 </nav>

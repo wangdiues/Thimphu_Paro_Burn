@@ -1,0 +1,430 @@
+{
+ "gidakom": {
+  "fire_id": "GIDAKOM_2019",
+  "outline_ha": 307.8,
+  "reported_ha": 323.2,
+  "clear_pct": 95.4,
+  "offset": 0.0377,
+  "severity": [
+   {
+    "class": "Negative dNBR (greening or other change)",
+    "ha": 0.0
+   },
+   {
+    "class": "Unburned or low spectral change",
+    "ha": 9.4
+   },
+   {
+    "class": "Low",
+    "ha": 79.0
+   },
+   {
+    "class": "Moderate-low",
+    "ha": 110.4
+   },
+   {
+    "class": "Moderate-high",
+    "ha": 75.8
+   },
+   {
+    "class": "High",
+    "ha": 33.1
+   }
+  ],
+  "areas": [
+   {
+    "method": "dNBR >= 0.10 (fixed)",
+    "area_ha": 328.5,
+    "reported_ha": 323.2,
+    "difference_ha": 5.3,
+    "difference_pct": 1.6,
+    "upper_if_all_unseen_near_fire_burned_ha": 345.2
+   },
+   {
+    "method": "dNBR Otsu, whole box",
+    "area_ha": 236.0,
+    "reported_ha": 323.2,
+    "difference_ha": -87.2,
+    "difference_pct": -27.0,
+    "upper_if_all_unseen_near_fire_burned_ha": 252.6
+   },
+   {
+    "method": "dNBR Otsu, fire zone",
+    "area_ha": 213.6,
+    "reported_ha": 323.2,
+    "difference_ha": -109.6,
+    "difference_pct": -33.9,
+    "upper_if_all_unseen_near_fire_burned_ha": 230.3
+   },
+   {
+    "method": "dNBR adaptive (95% of unburned controls)",
+    "area_ha": 302.0,
+    "reported_ha": 323.2,
+    "difference_ha": -21.2,
+    "difference_pct": -6.6,
+    "upper_if_all_unseen_near_fire_burned_ha": 318.7
+   },
+   {
+    "method": "RBR >= 0.10 (fixed)",
+    "area_ha": 295.2,
+    "reported_ha": 323.2,
+    "difference_ha": -28.0,
+    "difference_pct": -8.7,
+    "upper_if_all_unseen_near_fire_burned_ha": 311.9
+   },
+   {
+    "method": "RdNBR Otsu, fire zone",
+    "area_ha": 196.6,
+    "reported_ha": 323.2,
+    "difference_ha": -126.6,
+    "difference_pct": -39.2,
+    "upper_if_all_unseen_near_fire_burned_ha": 213.3
+   },
+   {
+    "method": "dNBR calibrated on the mapped perimeter",
+    "area_ha": 253.7,
+    "reported_ha": 323.2,
+    "difference_ha": -69.5,
+    "difference_pct": -21.5,
+    "upper_if_all_unseen_near_fire_burned_ha": 270.4
+   },
+   {
+    "method": "mapped outline",
+    "area_ha": 307.8,
+    "reported_ha": 323.2,
+    "difference_ha": -15.4,
+    "difference_pct": -4.8,
+    "upper_if_all_unseen_near_fire_burned_ha": 324.5
+   },
+   {
+    "method": "ML logistic",
+    "area_ha": 302.7,
+    "reported_ha": 323.2,
+    "difference_ha": -20.5,
+    "difference_pct": -6.4,
+    "upper_if_all_unseen_near_fire_burned_ha": 319.4
+   },
+   {
+    "method": "ML rf",
+    "area_ha": 298.5,
+    "reported_ha": 323.2,
+    "difference_ha": -24.7,
+    "difference_pct": -7.6,
+    "upper_if_all_unseen_near_fire_burned_ha": 315.2
+   },
+   {
+    "method": "ML xgb",
+    "area_ha": 295.3,
+    "reported_ha": 323.2,
+    "difference_ha": -27.9,
+    "difference_pct": -8.6,
+    "upper_if_all_unseen_near_fire_burned_ha": 312.0
+   }
+  ],
+  "methods": [
+   {
+    "method": "dNBR >= 0.10 (fixed)",
+    "threshold": 0.1,
+    "basis": "conventional",
+    "area_ha": 328.5,
+    "patches": 4,
+    "F1_agreement_with_mapped_outline": 0.931
+   },
+   {
+    "method": "dNBR >= 0.27 (fixed)",
+    "threshold": 0.27,
+    "basis": "conventional",
+    "area_ha": 203.9,
+    "patches": 2,
+    "F1_agreement_with_mapped_outline": 0.796
+   },
+   {
+    "method": "dNBR Otsu, whole box",
+    "threshold": 0.2269,
+    "basis": "histogram of the box",
+    "area_ha": 236.0,
+    "patches": 2,
+    "F1_agreement_with_mapped_outline": 0.864
+   },
+   {
+    "method": "dNBR Otsu, fire zone",
+    "threshold": 0.2579,
+    "basis": "histogram near the fire",
+    "area_ha": 213.6,
+    "patches": 2,
+    "F1_agreement_with_mapped_outline": 0.818
+   },
+   {
+    "method": "dNBR adaptive (95% of unburned controls)",
+    "threshold": 0.1312,
+    "basis": "control pixels",
+    "area_ha": 302.0,
+    "patches": 4,
+    "F1_agreement_with_mapped_outline": 0.936
+   },
+   {
+    "method": "RBR >= 0.10 (fixed)",
+    "threshold": 0.1,
+    "basis": "conventional",
+    "area_ha": 295.2,
+    "patches": 3,
+    "F1_agreement_with_mapped_outline": 0.936
+   },
+   {
+    "method": "RdNBR Otsu, fire zone",
+    "threshold": 0.5003,
+    "basis": "histogram near the fire",
+    "area_ha": 196.6,
+    "patches": 3,
+    "F1_agreement_with_mapped_outline": 0.778
+   },
+   {
+    "method": "dNBR calibrated on the mapped perimeter",
+    "threshold": 0.2,
+    "basis": "fitted to the perimeter: not a test of it",
+    "area_ha": 253.7,
+    "patches": 3,
+    "F1_agreement_with_mapped_outline": 0.892
+   }
+  ],
+  "offsets": [
+   {
+    "method": "raw (no correction)",
+    "offset": 0.0,
+    "outline_ha": 328.46
+   },
+   {
+    "method": "median of all far pixels",
+    "offset": 0.037746250629425,
+    "outline_ha": 298.65000000000003
+   },
+   {
+    "method": "matched controls (elevation, aspect, slope, NDVI)",
+    "offset": 0.0364652196596763,
+    "outline_ha": 299.42
+   }
+  ],
+  "sensitivity": [
+   0.0,
+   1.4,
+   267.3,
+   857.7,
+   1564.1
+  ],
+  "settings": 800,
+  "iou": [
+   0.6,
+   0.84
+  ]
+ },
+ "mewang": {
+  "fire_id": "MEWANG_2023",
+  "outline_ha": 152.9,
+  "reported_ha": 234.72,
+  "clear_pct": 96.1,
+  "offset": 0.0397,
+  "severity": [
+   {
+    "class": "Negative dNBR (greening or other change)",
+    "ha": 0.0
+   },
+   {
+    "class": "Unburned or low spectral change",
+    "ha": 0.0
+   },
+   {
+    "class": "Low",
+    "ha": 119.1
+   },
+   {
+    "class": "Moderate-low",
+    "ha": 27.7
+   },
+   {
+    "class": "Moderate-high",
+    "ha": 5.8
+   },
+   {
+    "class": "High",
+    "ha": 0.4
+   }
+  ],
+  "areas": [
+   {
+    "method": "dNBR >= 0.10 (fixed)",
+    "area_ha": 152.9,
+    "reported_ha": 234.72,
+    "difference_ha": -81.8,
+    "difference_pct": -34.9,
+    "upper_if_all_unseen_near_fire_burned_ha": 171.9
+   },
+   {
+    "method": "dNBR Otsu, whole box",
+    "area_ha": 222.7,
+    "reported_ha": 234.72,
+    "difference_ha": -12.0,
+    "difference_pct": -5.1,
+    "upper_if_all_unseen_near_fire_burned_ha": 241.7
+   },
+   {
+    "method": "dNBR Otsu, fire zone",
+    "area_ha": 177.5,
+    "reported_ha": 234.72,
+    "difference_ha": -57.2,
+    "difference_pct": -24.4,
+    "upper_if_all_unseen_near_fire_burned_ha": 196.6
+   },
+   {
+    "method": "dNBR adaptive (95% of unburned controls)",
+    "area_ha": 97.2,
+    "reported_ha": 234.72,
+    "difference_ha": -137.5,
+    "difference_pct": -58.6,
+    "upper_if_all_unseen_near_fire_burned_ha": 116.3
+   },
+   {
+    "method": "RBR >= 0.10 (fixed)",
+    "area_ha": 117.1,
+    "reported_ha": 234.72,
+    "difference_ha": -117.6,
+    "difference_pct": -50.1,
+    "upper_if_all_unseen_near_fire_burned_ha": 136.2
+   },
+   {
+    "method": "RdNBR Otsu, fire zone",
+    "area_ha": 75.2,
+    "reported_ha": 234.72,
+    "difference_ha": -159.5,
+    "difference_pct": -67.9,
+    "upper_if_all_unseen_near_fire_burned_ha": 94.3
+   },
+   {
+    "method": "provisional outline",
+    "area_ha": 152.9,
+    "reported_ha": 234.72,
+    "difference_ha": -81.8,
+    "difference_pct": -34.9,
+    "upper_if_all_unseen_near_fire_burned_ha": 171.9
+   },
+   {
+    "method": "ML logistic",
+    "area_ha": 161.6,
+    "reported_ha": 234.72,
+    "difference_ha": -73.1,
+    "difference_pct": -31.1,
+    "upper_if_all_unseen_near_fire_burned_ha": 180.7
+   },
+   {
+    "method": "ML rf",
+    "area_ha": 175.5,
+    "reported_ha": 234.72,
+    "difference_ha": -59.2,
+    "difference_pct": -25.2,
+    "upper_if_all_unseen_near_fire_burned_ha": 194.6
+   },
+   {
+    "method": "ML xgb",
+    "area_ha": 183.6,
+    "reported_ha": 234.72,
+    "difference_ha": -51.1,
+    "difference_pct": -21.8,
+    "upper_if_all_unseen_near_fire_burned_ha": 202.6
+   }
+  ],
+  "methods": [
+   {
+    "method": "dNBR >= 0.10 (fixed)",
+    "threshold": 0.1,
+    "basis": "conventional",
+    "area_ha": 152.9,
+    "patches": 7,
+    "F1_agreement_with_provisional_outline": 1.0
+   },
+   {
+    "method": "dNBR >= 0.27 (fixed)",
+    "threshold": 0.27,
+    "basis": "conventional",
+    "area_ha": 23.0,
+    "patches": 2,
+    "F1_agreement_with_provisional_outline": 0.261
+   },
+   {
+    "method": "dNBR Otsu, whole box",
+    "threshold": 0.0448,
+    "basis": "histogram of the box",
+    "area_ha": 222.7,
+    "patches": 12,
+    "F1_agreement_with_provisional_outline": 0.755
+   },
+   {
+    "method": "dNBR Otsu, fire zone",
+    "threshold": 0.0828,
+    "basis": "histogram near the fire",
+    "area_ha": 177.5,
+    "patches": 7,
+    "F1_agreement_with_provisional_outline": 0.898
+   },
+   {
+    "method": "dNBR adaptive (95% of unburned controls)",
+    "threshold": 0.1403,
+    "basis": "control pixels",
+    "area_ha": 97.2,
+    "patches": 1,
+    "F1_agreement_with_provisional_outline": 0.778
+   },
+   {
+    "method": "RBR >= 0.10 (fixed)",
+    "threshold": 0.1,
+    "basis": "conventional",
+    "area_ha": 117.1,
+    "patches": 2,
+    "F1_agreement_with_provisional_outline": 0.853
+   },
+   {
+    "method": "RdNBR Otsu, fire zone",
+    "threshold": 0.2882,
+    "basis": "histogram near the fire",
+    "area_ha": 75.2,
+    "patches": 3,
+    "F1_agreement_with_provisional_outline": 0.656
+   },
+   {
+    "method": "composite dNBR >= 0.10",
+    "threshold": 0.1,
+    "basis": "median of several dates",
+    "area_ha": 191.0,
+    "patches": 4,
+    "F1_agreement_with_provisional_outline": 0.716
+   }
+  ],
+  "offsets": [
+   {
+    "method": "raw (no correction)",
+    "offset": 0.0,
+    "outline_ha": 152.87
+   },
+   {
+    "method": "median of all far pixels",
+    "offset": 0.0397023260593414,
+    "outline_ha": 98.01
+   },
+   {
+    "method": "matched controls (elevation, aspect, slope, NDVI)",
+    "offset": 0.0336103107066975,
+    "outline_ha": 103.99
+   }
+  ],
+  "sensitivity": [
+   15.8,
+   15.8,
+   89.6,
+   842.0,
+   2153.7
+  ],
+  "settings": 1000,
+  "iou": [
+   0.34,
+   0.64
+  ]
+ }
+}

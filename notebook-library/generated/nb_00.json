@@ -1,0 +1,369 @@
+{
+ "id": "00",
+ "file": "00_Find_and_Download_Fire_Scenes",
+ "fire": "MEWANG_2023",
+ "py": [
+  {
+   "type": "text",
+   "md": "# 00 · Find and download satellite images of any fire in Bhutan\n\n**You need only three facts about the fire:** where it was (latitude and longitude), when it started and when\nit ended (date, and the time if you know it).\n\nThis notebook then:\n\n1. creates a folder for the fire, `fire_toolkit/fires/<FIRE_ID>/`, with a settings file `config.json`;\n2. lists **every satellite image** taken over the fire from 2 months before to 2 months after, with how much of\n   each image is cloud, cloud shadow, snow, terrain shadow and water;\n3. picks the best **pre-fire**, **during-fire** and **post-fire** image (you can override the choice);\n4. downloads them, already **masked**, with a terrain file (elevation, slope, aspect);\n5. collects the **active-fire detections (hotspots)** that NASA FIRMS recorded while the fire burned;\n6. draws a quick look and gives links to daily (\"near-live\") images of the fire.\n\nThen open notebook **01** (burned area and burn severity) and **02** (Random Forest), in Python or R, with the\nsame `FIRE_ID`.\n\n| What | Where it ends up |\n|---|---|\n| Settings | `fires/<FIRE_ID>/config.json` |\n| Images: 6 bands, reflectance × 10000 | `fires/<FIRE_ID>/raw/<FIRE_ID>_<pre/during/post>_<date>.tif` |\n| Mask (codes below) | `…_mask.tif` |\n| Image with every masked pixel set to 0 (for QGIS/ArcGIS) | `…_masked.tif` |\n| Elevation, slope, aspect | `raw/<FIRE_ID>_terrain.tif` |\n| Fire detections | `fires/<FIRE_ID>/hotspots/*.csv` |\n| Quick look, mask maps, viewer links | `fires/<FIRE_ID>/outputs/`, `viewer_links.md` |\n\n**Before the first run** you need a free Google Earth Engine account linked to a Google Cloud project:\n<https://code.earthengine.google.com/register> (choose *non-commercial / research or education*). No account?\nUse the Earth Engine Code Editor script `gee/00_fire_scene_finder.js` instead: it does the same in the browser\nand exports to Google Drive.\n\n> **Time zone.** Type all times in **Bhutan Standard Time (BTT = UTC + 6 h)**. Sentinel-2 passes over Bhutan at\n> about 10:50 BTT and Landsat at about 10:30 BTT, so a fire that started at 14:00 still looks unburned on that\n> day's image. That is why the start time helps."
+  },
+  {
+   "type": "code",
+   "id": "c01",
+   "code": "# Checks that every package is installed; nothing to edit.\n# If one is missing, it prints the command to run.\n%config InlineBackend.figure_formats = ['jpeg']  # satellite images as JPEG keep the notebook small\n\nimport importlib.util\nimport sys\n\nneed = {\n    'numpy': 'numpy',\n    'pandas': 'pandas',\n    'matplotlib': 'matplotlib',\n    'rasterio': 'rasterio',\n    'geopandas': 'geopandas',\n    'pyproj': 'pyproj',\n    'shapely': 'shapely',\n    'scipy': 'scipy',\n    'sklearn': 'scikit-learn',\n    'joblib': 'joblib',\n    'ee': 'earthengine-api',\n}\n\nmissing = [pip for mod, pip in need.items() if importlib.util.find_spec(mod) is None]\n\nprint('Python', sys.version.split()[0])\nif not missing:\n    print('All packages found.')\nelse:\n    print('Missing:', ', '.join(missing))\n    print('Run this in a new cell, then restart the kernel:')\n    print('%pip install ' + ' '.join(missing))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Python 3.14.3\nAll packages found.\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 1 · Describe the fire\n\nEdit the values below and run the cell. Only the first five are required.\n\n| Setting | Meaning | Example |\n|---|---|---|\n| `FIRE_ID` | Short name for the fire; becomes the folder name. Letters, digits and `_` only. | `MEWANG_2023` |\n| `LAT`, `LON` | Fire location in decimal degrees (WGS84). A point inside the burn, the village, or the FIRMS detection. **Latitude ≈ 26.7–28.3, longitude ≈ 88.7–92.1 in Bhutan.** | `27.40341`, `89.58737` |\n| `START_DATE`, `END_DATE` | First and last day of burning (`YYYY-MM-DD`). If unsure, make the end a day or two later. | `2023-02-12` |\n| `START_TIME`, `END_TIME` | Optional, `HH:MM` in BTT. `None` if unknown. | `'14:00'` |\n| `BUFFER_KM` | Half-width of the square image box. 4 km gives an 8 × 8 km box; use 6–10 for big fires. | `4` |\n| `SENSOR` | `'S2'` Sentinel-2 (2017 onwards, 10 m) or `'L89'` Landsat 8/9 (2013 onwards, 30 m) | `'S2'` |\n| `S2_LEVEL` | `'L2A'` surface reflectance (best) or `'L1C'` (for 2017–2018, where L2A is missing; switched automatically) | `'L2A'` |\n\n*Coordinates in degrees-minutes-seconds?* 27° 24′ 12″ = 27 + 24/60 + 12/3600 = 27.40333.\n*From Google Maps:* right-click the place and click the numbers to copy \"lat, lon\"."
+  },
+  {
+   "type": "code",
+   "id": "c02",
+   "code": "# ---- Find the fire_toolkit folder ---------------------------------------------------------------------------------\n# Locally (VS Code, Jupyter): open this notebook from fire_toolkit/notebooks/ and nothing needs changing.\n# Google Colab: copy the whole fire_toolkit folder to your Google Drive and check the path below.\nimport os, sys, json\nfrom pathlib import Path\ntry:\n    from google.colab import drive                                   # only on Colab\n    drive.mount('/content/drive')\n    os.environ.setdefault('FIRETK_ROOT', '/content/drive/MyDrive/fire_toolkit')   # <- change if it is elsewhere\nexcept ImportError:\n    pass\nROOT = Path(os.environ['FIRETK_ROOT']) if 'FIRETK_ROOT' in os.environ else \\\n    next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / 'python' / 'firetk.py').exists())\nsys.path.insert(0, str(ROOT / 'python'))\nos.environ['FIRETK_ROOT'] = str(ROOT)\nimport importlib, firetk as ft\nimportlib.reload(ft)\nprint('Toolkit folder:', ROOT.name)\n\n# ===== EDIT THESE ===================================================================================================\nFIRE_ID    = os.environ.get('FIRETK_FIRE', 'MEWANG_2023')   # folder name in fire_toolkit/fires/\nLAT, LON   = 27.40341, 89.58737                             # decimal degrees\nSTART_DATE = '2023-02-12'                                   # YYYY-MM-DD, Bhutan time\nSTART_TIME = None                                           # 'HH:MM' Bhutan time, or None\nEND_DATE   = '2023-02-12'\nEND_TIME   = None\nNAME       = 'Mewang fire, Thimphu (demonstration, no perimeter used)'\nBUFFER_KM  = 4\nSENSOR     = 'S2'          # 'S2' or 'L89'\nS2_LEVEL   = 'L2A'         # 'L2A' or 'L1C'\nOVERWRITE  = False         # True = start this fire again from these values (the downloads are kept)\n# ====================================================================================================================\n\ncfg_file = ROOT / 'fires' / FIRE_ID / 'config.json'\nif cfg_file.exists() and not OVERWRITE:\n    print('This fire already exists: its config.json is used as it is (set OVERWRITE = True to recreate it).')\nelse:\n    ft.new_fire(FIRE_ID, LAT, LON, START_DATE, END_DATE, START_TIME, END_TIME, overwrite=OVERWRITE,\n                name=NAME, buffer_km=BUFFER_KM, sensor=SENSOR, s2_level=S2_LEVEL)\ncfg = ft.load_config(FIRE_ID)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "Toolkit folder: fire_toolkit\nThis fire already exists: its config.json is used as it is (set OVERWRITE = True to recreate it).\nFire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "*Alternative:* create the fire from a row of a FIRMS fire-events table (the project's\n`data/derived/afire/fire_events.csv` lists 172 Thimphu and Paro fires):\n\n```python\nft.from_events_table('AF2023_07', ROOT.parent / 'data/derived/afire/fire_events.csv', fire_id='MEWANG_2023')\n```\n\nOther settings (masks, cloud limits, search window, severity breaks) are in `config.json`; they are explained in\nthe guide `FIRE_TOOLKIT_GUIDE.md`, section *Settings*.\n\n## Step 2 · Connect to Google Earth Engine\n\nThe first time, a browser window asks you to sign in with Google and allow access; the login is then remembered.\nPut **your** Cloud project ID in `fire_toolkit/local_settings.json`: `{\"earthengine_project\": \"ee-yourname\"}`.\nThat file stays on your computer (it is git-ignored)."
+  },
+  {
+   "type": "code",
+   "id": "c03",
+   "code": "# The project ID is read from local_settings.json or the EARTHENGINE_PROJECT variable, never from this notebook.\nee = ft.connect_ee()",
+   "out": [
+    {
+     "type": "console",
+     "text": "Connected to Earth Engine\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 3 · Every image over the fire, and how clear it is\n\nOne row per date with an image. Columns are **percent of the box**:\n\n* `coverage` – share of the box inside the image footprint;\n* `cloud`, `cloud_shadow`, `snow`, `terrain_shadow`, `water` – what the mask found (Sentinel-2: Scene\n  Classification; Landsat: QA_PIXEL; terrain shadow: 30 m DEM and the sun position of that image);\n* `bad_pct_of_cover` – everything that will be masked, as a share of the covered part;\n* `phase` – taken *before* ignition, *during* the fire or *after* it ended."
+  },
+  {
+   "type": "code",
+   "id": "c04",
+   "code": "import pandas as pd, matplotlib.pyplot as plt\npd.set_option('display.width', 200)\ncand = ft.ee_candidates(cfg)\nft.save_config(cfg)                                       # keeps an automatic L2A -> L1C switch, if any\ncand.to_csv(ROOT / 'fires' / FIRE_ID / 'raw' / 'candidate_dates.csv', index=False)\ndisplay(cand.style.format(precision=1).background_gradient(subset=['bad_pct_of_cover'], cmap='RdYlGn_r', vmin=0, vmax=60))\n\nfig, ax = plt.subplots(figsize=(12, 3))\nt = pd.to_datetime(cand['date'])\nax.bar(t, cand['bad_pct_of_cover'], width=2, color=['#3b7dd8' if p == 'before' else '#e8432e' if p == 'during' else '#2a9d55' for p in cand['phase']])\nign, end = ft.fire_times(cfg)\nax.axvspan(pd.Timestamp(ign), pd.Timestamp(end) + pd.Timedelta(days=1), color='orange', alpha=.3, label='fire')\nax.axhline(cfg['max_bad_pct'], color='k', ls='--', lw=.8, label=f\"limit {cfg['max_bad_pct']} %\")\nax.set_ylabel('% masked'); ax.legend(); ax.set_title('Blue: before   red: during   green: after');",
+   "out": [
+    {
+     "type": "console",
+     "text": "24 image dates between 2022-12-13 and 2023-04-14 (percent of the box):\n"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"> </th>\n<th scope=\"col\">date</th>\n<th scope=\"col\">time_btt</th>\n<th scope=\"col\">phase</th>\n<th scope=\"col\">coverage</th>\n<th scope=\"col\">cloud</th>\n<th scope=\"col\">cloud_shadow</th>\n<th scope=\"col\">snow</th>\n<th scope=\"col\">terrain_shadow</th>\n<th scope=\"col\">water</th>\n<th scope=\"col\">bad_pct_of_cover</th>\n<th scope=\"col\">n_images</th>\n<th scope=\"col\">sun_zenith</th>\n<th scope=\"col\">has_scl</th>\n<th scope=\"col\">fire_area_clear</th>\n<th scope=\"col\">valid</th>\n<th scope=\"col\">days_from_fire</th>\n<th scope=\"col\">time_uncertain</th>\n<th scope=\"col\">sun_elevation</th>\n<th scope=\"col\">sun_azimuth</th>\n<th scope=\"col\">product</th>\n<th scope=\"col\">score</th>\n<th scope=\"col\">rank</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>2022-12-15</td>\n<td>2022-12-15 10:50:58.722000</td>\n<td>before</td>\n<td>100.0</td>\n<td>4.6</td>\n<td>5.2</td>\n<td>0.0</td>\n<td>1.5</td>\n<td>0.0</td>\n<td>11.3</td>\n<td>1</td>\n<td>53.2</td>\n<td>1</td>\n<td>92.8</td>\n<td>88.7</td>\n<td>-58.5</td>\n<td>False</td>\n<td>36.8</td>\n<td>161.1</td>\n<td>S2 L2A</td>\n<td>61.9</td>\n<td>10</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>2022-12-20</td>\n<td>2022-12-20 10:50:57.947000</td>\n<td>before</td>\n<td>100.0</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>100.0</td>\n<td>1</td>\n<td>53.5</td>\n<td>1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>-53.5</td>\n<td>False</td>\n<td>36.5</td>\n<td>160.5</td>\n<td>S2 L2A</td>\n<td>-26.8</td>\n<td>12</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>2022-12-25</td>\n<td>2022-12-25 10:50:57.113000</td>\n<td>before</td>\n<td>99.7</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>2.4</td>\n<td>0.0</td>\n<td>2.4</td>\n<td>1</td>\n<td>53.7</td>\n<td>1</td>\n<td>99.8</td>\n<td>97.3</td>\n<td>-48.5</td>\n<td>False</td>\n<td>36.3</td>\n<td>159.8</td>\n<td>S2 L2A</td>\n<td>74.6</td>\n<td>9</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>2022-12-30</td>\n<td>2022-12-30 10:50:58.016000</td>\n<td>before</td>\n<td>100.0</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>100.0</td>\n<td>1</td>\n<td>53.7</td>\n<td>1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>-43.5</td>\n<td>False</td>\n<td>36.3</td>\n<td>159.0</td>\n<td>S2 L2A</td>\n<td>-21.8</td>\n<td>11</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>2023-01-04</td>\n<td>2023-01-04 10:50:58.027000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.3</td>\n<td>0.4</td>\n<td>0.0</td>\n<td>2.2</td>\n<td>0.0</td>\n<td>2.9</td>\n<td>1</td>\n<td>53.5</td>\n<td>1</td>\n<td>99.8</td>\n<td>97.1</td>\n<td>-38.5</td>\n<td>False</td>\n<td>36.5</td>\n<td>158.2</td>\n<td>S2 L2A</td>\n<td>79.5</td>\n<td>8</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>2023-01-09</td>\n<td>2023-01-09 10:50:55.742000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>2.2</td>\n<td>0.0</td>\n<td>2.2</td>\n<td>1</td>\n<td>53.1</td>\n<td>1</td>\n<td>99.8</td>\n<td>97.8</td>\n<td>-33.5</td>\n<td>False</td>\n<td>36.9</td>\n<td>157.4</td>\n<td>S2 L2A</td>\n<td>82.2</td>\n<td>7</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>2023-01-14</td>\n<td>2023-01-14 10:50:56.176000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.1</td>\n<td>0.0</td>\n<td>2.1</td>\n<td>0.0</td>\n<td>2.2</td>\n<td>1</td>\n<td>52.5</td>\n<td>1</td>\n<td>99.8</td>\n<td>97.8</td>\n<td>-28.5</td>\n<td>False</td>\n<td>37.5</td>\n<td>156.5</td>\n<td>S2 L2A</td>\n<td>84.8</td>\n<td>6</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>2023-01-19</td>\n<td>2023-01-19 10:50:56.455000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>1.7</td>\n<td>0.0</td>\n<td>1.7</td>\n<td>1</td>\n<td>51.8</td>\n<td>1</td>\n<td>99.9</td>\n<td>98.3</td>\n<td>-23.5</td>\n<td>False</td>\n<td>38.2</td>\n<td>155.5</td>\n<td>S2 L2A</td>\n<td>87.5</td>\n<td>5</td>\n</tr>\n<tr>\n<th scope=\"row\">8</th>\n<td>2023-01-24</td>\n<td>2023-01-24 10:50:55.542000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>1.4</td>\n<td>0.0</td>\n<td>1.4</td>\n<td>1</td>\n<td>50.9</td>\n<td>1</td>\n<td>99.9</td>\n<td>98.6</td>\n<td>-18.5</td>\n<td>False</td>\n<td>39.1</td>\n<td>154.6</td>\n<td>S2 L2A</td>\n<td>90.1</td>\n<td>4</td>\n</tr>\n<tr>\n<th scope=\"row\">9</th>\n<td>2023-01-29</td>\n<td>2023-01-29 10:50:56.567000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>1.0</td>\n<td>0.0</td>\n<td>1.0</td>\n<td>1</td>\n<td>49.8</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.0</td>\n<td>-13.5</td>\n<td>False</td>\n<td>40.2</td>\n<td>153.6</td>\n<td>S2 L2A</td>\n<td>92.8</td>\n<td>2</td>\n</tr>\n<tr>\n<th scope=\"row\">10</th>\n<td>2023-02-03</td>\n<td>2023-02-03 10:50:57.731000</td>\n<td>before</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.8</td>\n<td>0.0</td>\n<td>0.8</td>\n<td>1</td>\n<td>48.6</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.2</td>\n<td>-8.5</td>\n<td>False</td>\n<td>41.4</td>\n<td>152.6</td>\n<td>S2 L2A</td>\n<td>95.4</td>\n<td>1</td>\n</tr>\n<tr>\n<th scope=\"row\">11</th>\n<td>2023-02-08</td>\n<td>2023-02-08 10:50:57.242000</td>\n<td>before</td>\n<td>99.8</td>\n<td>13.4</td>\n<td>5.3</td>\n<td>0.0</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>19.0</td>\n<td>1</td>\n<td>47.3</td>\n<td>1</td>\n<td>100.0</td>\n<td>80.8</td>\n<td>-3.5</td>\n<td>False</td>\n<td>42.7</td>\n<td>151.6</td>\n<td>S2 L2A</td>\n<td>90.6</td>\n<td>3</td>\n</tr>\n<tr>\n<th scope=\"row\">12</th>\n<td>2023-02-13</td>\n<td>2023-02-13 10:50:56.851000</td>\n<td>after</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>0.3</td>\n<td>1</td>\n<td>45.8</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.7</td>\n<td>0.5</td>\n<td>False</td>\n<td>44.2</td>\n<td>150.6</td>\n<td>S2 L2A</td>\n<td>99.6</td>\n<td>1</td>\n</tr>\n<tr>\n<th scope=\"row\">13</th>\n<td>2023-02-18</td>\n<td>2023-02-18 10:50:56.127000</td>\n<td>after</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.2</td>\n<td>0.0</td>\n<td>0.2</td>\n<td>1</td>\n<td>44.3</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.8</td>\n<td>5.5</td>\n<td>False</td>\n<td>45.7</td>\n<td>149.6</td>\n<td>S2 L2A</td>\n<td>97.2</td>\n<td>2</td>\n</tr>\n<tr>\n<th scope=\"row\">14</th>\n<td>2023-02-23</td>\n<td>2023-02-23 10:50:56.493000</td>\n<td>after</td>\n<td>100.0</td>\n<td>31.2</td>\n<td>2.2</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>33.4</td>\n<td>1</td>\n<td>42.6</td>\n<td>1</td>\n<td>96.1</td>\n<td>66.6</td>\n<td>10.5</td>\n<td>False</td>\n<td>47.4</td>\n<td>148.5</td>\n<td>S2 L2A</td>\n<td>79.0</td>\n<td>6</td>\n</tr>\n<tr>\n<th scope=\"row\">15</th>\n<td>2023-02-28</td>\n<td>2023-02-28 10:50:59.810000</td>\n<td>after</td>\n<td>100.0</td>\n<td>9.7</td>\n<td>7.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>16.7</td>\n<td>1</td>\n<td>40.9</td>\n<td>1</td>\n<td>99.5</td>\n<td>83.3</td>\n<td>15.5</td>\n<td>False</td>\n<td>49.1</td>\n<td>147.5</td>\n<td>S2 L2A</td>\n<td>85.3</td>\n<td>4</td>\n</tr>\n<tr>\n<th scope=\"row\">16</th>\n<td>2023-03-05</td>\n<td>2023-03-05 10:50:55.740000</td>\n<td>after</td>\n<td>100.0</td>\n<td>14.2</td>\n<td>8.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>22.2</td>\n<td>1</td>\n<td>39.1</td>\n<td>1</td>\n<td>100.0</td>\n<td>77.8</td>\n<td>20.5</td>\n<td>False</td>\n<td>50.9</td>\n<td>146.4</td>\n<td>S2 L2A</td>\n<td>80.9</td>\n<td>5</td>\n</tr>\n<tr>\n<th scope=\"row\">17</th>\n<td>2023-03-10</td>\n<td>2023-03-10 10:51:03.079000</td>\n<td>after</td>\n<td>100.0</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.3</td>\n<td>1</td>\n<td>37.3</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.7</td>\n<td>25.5</td>\n<td>False</td>\n<td>52.7</td>\n<td>145.2</td>\n<td>S2 L2A</td>\n<td>87.1</td>\n<td>3</td>\n</tr>\n<tr>\n<th scope=\"row\">18</th>\n<td>2023-03-15</td>\n<td>2023-03-15 10:50:56.134000</td>\n<td>after</td>\n<td>100.0</td>\n<td>50.7</td>\n<td>4.2</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>54.9</td>\n<td>1</td>\n<td>35.4</td>\n<td>1</td>\n<td>49.4</td>\n<td>45.1</td>\n<td>30.5</td>\n<td>False</td>\n<td>54.6</td>\n<td>144.0</td>\n<td>S2 L2A</td>\n<td>32.4</td>\n<td>10</td>\n</tr>\n<tr>\n<th scope=\"row\">19</th>\n<td>2023-03-20</td>\n<td>2023-03-20 10:51:01.215000</td>\n<td>after</td>\n<td>100.0</td>\n<td>100.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>100.0</td>\n<td>1</td>\n<td>33.5</td>\n<td>1</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>35.5</td>\n<td>False</td>\n<td>56.5</td>\n<td>142.7</td>\n<td>S2 L2A</td>\n<td>-17.8</td>\n<td>11</td>\n</tr>\n<tr>\n<th scope=\"row\">20</th>\n<td>2023-03-25</td>\n<td>2023-03-25 10:50:57.484000</td>\n<td>after</td>\n<td>100.0</td>\n<td>99.1</td>\n<td>0.3</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>99.4</td>\n<td>1</td>\n<td>31.7</td>\n<td>1</td>\n<td>0.0</td>\n<td>0.6</td>\n<td>40.5</td>\n<td>False</td>\n<td>58.3</td>\n<td>141.2</td>\n<td>S2 L2A</td>\n<td>-20.0</td>\n<td>12</td>\n</tr>\n<tr>\n<th scope=\"row\">21</th>\n<td>2023-03-30</td>\n<td>2023-03-30 10:51:02.391000</td>\n<td>after</td>\n<td>100.0</td>\n<td>64.5</td>\n<td>1.2</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>65.7</td>\n<td>1</td>\n<td>29.8</td>\n<td>1</td>\n<td>75.4</td>\n<td>34.3</td>\n<td>45.5</td>\n<td>False</td>\n<td>60.2</td>\n<td>139.7</td>\n<td>S2 L2A</td>\n<td>36.2</td>\n<td>9</td>\n</tr>\n<tr>\n<th scope=\"row\">22</th>\n<td>2023-04-04</td>\n<td>2023-04-04 10:50:58.474000</td>\n<td>after</td>\n<td>100.0</td>\n<td>53.7</td>\n<td>1.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>54.7</td>\n<td>1</td>\n<td>28.1</td>\n<td>1</td>\n<td>95.9</td>\n<td>45.3</td>\n<td>50.5</td>\n<td>False</td>\n<td>61.9</td>\n<td>138.0</td>\n<td>S2 L2A</td>\n<td>50.4</td>\n<td>8</td>\n</tr>\n<tr>\n<th scope=\"row\">23</th>\n<td>2023-04-09</td>\n<td>2023-04-09 10:51:01.132000</td>\n<td>after</td>\n<td>100.0</td>\n<td>0.4</td>\n<td>0.4</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.8</td>\n<td>1</td>\n<td>26.4</td>\n<td>1</td>\n<td>100.0</td>\n<td>99.2</td>\n<td>55.5</td>\n<td>False</td>\n<td>63.6</td>\n<td>136.1</td>\n<td>S2 L2A</td>\n<td>71.9</td>\n<td>7</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_py_01",
+     "w": 1041,
+     "h": 295
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 4 · Choose the pre-, during- and post-fire images\n\nThe rules:\n\n* **pre** = the *latest* image before ignition with at least `min_coverage_pct` (90 %) coverage and at most\n  `max_bad_pct` (10 %) masked;\n* **post** = the *earliest* such image after the fire ended. This is an *initial assessment*. For an *extended\n  assessment* (after the first rains, often used for severity), set `post_date` about a year later, in the same\n  season, so that vegetation phenology and sun angle are similar;\n* **during** = an image taken while the fire burned (with smoke and flames). Often there is none.\n\n**To override**, set a date from the table, e.g. `cfg['post_date'] = '2023-02-18'`, then rerun from Step 5.\nDates already set in `config.json` are kept."
+  },
+  {
+   "type": "code",
+   "id": "c05",
+   "code": "chosen = ft.choose_dates(cfg, cand)\ncfg.update({f'{k}_date': v for k, v in chosen.items()})\n# cfg['post_date'] = '2023-02-18'          # <- example of an override\nft.save_config(cfg)\nprint(ft.summary(cfg))",
+   "out": [
+    {
+     "type": "console",
+     "text": "  pre    2023-02-03   (set in config)\n  during None   (no image in the window)\n  post   2023-02-13   (set in config)\n  No satellite image was taken while the fire burned; use the FIRMS hotspots and Worldview link.\nFire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E   Mewang Thimphu\n  burning   2023-02-12  -> 2023-02-12  (BTT)\n  sensor    S2 L2A, box 8 km\n  images    pre 2023-02-03 | during None | post 2023-02-13\n  reported  234.72 ha\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 5 · Download the images, masks and terrain\n\nEvery image is put on **one fixed grid** (local UTM zone, 20 m for new Sentinel-2 fires, 30 m for Landsat; `analysis_res: 10` is possible, but the\nSWIR bands are 20 m and gain no detail), so the pixels of\nthe pre-, during- and post-fire images line up exactly. Six bands, reflectance × 10000:\n`BLUE GREEN RED NIR SWIR1 SWIR2`.\n\nThe **mask** file has one code per pixel:\n\n| Code | Meaning | From | Removed by default |\n|---|---|---|---|\n| 0 | clear | | – |\n| 1 | cloud or cirrus | S2 SCL 8, 9, 10 (or cloud probability > 40 %); Landsat QA bits 1–3 | yes, widened by 3 pixels |\n| 2 | cloud shadow | S2 SCL 3; Landsat QA bit 4 | yes, widened by 3 pixels |\n| 3 | snow or ice | S2 SCL 11 (or NDSI > 0.4); Landsat QA bit 5 | yes |\n| 4 | terrain shadow | DEM + sun angle: cast shadow, or slope turned away from the sun (cos i < 0.10) | yes |\n| 5 | water | S2 SCL 6; Landsat QA bit 7 | yes |\n| 6 | saturated | S2 SCL 1; Landsat QA_RADSAT | yes |\n| 255 | no data | outside the image | yes |\n\nSwitch any class off in `config.json` (`mask_snow`, `mask_terrain_shadow`, …). Why mask them? Clouds, shadows\nand snow change NBR as much as a fire does, and in Bhutan's deep valleys a slope in shadow in one image and lit in\nthe other looks like a burn."
+  },
+  {
+   "type": "code",
+   "id": "c06",
+   "code": "ft.download(cfg)          # downloads only what is missing; ft.download(cfg, overwrite=True) to redo\nfor f in sorted((ROOT / 'fires' / FIRE_ID / 'raw').glob('*.tif')):\n    print(f'{f.name:55s} {f.stat().st_size / 1e6:6.1f} MB')",
+   "out": [
+    {
+     "type": "console",
+     "text": "  pre    2023-02-03: already downloaded (v1 file: the settings used then are not recorded)\n  post   2023-02-13: already downloaded (v1 file: the settings used then are not recorded)\nSaved in fires\\MEWANG_2023\\raw\nMEWANG_2023_post_20230213.tif                              5.2 MB\nMEWANG_2023_post_20230213_mask.tif                         0.0 MB\nMEWANG_2023_post_20230213_masked.tif                       5.1 MB\nMEWANG_2023_post_20230213_rededge.tif                      1.2 MB\nMEWANG_2023_pre_20230203.tif                               5.3 MB\nMEWANG_2023_pre_20230203_mask.tif                          0.0 MB\nMEWANG_2023_pre_20230203_masked.tif                        5.1 MB\nMEWANG_2023_pre_20230203_rededge.tif                       1.2 MB\nMEWANG_2023_terrain.tif                                    1.0 MB\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 6 · Fire detections (hotspots)\n\nSatellites with thermal sensors see active fire several times a day. NASA FIRMS records each detection with its\ndate, time and fire radiative power (FRP).\n\n* **MODIS** (1 km, Terra and Aqua, 2000 onwards): taken from Earth Engine automatically (below).\n* **VIIRS** (375 m, much more precise, 2012 onwards): not in Earth Engine. Either\n  * download a CSV from <https://firms.modaps.eosdis.nasa.gov/download/> (free; choose the area or Bhutan and the\n    dates) and list it in `FIRMS_CSV`, or\n  * get a free **MAP_KEY** at <https://firms.modaps.eosdis.nasa.gov/api/map_key/> and put it in `FIRMS_MAP_KEY`.\n    For a fire burning **now**, this gives the near-real-time (NRT) detections within about 3 hours of the pass.\n\nEvery CSV in `fires/<FIRE_ID>/hotspots/` is drawn on the maps."
+  },
+  {
+   "type": "code",
+   "id": "c07",
+   "code": "FIRMS_CSV = sorted((ROOT.parent / 'data' / 'raw' / 'firms' / 'annual').glob(f\"*{cfg['start_date'][:4]}*.csv\"))  # [] if you have none\nFIRMS_MAP_KEY = ft.local_setting('firms_map_key', '')   # optional, from local_settings.json\n\ntry:\n    ft.ee_hotspots(cfg)\nexcept Exception as exc:\n    print('MODIS hotspots from Earth Engine failed:', exc)\nif FIRMS_CSV:\n    ft.import_firms_csv(cfg, FIRMS_CSV, name='firms_archive')\nif FIRMS_MAP_KEY:\n    ft.firms_api_hotspots(cfg, FIRMS_MAP_KEY)\nhs = ft.load_hotspots(cfg)\nif len(hs):\n    print(hs.groupby(['acq_date', 'instrument']).size().rename('detections').to_string())",
+   "out": [
+    {
+     "type": "console",
+     "text": "0 MODIS hotspot detections saved to fires\\MEWANG_2023\\hotspots\\gee_firms_modis.csv\n18 FIRMS detections saved to fires\\MEWANG_2023\\hotspots\\firms_archive.csv\nacq_date    instrument\n2023-02-12  VIIRS         18\n"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 7 · Look at the fire\n\n**Top:** true colour before, during and after.\n**SWIR (during):** shortwave infrared sees through smoke, and active flames appear bright orange or red.\n**SWIR2-NIR-green (after):** healthy vegetation is green and the burn is dark red-brown.\n**dNBR:** the drop in the Normalised Burn Ratio between the two dates. Bright means likely burned.\n\nRed triangles are hotspots and the magenta cross is your fire point. The second figure shows what the masks remove."
+  },
+  {
+   "type": "code",
+   "id": "c08",
+   "code": "ft.quicklook(cfg);\nft.plot_masks(cfg);",
+   "out": [
+    {
+     "type": "console",
+     "text": "Quick look saved to fires\\MEWANG_2023\\outputs\\quicklook.png\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_py_02",
+     "w": 1008,
+     "h": 985
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_py_03",
+     "w": 1010,
+     "h": 558
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 7b · Image quality, composites and terrain (toolkit v2)\n\nThis step\n\n* ranks every image and draws the acquisition timeline;\n* compares three cloud masks (SCL, cloud probability, Cloud Score+). They are three opinions, not a truth;\n* makes a **multi-date composite** before and after the fire, with the number of clear looks per pixel;\n* saves the red-edge bands for NDRE;\n* writes the hotspots as a table, a GeoPackage and a map in time order;\n* tests whether a **terrain correction** (C or SCS+C) helps on unburned land. It is never applied by itself: set\n  `apply_terrain_correction` in `config.json` only if the test recommends it.\n\nA part that cannot run says why, and the others continue."
+  },
+  {
+   "type": "code",
+   "id": "c09",
+   "code": "import ftk_acquire as aq\nacq = aq.run(cfg, cand)\nprint('Terrain correction:', acq['terrain_correction'])\nfor k, v in acq['not_available'].items():\n    print(f'not available | {k}: {v}')",
+   "out": [
+    {
+     "type": "console",
+     "text": "  VIIRS from Earth Engine: not available. Earth Engine has no VIIRS detections before September 2023: use a FIRMS CSV file.\n  composite: already made with these settings\nTerrain correction: no correction: NIR does not rise with sunlight in the pre-fire image: sunny and shaded slopes carry different vegetation, so a terrain correction cannot be fitted here.\nnot available | VIIRS from Earth Engine: Earth Engine has no VIIRS detections before September 2023: use a FIRMS CSV file.\n"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_py_04",
+     "w": 965,
+     "h": 296
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_py_05",
+     "w": 482,
+     "h": 501
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "c10",
+   "code": "import ftk_common as fc\nfrom IPython.display import Image\nfor name in ['cloud_mask_comparison', 'terrain_correction_test']:\n    p = fc.path(cfg, 'tables', name + '.csv')\n    if p.exists(): display(pd.read_csv(p))\nfor name in ['acquisition_timeline', 'hotspots']:\n    p = fc.path(cfg, 'figures', name + '.png')\n    if p.exists(): display(Image(p, width=760))",
+   "out": [
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">date</th>\n<th scope=\"col\">scl_pct</th>\n<th scope=\"col\">prob_pct</th>\n<th scope=\"col\">csplus_pct</th>\n<th scope=\"col\">scl_csplus_overlap</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>2023-02-03</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>2023-02-13</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>0.0</td>\n<td>NaN</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>2023-02-23</td>\n<td>33.4</td>\n<td>31.0</td>\n<td>42.2</td>\n<td>0.71</td>\n</tr>\n<tr>\n<th scope=\"row\">3</th>\n<td>2023-02-28</td>\n<td>16.7</td>\n<td>14.0</td>\n<td>14.3</td>\n<td>0.59</td>\n</tr>\n<tr>\n<th scope=\"row\">4</th>\n<td>2023-03-05</td>\n<td>22.2</td>\n<td>20.2</td>\n<td>19.3</td>\n<td>0.74</td>\n</tr>\n<tr>\n<th scope=\"row\">5</th>\n<td>2023-03-15</td>\n<td>55.0</td>\n<td>50.9</td>\n<td>55.7</td>\n<td>0.90</td>\n</tr>\n<tr>\n<th scope=\"row\">6</th>\n<td>2023-03-30</td>\n<td>65.7</td>\n<td>54.9</td>\n<td>77.6</td>\n<td>0.82</td>\n</tr>\n<tr>\n<th scope=\"row\">7</th>\n<td>2023-04-04</td>\n<td>54.7</td>\n<td>50.2</td>\n<td>61.9</td>\n<td>0.85</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "table",
+     "html": "<table>\n<thead>\n<tr>\n<th scope=\"col\"></th>\n<th scope=\"col\">correction</th>\n<th scope=\"col\">dnbr_spread</th>\n<th scope=\"col\">r_dnbr_light_change</th>\n<th scope=\"col\">r_nir_light_post</th>\n<th scope=\"col\">r_nbr_light_post</th>\n<th scope=\"col\">n_control</th>\n<th scope=\"col\">note</th>\n<th scope=\"col\">better</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<th scope=\"row\">0</th>\n<td>none</td>\n<td>0.066</td>\n<td>-0.4837</td>\n<td>-0.3917</td>\n<td>-0.4197</td>\n<td>344173.0</td>\n<td>NaN</td>\n<td>False</td>\n</tr>\n<tr>\n<th scope=\"row\">1</th>\n<td>C</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NIR does not rise with sunlight in the pre-fir...</td>\n<td>False</td>\n</tr>\n<tr>\n<th scope=\"row\">2</th>\n<td>SCS+C</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NaN</td>\n<td>NIR does not rise with sunlight in the pre-fir...</td>\n<td>False</td>\n</tr>\n</tbody>\n</table>"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    },
+    {
+     "type": "text",
+     "md": "*This cell also draws a figure that this page shows once, in the section it belongs to.*"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Step 8 · \"Live\" and daily images\n\nNo free satellite films a fire continuously. Sentinel-2 passes every 5 days and Landsat every 8 days. For a day-by-day\nview:\n\n* **NASA Worldview** shows MODIS and VIIRS images every day (250–375 m) with the fire detections; move the time\n  slider to follow the smoke plume.\n* **NASA FIRMS fire map** shows detections within about 3 hours of each pass (up to 4 passes a day).\n* **Copernicus Browser** shows every Sentinel-2 image, with ready-made \"SWIR\" and \"wildfire\" views."
+  },
+  {
+   "type": "code",
+   "id": "c11",
+   "code": "from IPython.display import Markdown\nlinks = ft.viewer_links(cfg)\nMarkdown('\\n'.join(f'* [{k}]({v})' for k, v in links.items()))",
+   "out": [
+    {
+     "type": "text",
+     "md": "* [NASA Worldview (daily MODIS/VIIRS images + fire detections; move the time slider)](https://worldview.earthdata.nasa.gov/?v=89.43737,27.253410000000002,89.73737000000001,27.55341&t=2023-02-12-T06:00:00Z&l=VIIRS_SNPP_CorrectedReflectance_TrueColor,VIIRS_NOAA20_CorrectedReflectance_TrueColor,MODIS_Terra_CorrectedReflectance_TrueColor,VIIRS_SNPP_Thermal_Anomalies_375m_All,VIIRS_NOAA20_Thermal_Anomalies_375m_All,MODIS_Combined_Thermal_Anomalies_All,Reference_Labels_15m)\n* [NASA FIRMS fire map (VIIRS 375 m and MODIS detections, with time and FRP; CSV download)](https://firms.modaps.eosdis.nasa.gov/map/#d:2023-02-12..2023-02-12;@89.5874,27.4034,13.0z)\n* [Copernicus Browser (Sentinel-2 / Landsat, any date; try the 'SWIR' and 'Wildfires' views)](https://browser.dataspace.copernicus.eu/?zoom=13&lat=27.40341&lng=89.58737&fromTime=2023-02-12T00:00:00.000Z&toTime=2023-02-12T23:59:59.999Z)\n* [Google Earth Engine Code Editor (scene finder script gee/00_fire_scene_finder.js)](https://code.earthengine.google.com/)"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## Next\n\n1. **Optional, but best:** if you have a mapped perimeter (DoFPS sketch, GPS track, a KML drawn in Google Earth,\n   or a polygon drawn in the GEE script), copy it into `fires/<FIRE_ID>/reference/` and set in `config.json`:\n   `\"reference\": {\"file\": \"reference/your_file.gpkg\", \"layer\": null, \"field\": null, \"value\": null}`.\n   Without it, the notebooks build a **provisional** outline from dNBR and the hotspots, clearly labelled as\n   unvalidated.\n2. Open **`01_Burned_Area_Indices_Change_Detection`** (`.ipynb` or `.Rmd`) and set `FIRE_ID`.\n3. Then **`02_Random_Forest_Burned_Area`**."
+  }
+ ],
+ "r": [
+  {
+   "type": "text",
+   "md": "## How to use this notebook\n\nThree facts are enough: **where** the fire was, **when it started** and **when it ended** (Bhutan time, UTC+6).\nIn RStudio choose **Knit ▸ Knit with Parameters…** and type the `fire_id`. From the console:\n`rmarkdown::render(\"00_Find_and_Download_Fire_Scenes.Rmd\", params = list(fire_id = \"MY_FIRE\"))`.\nResults go to `fires/<FIRE_ID>/outputs/R/`. \n\n| Parameter | Meaning |\n|---|---|\n| `fire_id` | folder name, one word. If the fire exists, its `config.json` is used and the values below are ignored |\n| `lat`, `lon` | decimal degrees, e.g. 27.40341 and 89.58737 |\n| `start_date`, `end_date` | `YYYY-MM-DD` |\n| `start_time`, `end_time` | `HH:MM`, or empty if unknown |\n| `buffer_km` | half-width of the box; 6 to 10 for big fires |\n| `sensor` | `S2` Sentinel-2, `L89` Landsat 8/9, `L57` Landsat 5/7 |\n| `download` | `auto`: only if the images are missing; `yes`: search again; `no`: never |\n\n**Only the download uses Python**, because Google's Earth Engine library is written for it. R starts Python for you. Install it once\n(`docs/INSTALLATION.md`) and put your project in `local_settings.json`. If R finds the wrong Python, set\n`Sys.setenv(FIRETK_PYTHON = \"C:/path/to/python.exe\")`. All tables and maps below are made in R."
+  },
+  {
+   "type": "code",
+   "id": "setup",
+   "code": "FIRE_ID <- if (nzchar(Sys.getenv(\"FIRETK_FIRE\"))) Sys.getenv(\"FIRETK_FIRE\") else params$fire_id\nroot <- local({                    # the fire_toolkit folder (or set Sys.setenv(FIRETK_ROOT = \"...\"))\n  p <- normalizePath(getwd(), winslash = \"/\")\n  while (!file.exists(file.path(p, \"R\", \"firetk.R\")) && dirname(p) != p) p <- dirname(p)\n  if (nzchar(Sys.getenv(\"FIRETK_ROOT\"))) Sys.getenv(\"FIRETK_ROOT\") else p\n})\nsource(file.path(root, \"R\", \"firetk.R\"))\nsource(file.path(root, \"R\", \"firetk_steps.R\"))\nknitr::opts_chunk$set(fig.width = 11, fig.height = 5, dpi = 110, fig.align = \"center\", out.width = \"100%\")\nshow <- ft_show",
+   "out": []
+  },
+  {
+   "type": "text",
+   "md": "## 1 · The fire"
+  },
+  {
+   "type": "code",
+   "id": "fire",
+   "code": "cfg_file <- file.path(root, \"fires\", FIRE_ID, \"config.json\")\nif (!file.exists(cfg_file)) {\n  txt <- function(x) if (nzchar(x)) as.character(toJSON(x, auto_unbox = TRUE)) else \"None\"\n  ft_run_python(sprintf(\"ft.new_fire(%s, %.6f, %.6f, %s, %s, %s, %s, name=%s, buffer_km=%g, sensor=%s)\", txt(FIRE_ID), params$lat, params$lon,\n                        txt(params$start_date), txt(params$end_date), txt(params$start_time), txt(params$end_time),\n                        as.character(toJSON(params$name, auto_unbox = TRUE)), params$buffer_km, txt(params$sensor)), root)\n}\ncfg <- ft_steps_config(FIRE_ID, root)\nft_summary(cfg)",
+   "out": [
+    {
+     "type": "console",
+     "text": "Fire MEWANG_2023  Mewang fire, Thimphu (demonstration, no perimeter used)\n  location  27.40341 N, 89.58737 E  Mewang Thimphu\n  burning   2023-02-12 -> 2023-02-12 (BTT)\n  sensor    S2 L2A\n  images    pre 2023-02-03 | during none | post 2023-02-13\n  reported  234.7 ha"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 2 · Search, choose and download\n\nThe search lists every image from 60 days before to 60 days after the fire and measures cloud, shadow, snow and water.\nThe *pre* image is the latest clear one before the fire; the *post* image is the first clear one after it.\nTo choose another date, write it in `config.json` (`pre_date`, `post_date`) and knit with `download: \"yes\"`.\n\nVIIRS detections are in Earth Engine only from September 2023. For earlier fires, the yearly FIRMS files in `data/raw/firms/annual`\nare used if they exist, or any FIRMS CSV you put in `fires/<FIRE_ID>/hotspots/`."
+  },
+  {
+   "type": "code",
+   "id": "download",
+   "code": "have <- all(vapply(c(\"pre\", \"post\"), function(r) { p <- ft_scene_path(cfg, r); !is.null(p) && file.exists(p) }, NA))\nif (params$download == \"yes\" || (params$download == \"auto\" && !have)) {\n  id <- as.character(toJSON(FIRE_ID, auto_unbox = TRUE))\n  ft_run_python(c(\"import run_fire\", sprintf(\"cfg = ft.load_config(%s)\", id), \"run_fire.run_step(cfg, '00')\", sprintf(\"cfg = ft.load_config(%s)\", id),\n                  \"files = sorted((ft.toolkit_root().parent / 'data/raw/firms/annual').glob('*' + cfg['start_date'][:4] + '*.csv'))\",\n                  \"if files: ft.import_firms_csv(cfg, files, name='firms_archive')\"), root)\n  cfg <- ft_steps_config(FIRE_ID, root)\n  ft_summary(cfg)\n} else cat(\"The images are already here; nothing was downloaded.\\n\")",
+   "out": [
+    {
+     "type": "console",
+     "text": "The images are already here; nothing was downloaded."
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 3 · Every image, and how clear it is\n\n`valid` is the clear share of the box (%), `fire_area_clear` the clear share near the fire, and `rank` 1 the suggestion.\n`time_uncertain` marks an image from a day of the fire when the hour of the fire is unknown."
+  },
+  {
+   "type": "code",
+   "id": "inventory",
+   "code": "inv <- ft_result(cfg, \"image_inventory\")\nif (is.null(inv)) cat(\"No image table: the images of this fire were not downloaded with toolkit 2.0.\\n\") else show(inv[c(\"date\", \"phase\", \"coverage\", \"cloud\", \"cloud_shadow\", \"snow\", \"terrain_shadow\", \"fire_area_clear\", \"valid\", \"time_uncertain\", \"rank\")], digits = 1)\nif (!is.null(inv)) ft_fig(cfg, \"acquisition_timeline\", function() {\n  par(mar = c(3, 4.2, 2, 1)); d <- as.Date(inv$date); col <- c(before = \"#2a78d6\", during = \"#eb6834\", after = \"#1baf7a\")\n  plot(d, inv$valid, type = \"h\", lwd = 7, lend = 1, col = col[inv$phase], ylim = c(0, 112), xlab = \"\", ylab = \"clear share of the box (%)\", bty = \"l\", las = 1)\n  rect(as.Date(cfg$start_date) - .5, 0, as.Date(cfg$end_date) + .5, 103, col = \"#eda10055\", border = NA)\n  for (r in FT_ROLES) if (!is.null(cfg[[paste0(r, \"_date\")]])) text(as.Date(cfg[[paste0(r, \"_date\")]]), 107, r, font = 2)\n  legend(\"bottomleft\", c(names(col), \"fire\"), fill = c(col, \"#eda10055\"), bg = \"white\", cex = .8)\n}, height = 3.6)",
+   "out": [
+    {
+     "type": "text",
+     "md": "|date       |phase  | coverage| cloud| cloud shadow| snow| terrain shadow| fire area clear| valid|time uncertain | rank|\n|:----------|:------|--------:|-----:|------------:|----:|--------------:|---------------:|-----:|:--------------|----:|\n|2022-12-15 |before |    100.0|   4.6|          5.2|    0|            1.5|            92.8|  88.7|False          |   10|\n|2022-12-20 |before |    100.0| 100.0|          0.0|    0|            0.0|             0.0|   0.0|False          |   12|\n|2022-12-25 |before |     99.7|   0.0|          0.0|    0|            2.4|            99.8|  97.3|False          |    9|\n|2022-12-30 |before |    100.0| 100.0|          0.0|    0|            0.0|             0.0|   0.0|False          |   11|\n|2023-01-04 |before |    100.0|   0.3|          0.4|    0|            2.2|            99.8|  97.1|False          |    8|\n|2023-01-09 |before |    100.0|   0.0|          0.0|    0|            2.2|            99.8|  97.8|False          |    7|\n|2023-01-14 |before |    100.0|   0.0|          0.1|    0|            2.1|            99.8|  97.8|False          |    6|\n|2023-01-19 |before |    100.0|   0.0|          0.0|    0|            1.7|            99.9|  98.3|False          |    5|\n|2023-01-24 |before |    100.0|   0.0|          0.0|    0|            1.4|            99.9|  98.6|False          |    4|\n|2023-01-29 |before |    100.0|   0.0|          0.0|    0|            1.0|           100.0|  99.0|False          |    2|\n|2023-02-03 |before |    100.0|   0.0|          0.0|    0|            0.8|           100.0|  99.2|False          |    1|\n|2023-02-08 |before |     99.8|  13.4|          5.3|    0|            0.3|           100.0|  80.8|False          |    3|\n|2023-02-13 |after  |    100.0|   0.0|          0.0|    0|            0.3|           100.0|  99.7|False          |    1|\n|2023-02-18 |after  |    100.0|   0.0|          0.0|    0|            0.2|           100.0|  99.8|False          |    2|\n|2023-02-23 |after  |    100.0|  31.2|          2.2|    0|            0.0|            96.1|  66.6|False          |    6|\n|2023-02-28 |after  |    100.0|   9.7|          7.0|    0|            0.0|            99.5|  83.3|False          |    4|\n|2023-03-05 |after  |    100.0|  14.2|          8.0|    0|            0.0|           100.0|  77.8|False          |    5|\n|2023-03-10 |after  |    100.0|   0.3|          0.0|    0|            0.0|           100.0|  99.7|False          |    3|\n|2023-03-15 |after  |    100.0|  50.7|          4.2|    0|            0.0|            49.4|  45.1|False          |   10|\n|2023-03-20 |after  |    100.0| 100.0|          0.0|    0|            0.0|             0.0|   0.0|False          |   11|\n|2023-03-25 |after  |    100.0|  99.1|          0.3|    0|            0.0|             0.0|   0.6|False          |   12|\n|2023-03-30 |after  |    100.0|  64.5|          1.2|    0|            0.0|            75.4|  34.3|False          |    9|\n|2023-04-04 |after  |    100.0|  53.7|          1.0|    0|            0.0|            95.9|  45.3|False          |    8|\n|2023-04-09 |after  |    100.0|   0.4|          0.4|    0|            0.0|           100.0|  99.2|False          |    7|"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_r_01",
+     "w": 1210,
+     "h": 396
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 4 · Before and after"
+  },
+  {
+   "type": "code",
+   "id": "pictures",
+   "code": "F <- ft_load_fire(cfg)\nhot <- ft_palette(\"Inferno\")\nft_fig(cfg, \"before_after\", function() {\n  par(mfrow = c(2, 2), mar = c(1, 1, 2, 1))\n  ft_panel(ft_rgb(F$pre), paste(\"Before\", cfg$pre_date, \"| true colour\"), F$grid, hs = F$hs, cfg = cfg)\n  ft_panel(ft_rgb(F$post), paste(\"After\", cfg$post_date, \"| true colour\"), F$grid, hs = F$hs, cfg = cfg)\n  ft_panel(ft_rgb(F$post, c(\"SWIR2\", \"NIR\", \"GREEN\")), \"After | SWIR2-NIR-green (burn = dark red)\", F$grid, hs = F$hs, cfg = cfg)\n  ft_continuous(F$ch$dnbr, \"dNBR (bright = likely burned)\", F$grid, hot, c(0, .6))\n}, height = 11)",
+   "out": [
+    {
+     "type": "figure",
+     "name": "nb_00_r_02",
+     "w": 1210,
+     "h": 1210
+    }
+   ]
+  },
+  {
+   "type": "code",
+   "id": "during",
+   "code": "D <- ft_read_scene(cfg, \"during\", masked = FALSE)\npar(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_panel(ft_rgb(D$x), paste(\"During\", cfg$during_date, \"| true colour\"), F$grid, hs = F$hs, cfg = cfg)\nft_panel(ft_rgb(D$x, c(\"SWIR2\", \"SWIR1\", \"NIR\")), \"During | SWIR sees through smoke\", F$grid, hs = F$hs, cfg = cfg)",
+   "out": []
+  },
+  {
+   "type": "text",
+   "md": "## 5 · Masks\n\nMasked ground is *not observed*. Three cloud methods are compared below; none of them is a truth."
+  },
+  {
+   "type": "code",
+   "id": "masks",
+   "code": "par(mfrow = c(1, 2), mar = c(1, 1, 2, 1))\nft_mask_panel(F$codes[[1]], paste(\"Mask before\", cfg$pre_date), F$grid)\nft_mask_panel(F$codes[[2]], paste(\"Mask after\", cfg$post_date), F$grid)\ncat(sprintf(\"Clear on both dates: %.1f %%\\n\", 100 * mean(F$clear)))\nfor (n in c(\"cloud_mask_comparison\", \"terrain_correction_test\")) { t <- ft_result(cfg, n); if (!is.null(t)) print(show(t, digits = 3, caption = gsub(\"_\", \" \", n))) }",
+   "out": [
+    {
+     "type": "text",
+     "md": "Clear on both dates: 96.1 %"
+    },
+    {
+     "type": "text",
+     "md": "Table: cloud mask comparison\n\n|date       | scl pct| prob pct| csplus pct| scl csplus overlap|\n|:----------|-------:|--------:|----------:|------------------:|\n|2023-02-03 |     0.0|      0.0|        0.0|                   |\n|2023-02-13 |     0.0|      0.0|        0.0|                   |\n|2023-02-23 |    33.4|     31.0|       42.2|               0.71|\n|2023-02-28 |    16.7|     14.0|       14.3|               0.59|\n|2023-03-05 |    22.2|     20.2|       19.3|               0.74|\n|2023-03-15 |    55.0|     50.9|       55.7|               0.90|\n|2023-03-30 |    65.7|     54.9|       77.6|               0.82|\n|2023-04-04 |    54.7|     50.2|       61.9|               0.85|\n\n\nTable: terrain correction test\n\n|correction | dnbr spread| r dnbr light change| r nir light post| r nbr light post| n control|note                                                                                                                                                      |better |\n|:----------|-----------:|-------------------:|----------------:|----------------:|---------:|:---------------------------------------------------------------------------------------------------------------------------------------------------------|:------|\n|none       |       0.066|              -0.484|           -0.392|            -0.42|    344173|                                                                                                                                                          |False  |\n|C          |            |                    |                 |                 |          |NIR does not rise with sunlight in the pre-fire image: sunny and shaded slopes carry different vegetation, so a terrain correction cannot be fitted here. |False  |\n|SCS+C      |            |                    |                 |                 |          |NIR does not rise with sunlight in the pre-fire image: sunny and shaded slopes carry different vegetation, so a terrain correction cannot be fitted here. |False  |"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_r_03",
+     "w": 1210,
+     "h": 605
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 6 · Active-fire detections\n\nEach point is the centre of a 375 m (VIIRS) or 1 km (MODIS) pixel, not the edge of the burn."
+  },
+  {
+   "type": "code",
+   "id": "hotspots",
+   "code": "if (nrow(F$hs)) {\n  h <- F$hs[order(F$hs$acq_date, F$hs$acq_time), ]\n  when <- ft_detection_time(h$acq_date, h$acq_time)\n  q <- aggregate(list(detections = rep(1, nrow(h))), list(time = when, instrument = as.character(h$instrument)), sum)\n  names(q)[1] <- \"time (Bhutan)\"\n  print(show(q[order(q[[1]]), ]))\n  ft_fig(cfg, \"hotspots\", function() {\n    par(mar = c(1, 1, 2, 1)); e <- as.vector(ext(F$grid)); r <- res(F$grid)[1]; u <- unique(when); col <- rev(hcl.colors(max(length(u), 2), \"Plasma\"))\n    ft_panel(ft_rgb(F$post, c(\"SWIR2\", \"NIR\", \"GREEN\")), \"Detections by time (Bhutan)\", F$grid, cfg = cfg)\n    points((h$x - e[[1]]) / r, (h$y - e[[3]]) / r, pch = 21, bg = col[match(when, u)], col = \"white\", cex = 1.4)\n    legend(\"bottomright\", head(u, 12), pt.bg = col, pch = 21, bg = \"white\", cex = .8)\n  }, 7, 7)\n} else cat(\"No detections in the box. The outline will rely on the fire point alone.\\n\")\nft_log(cfg, \"00\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "|time (Bhutan)    |instrument | detections|\n|:----------------|:----------|----------:|\n|2023-02-12 14:02 |VIIRS      |         18|"
+    },
+    {
+     "type": "figure",
+     "name": "nb_00_r_04",
+     "w": 770,
+     "h": 770
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "## 7 · Daily images"
+  },
+  {
+   "type": "code",
+   "id": "links",
+   "code": "v <- file.path(cfg$dir, \"viewer_links.md\")\nif (file.exists(v)) cat(grep(\"^# \", readLines(v, encoding = \"UTF-8\"), invert = TRUE, value = TRUE), sep = \"\\n\")",
+   "out": [
+    {
+     "type": "text",
+     "md": "- [NASA Worldview (daily MODIS/VIIRS images + fire detections; move the time slider)](https://worldview.earthdata.nasa.gov/?v=89.43737,27.253410000000002,89.73737000000001,27.55341&t=2023-02-12-T06:00:00Z&l=VIIRS_SNPP_CorrectedReflectance_TrueColor,VIIRS_NOAA20_CorrectedReflectance_TrueColor,MODIS_Terra_CorrectedReflectance_TrueColor,VIIRS_SNPP_Thermal_Anomalies_375m_All,VIIRS_NOAA20_Thermal_Anomalies_375m_All,MODIS_Combined_Thermal_Anomalies_All,Reference_Labels_15m)\n- [NASA FIRMS fire map (VIIRS 375 m and MODIS detections, with time and FRP; CSV download)](https://firms.modaps.eosdis.nasa.gov/map/#d:2023-02-12..2023-02-12;@89.5874,27.4034,13.0z)\n- [Copernicus Browser (Sentinel-2 / Landsat, any date; try the 'SWIR' and 'Wildfires' views)](https://browser.dataspace.copernicus.eu/?zoom=13&lat=27.40341&lng=89.58737&fromTime=2023-02-12T00:00:00.000Z&toTime=2023-02-12T23:59:59.999Z)\n- [Google Earth Engine Code Editor (scene finder script gee/00_fire_scene_finder.js)](https://code.earthengine.google.com/)"
+    }
+   ]
+  },
+  {
+   "type": "text",
+   "md": "Next: **01**, then 02 to 06, with the same `fire_id`."
+  }
+ ]
+}

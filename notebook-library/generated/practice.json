@@ -1,0 +1,37 @@
+{
+ "scenes": {
+  "pre": "LC08_L2SP_138041_20190130_02_T1",
+  "post": "LC08_L2SP_138041_20190303_02_T1"
+ },
+ "gewog": {
+  "area_ha": 23026.8,
+  "nodata_ha": 4372.7,
+  "classes": [
+   18028.3,
+   410.2,
+   105.0,
+   76.3,
+   34.1
+  ],
+  "changed_ha": 625.6,
+  "nbr_pre": 0.54,
+  "nbr_post": 0.54,
+  "clear_pct": 81.0
+ },
+ "burn": {
+  "area_ha": 508.6,
+  "nodata_ha": 3.2,
+  "classes": [
+   203.0,
+   92.2,
+   100.0,
+   76.0,
+   34.1
+  ],
+  "changed_ha": 302.3,
+  "nbr_pre": 0.41,
+  "nbr_post": 0.1,
+  "clear_pct": 99.4
+ },
+ "background": 0.002
+}
