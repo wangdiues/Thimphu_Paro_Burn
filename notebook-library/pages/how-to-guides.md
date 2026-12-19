@@ -42,7 +42,17 @@ Each guide explains one step of a notebook, with the same code. They are in the 
 
 @list notebook-03
 
-Notebooks [04](notebook-04.html), [05](notebook-05.html) and [06](notebook-06.html) have no short guides yet. Their pages explain every step.
+### 04 Post-fire impact assessment
+
+@list notebook-04
+
+### 05 Vegetation recovery
+
+@list notebook-05
+
+### 06 Mapping and reporting
+
+@list notebook-06
 
 ## Without code
 

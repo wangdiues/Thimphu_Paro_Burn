@@ -26,6 +26,14 @@ const guides = [
   ["classify-with-random-forest", "Classify burned areas using Random Forest", "02", "train-the-random-forest"],
   ["compare-mapping-methods", "Compare mapping methods", "03", "compare-the-area-of-ten-maps"],
   ["assess-uncertainty", "Assess uncertainty and map agreement", "03", "map-the-uncertainty"],
+  ["area-by-forest-and-terrain", "Calculate burned area by forest type and terrain", "04", "calculate-area-by-forest-land-cover-and-terrain"],
+  ["estimate-biomass-and-carbon", "Estimate biomass and carbon", "04", "estimate-biomass-and-carbon"],
+  ["find-roads-and-farmland", "Find roads and farmland near a fire", "04", "find-roads-and-farmland"],
+  ["rank-places-to-visit", "Rank places for a field visit", "04", "rank-places-for-a-field-visit"],
+  ["compare-with-unburned-land", "Compare a burn with unburned land", "05", "compare-with-unburned-land"],
+  ["measure-vegetation-recovery", "Measure vegetation recovery", "05", "calculate-the-recovery"],
+  ["map-vegetation-recovery", "Map vegetation recovery", "05", "map-the-recovery"],
+  ["make-a-fire-report", "Make a fire report", "06", "make-the-map-and-the-report"],
 ].map(([slug, title, of, step]) => ({ slug, title, of, step }));
 
 const qgis = [
@@ -120,6 +128,7 @@ export const facts = {
   "calculate-rdnbr-and-rbr": [[S2], "RdNBR, RBR"], "apply-severity-thresholds": [[S2], "burn severity, threshold"], "correct-dnbr-background": [[S2], "dNBR, offset"],
   "delineate-a-perimeter": [[S2, V], "burned area, outline"], "classify-with-random-forest": [[S2], "Random Forest, machine learning"], "calculate-area-in-hectares": [[S2], "burned area, hectares"],
   "compare-mapping-methods": [[S2], "threshold, agreement"], "assess-uncertainty": [[S2], "uncertainty, agreement"], "export-results": [[S2], "GeoTIFF, GeoPackage, CSV"],
+  "area-by-forest-and-terrain": [[S2, D, "forest and land cover maps"], "forest type, slope, burned area"], "estimate-biomass-and-carbon": [[S2, "biomass map"], "biomass, carbon"], "find-roads-and-farmland": [[S2, "road and land cover maps"], "exposure, roads"], "rank-places-to-visit": [[S2, D, "forest, stream and protected area maps"], "field visit, restoration"], "compare-with-unburned-land": [[S2], "recovery, time series"], "measure-vegetation-recovery": [[S2], "recovery, NBR"], "map-vegetation-recovery": [[S2], "recovery, map"], "make-a-fire-report": [["results of notebooks 00 to 05"], "report"],
   "loading-and-displaying-imagery": [[S2], "beginner, satellite images"], "calculating-nbr": [[S2], "beginner, NBR"], "calculating-dnbr": [[S2], "beginner, dNBR"], "making-a-burn-severity-map": [[S2], "beginner, burn severity, burned area"],
 };
 
