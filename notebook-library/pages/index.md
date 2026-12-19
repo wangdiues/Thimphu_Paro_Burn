@@ -14,7 +14,7 @@ These are the burn severity notebooks for forest fires in Bhutan. You can read t
 
 **Citation** — If you use these notebooks, please use the following citation.
 
-> Wangdi (2026). *Forest Fire Burn Severity: Bhutan Fire Toolkit*, version 2.0.0. Department of Forests and Park Services, Bhutan. https://wangdiues.github.io/forest_fire_burn_severity/
+> Wangdi (2026). *Forest Fire Burn Severity: Bhutan Fire Toolkit*, version 2.0.1. Department of Forests and Park Services, Bhutan. https://wangdiues.github.io/forest_fire_burn_severity/
 
 ## Introduction
 
@@ -34,7 +34,7 @@ You can browse the following sections.
 
 The images of the study area come with the toolkit, so notebooks 01 to 06 and the beginner lessons need no account and no search for images. Learn how to [install Python, R or QGIS](installation.html).
 
-**[Download the toolkit](https://github.com/wangdiues/forest_fire_burn_severity/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)** (134 MB), or read [what is inside](toolkit.html).
+**[Download the toolkit](https://github.com/wangdiues/forest_fire_burn_severity/releases/download/toolkit-v2.0.1/fire_toolkit_v2.0.1.zip)** (134 MB), or read [what is inside](toolkit.html).
 
 ## Run without code
 

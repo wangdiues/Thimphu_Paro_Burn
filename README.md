@@ -4,7 +4,7 @@
 
 Seven notebooks that map one forest fire, Mewang 2023 in Thimphu, from the first satellite image to the final report, in Python, R and QGIS. With beginner lessons, data pages, how-to guides and interactive apps. All maps are provisional: nobody has checked them on the ground. Author: Wangdi, Senior Forestry Officer, Department of Forests and Park Services (DoFPS), Bhutan. Licence: [MIT](LICENSE) for code and text; data keep the terms of their providers.
 
-**Toolkit:** [fire_toolkit_v2.0.0.zip](https://github.com/wangdiues/forest_fire_burn_severity/releases/download/toolkit-v2.0.0/fire_toolkit_v2.0.0.zip)
+**Toolkit:** [fire_toolkit_v2.0.1.zip](https://github.com/wangdiues/forest_fire_burn_severity/releases/download/toolkit-v2.0.1/fire_toolkit_v2.0.1.zip)
 
 ## Build
 
