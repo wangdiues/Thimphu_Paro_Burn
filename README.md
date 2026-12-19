@@ -1,8 +1,14 @@
-# Burn severity mapping workshop, Paro and Thimphu
+# Forest Fire Burn Severity, Bhutan
 
-A five-page site for the RStudio workshop on mapping forest fires in Paro and Thimphu:
+**Site:** https://wangdiues.github.io/Thimphu_Paro_Burn/
 
-1. **Setup** (`index.html`): download, install, routine blocks, timetable, background, data, group-work rules, troubleshooting, glossary, references
+Seven notebooks that map one forest fire, Mewang 2023 in Thimphu, from the first satellite image to the final report, in Python, R and QGIS. With beginner lessons, data pages, how-to guides and interactive apps. All maps are provisional: nobody has checked them on the ground. No licence has been chosen yet.
+
+## Archived workshop
+
+The earlier five-page RStudio workshop on many fires in Paro and Thimphu is kept on the same site:
+
+1. **Setup** (`setup.html`): download, install, routine blocks, timetable, background, data, group-work rules, troubleshooting, glossary, references
 2. **Severity** (`severity.html`): Practical 1
 3. **Recovery** (`recovery.html`): Practical 2
 4. **CBI** (`cbi.html`): Practical 3
@@ -85,6 +91,6 @@ The pictures of the guide `burn-severity-in-qgis` come from `tools/notebooks/qgi
 
 `tools/notebooks/qgis_lessons.py`, run inside QGIS, does the QGIS steps of notebooks 00 and 02 to 06 for Mewang. It writes the numbers to `notebook-library/generated/qgis_lessons.json`, which the pages read, and `check-notebooks.mjs` compares them with the toolkit.
 
-### Archived workshop
+### Addresses of the workshop pages
 
 The first workshop page is now `setup.html`. `index.html` opens the main site. The offline guide in the ZIP still starts with `index.html`.
